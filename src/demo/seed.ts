@@ -30,8 +30,9 @@ const isSold = (eventId: number, n: number) => (n * 7 + eventId * 13) % 9 === 0;
 
 export function seedDemo(now = Date.now()): void {
   resetDb({ events: EVENTS.length, seatsPerEvent: 0 });
-  // Starting a week out, every four days, at 7:30 PM UTC.
-  const first = Math.floor(now / DAY) * DAY + 7 * DAY + 19.5 * 60 * 60 * 1000;
+  // Starting a week out, every four days, at 02:00 UTC: an evening show
+  // across the US (9 PM Eastern, 7 PM Mountain, 6 PM Pacific).
+  const first = Math.floor(now / DAY) * DAY + 8 * DAY + 2 * 60 * 60 * 1000;
   db.events = EVENTS.map(([name, venue], i) => ({
     id: i + 1,
     name,
