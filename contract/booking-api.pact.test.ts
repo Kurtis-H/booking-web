@@ -44,6 +44,11 @@ const order = {
   created_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-27T16:00:00.000000+00:00"),
   items: eachLike({ seat_id: integer(1), label: string("R1-1"), price_cents: integer(3500) }),
 };
+const hold = {
+  event_id: integer(1),
+  seat_ids: eachLike(integer(1)),
+  expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-28T16:10:00.000000+00:00"),
+};
 const errorBody = { detail: string("Something went wrong") };
 
 /** Point the app's client at the mock server for one interaction. */
@@ -192,6 +197,117 @@ describe("booking-web needs from the booking API", () => {
       expect(failure).toBeInstanceOf(ApiError);
       expect(failure.status).toBe(409);
       expect(failure.message).toBe("Something went wrong");
+    });
+  });
+
+  it("holding a seat for a while", () => {
+    provider
+      .given("an event with available seats exists")
+      .uponReceiving("a hold on an available seat")
+      .withRequest({
+        method: "PUT",
+        path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
+        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        body: { seat_ids: [fromProviderState("${seatId}", 1)] },
+      })
+      .willRespondWith({ status: 200, body: hold });
+    return provider.executeTest(async (mock) => {
+      const placed = await asApp(() => api.holdSeats(1, [1], BUYER), mock.url);
+      expect(placed.seat_ids).toEqual([1]);
+    });
+  });
+
+  it("the buyer's hold, so the page can pick it up again", () => {
+    provider
+      .given("the buyer holds a seat")
+      .uponReceiving("a request for the buyer's hold")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({ status: 200, body: hold });
+    return provider.executeTest(async (mock) => {
+      const found = await asApp(() => api.getHold(1, BUYER), mock.url);
+      expect(found?.seat_ids).toEqual([1]);
+    });
+  });
+
+  it("a 404 when the buyer holds nothing, which the app reads as no hold", () => {
+    provider
+      .given("an event with available seats exists")
+      .uponReceiving("a request for a hold the buyer doesn't have")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({ status: 404, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      expect(await asApp(() => api.getHold(1, BUYER), mock.url)).toBeNull();
+    });
+  });
+
+  it("the seats someone holds, so the map can show them", () => {
+    provider
+      .given("the buyer holds a seat")
+      .uponReceiving("a request for an event's held seats")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/events/${eventId}/seats", "/events/1/seats"),
+        query: { limit: String(SEATS_PER_PAGE), offset: "0", status: "held" },
+        headers: { Accept: "application/json" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          items: eachLike({
+            id: integer(1),
+            label: string("R1-1"),
+            price_cents: integer(3500),
+            status: regex("held", "held"),
+            section: string("Orchestra"),
+            row: string("R1"),
+            number: integer(1),
+          }),
+          offset: integer(0),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const page = await asApp(() => api.listSeats(1, SEATS_PER_PAGE, 0, undefined, "held"), mock.url);
+      expect(page.items[0]?.status).toBe("held");
+    });
+  });
+
+  it("a 409 with a reason when another buyer holds the seat", () => {
+    provider
+      .given("the buyer holds a seat")
+      .uponReceiving("an order for a seat another buyer holds")
+      .withRequest({
+        method: "POST",
+        path: "/orders",
+        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        body: { seat_ids: [fromProviderState("${rivalSeatId}", 2)] },
+      })
+      .willRespondWith({ status: 409, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(() => api.createOrder([2], BUYER), mock.url).catch((e) => e);
+      expect(failure.status).toBe(409);
+    });
+  });
+
+  it("releasing a hold", () => {
+    provider
+      .given("the buyer holds a seat")
+      .uponReceiving("a request to release the buyer's hold")
+      .withRequest({
+        method: "DELETE",
+        path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({ status: 204 });
+    return provider.executeTest(async (mock) => {
+      await asApp(() => api.releaseHold(1, BUYER), mock.url);
     });
   });
 

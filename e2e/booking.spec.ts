@@ -70,6 +70,40 @@ test.describe("buying", () => {
     await expect(page.getByTestId("order-total")).toHaveText("$0.00");
   });
 
+  test("a hold keeps seats from another buyer until it's released", async ({
+    signedInPage: page,
+    newEvent,
+    bookingApi,
+  }) => {
+    const event = await newEvent(3);
+    await page.goto(`/events/${event.id}`);
+    await page.getByRole("button", { name: /^Seat S-1,/ }).click();
+    await page.getByRole("button", { name: "Hold for 10 minutes" }).click();
+    await expect(page.getByRole("timer")).toHaveText(/^(10:00|9:\d\d)$/);
+    await expect(page.getByText("2 seats available")).toBeVisible();
+
+    // Another buyer can't have it, and sees it as held.
+    const rival = await bookingApi.post("/orders", {
+      headers: { "X-API-Key": "key-user-56" },
+      data: { seat_ids: [event.seatIds[0]] },
+    });
+    expect(rival.status()).toBe(409);
+    expect((await rival.json()).detail).toBe("One or more seats are held by another buyer");
+
+    // The hold survives a reload.
+    await page.reload();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Seat S-1,/ })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Release" }).click();
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    const afterRelease = await bookingApi.post("/orders", {
+      headers: { "X-API-Key": "key-user-56" },
+      data: { seat_ids: [event.seatIds[0]] },
+    });
+    expect(afterRelease.status()).toBe(201);
+  });
+
   test("cannot read another buyer's order", async ({ signedInPage: page, newEvent, bookingApi }) => {
     const event = await newEvent(1);
     const theirs = await bookingApi.post("/orders", {

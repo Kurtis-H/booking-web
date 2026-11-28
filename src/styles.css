@@ -135,6 +135,10 @@ button.seat:hover { border-color: var(--accent); }
 .seat[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 /* Available: white, outlined. Sold: darker grey with an X instead of the number.
    Selected: solid indigo. They differ in more than color. */
+/* Held by someone else: still in its place, dashed and hatched, can't be picked. */
+.seat.held { background: repeating-linear-gradient(135deg, #fff 0 4px, #e7e5f4 4px 8px);
+  border: 1.5px dashed #7b76b8; color: var(--muted); cursor: not-allowed; }
+.seat-swatch.held { background: repeating-linear-gradient(135deg, #fff 0 3px, #e7e5f4 3px 6px); border: 1.5px dashed #7b76b8; }
 .seat.sold { background: var(--sold); border-color: var(--sold); color: var(--sold-ink); font-size: 1rem; cursor: not-allowed; }
 
 /* Order summary */
@@ -142,7 +146,7 @@ button.seat:hover { border-color: var(--accent); }
 .summary ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .summary li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); font-size: .9rem; }
 .total { font-size: 1.05rem; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; }
-.summary .primary, .summary .button { width: 100%; }
+.summary .primary, .summary .button, .summary .secondary { width: 100%; }
 
 /* Confirmation and orders */
 .success { display: flex; align-items: center; gap: 10px; color: var(--ok); font-weight: 600; background: var(--ok-soft);
@@ -300,3 +304,14 @@ button.seat:hover { border-color: var(--accent); }
 .w-98 { width: 98%; }
 .w-99 { width: 99%; }
 .w-100 { width: 100%; }
+
+/* Seat holds */
+.hold-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.hold-timer { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); }
+.hold-timer [role="timer"] { font-variant-numeric: tabular-nums; }
+.hold-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.hold-banner .link-button { background: none; border: none; padding: 4px 2px; color: var(--accent);
+  font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.hold-news { font-size: .875rem; color: var(--muted); min-height: 0; }
+.hold-news:empty { display: none; }

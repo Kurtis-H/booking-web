@@ -23,6 +23,25 @@ test("event page with seats selected", async ({ signedInPage: page, newEvent }) 
   await expectNoViolations(page);
 });
 
+test("event page with a hold, and a seat someone else holds", async ({
+  signedInPage: page,
+  newEvent,
+  bookingApi,
+}) => {
+  const event = await newEvent(6);
+  const rival = await bookingApi.put(`/events/${event.id}/hold`, {
+    headers: { "X-API-Key": "key-user-57" },
+    data: { seat_ids: [event.seatIds[5]] },
+  });
+  expect(rival.status()).toBe(200);
+  await page.goto(`/events/${event.id}`);
+  await expect(page.getByRole("img", { name: "Seat S-6, held by someone else" })).toBeVisible();
+  await page.getByRole("button", { name: /^Seat S-1,/ }).click();
+  await page.getByRole("button", { name: "Hold for 10 minutes" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expectNoViolations(page);
+});
+
 // Each event gets one of six colors by its id, so a single event only ever tests one.
 // Six events in a row cover every color: a contrast problem on one of them
 // (white text on amber was one) can't hide behind whichever id a run happens to get.

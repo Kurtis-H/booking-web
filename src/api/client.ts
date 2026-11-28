@@ -8,6 +8,7 @@ export type SeatPage = Schemas["SeatPage"];
 export type EventStats = Schemas["EventStats"];
 export type Order = Schemas["OrderOut"];
 export type OrderPage = Schemas["OrderPage"];
+export type Hold = Schemas["HoldOut"];
 
 /** An error response from the booking API, with the parts the UI needs. */
 export class ApiError extends Error {
@@ -39,7 +40,7 @@ export class RequestTimeoutError extends Error {
 const base = (): string => import.meta.env.VITE_API_BASE ?? "/api";
 
 type RequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   apiKey?: string | null;
   signal?: AbortSignal;
@@ -76,6 +77,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (!response.ok) {
       throw await toApiError(response);
     }
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   } catch (error) {
     if (timedOut) throw new RequestTimeoutError();
@@ -109,12 +111,26 @@ export const api = {
     limit: number,
     offset: number,
     signal?: AbortSignal,
-    status: "available" | "sold" = "available",
+    status: "available" | "held" | "sold" = "available",
   ) =>
     request<SeatPage>(
-      `/events/${id}/seats?limit=${limit}&offset=${offset}${status === "sold" ? "&status=sold" : ""}`,
+      `/events/${id}/seats?limit=${limit}&offset=${offset}${status === "available" ? "" : `&status=${status}`}`,
       { signal },
     ),
+  /** Your hold on this event's seats, or null if you hold none. */
+  getHold: async (eventId: number, apiKey: string, signal?: AbortSignal): Promise<Hold | null> => {
+    try {
+      return await request<Hold>(`/events/${eventId}/hold`, { apiKey, signal });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+  /** Hold these seats (replacing any you hold for the event) and restart the timer. */
+  holdSeats: (eventId: number, seatIds: number[], apiKey: string) =>
+    request<Hold>(`/events/${eventId}/hold`, { method: "PUT", body: { seat_ids: seatIds }, apiKey }),
+  releaseHold: (eventId: number, apiKey: string) =>
+    request<void>(`/events/${eventId}/hold`, { method: "DELETE", apiKey }),
   getStats: (id: number, signal?: AbortSignal) =>
     request<EventStats>(`/events/${id}/stats`, { signal }),
   createOrder: (seatIds: number[], apiKey: string) =>
