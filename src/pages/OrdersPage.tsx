@@ -109,7 +109,8 @@ export function OrderPage() {
         <caption className="visually-hidden">What's in this order</caption>
         <thead>
           <tr>
-            <th scope="col">{order.data.items.length > 0 ? "Seat" : "Item"}</th>
+            {/* "Seat" only when every row is a seat. */}
+            <th scope="col">{(order.data.products ?? []).length > 0 ? "Item" : "Seat"}</th>
             <th scope="col">Price</th>
           </tr>
         </thead>
