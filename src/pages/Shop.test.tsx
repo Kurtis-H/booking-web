@@ -21,6 +21,9 @@ describe("add-ons on the event page", () => {
 
     await user.click(screen.getByRole("button", { name: "Buy 1 seat and 3 items" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Order #1" })).toBeInTheDocument();
+    // The table mixes seats and items, so its first column is "Item", not "Seat".
+    expect(screen.getByRole("columnheader", { name: "Item" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Seat" })).not.toBeInTheDocument();
     expect(db.orders[0]?.products?.map((p) => [p.name, p.quantity])).toEqual([
       ["Parking", 1],
       ["Drink voucher", 2],
