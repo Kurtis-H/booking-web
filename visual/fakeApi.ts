@@ -1,5 +1,12 @@
 import type { Page, Route } from "@playwright/test";
-import type { EventSummary, Order, Product, Seat } from "../src/api/client";
+import type {
+  EventSummary,
+  Order,
+  Product,
+  Seat,
+  SupportBuyer,
+  SupportOrder,
+} from "../src/api/client";
 
 /**
  * Fixed data for the visual tests. Screenshots compare pixels, so everything on
@@ -68,6 +75,7 @@ export const products: Product[] = [
 
 export const order: Order = {
   id: 1042,
+  reference: "BK-7Q4M-2X9C",
   total_cents: 27000,
   discount_cents: 0,
   promo_code: null,
@@ -77,6 +85,37 @@ export const order: Order = {
     const seat = seats.find((s) => s.label === label)!;
     return { seat_id: seat.id, label, price_cents: seat.price_cents };
   }),
+};
+
+/** What support sees: an order with an add-on and a promo code, and its buyer. */
+export const supportOrder: SupportOrder = {
+  id: 1187,
+  reference: "BK-H6RT-W3KP",
+  total_cents: 17550,
+  discount_cents: 1950,
+  promo_code: "WELCOME10",
+  created_at: "2026-11-26T20:41:00Z",
+  items: ["C-3", "C-4"].map((label) => {
+    const seat = seats.find((s) => s.label === label)!;
+    return { seat_id: seat.id, label, price_cents: seat.price_cents };
+  }),
+  products: [{ product_id: 1, name: "Parking", quantity: 1, price_cents: 1500 }],
+  buyer: { id: 58, name: "User 57" },
+};
+
+export const supportBuyer: SupportBuyer = {
+  id: 58,
+  name: "User 57",
+  order_count: 3,
+  orders: [
+    { id: 1187, reference: "BK-H6RT-W3KP", total_cents: 17550, created_at: "2026-11-26T20:41:00Z", seat_count: 2, product_count: 1, promo_code: "WELCOME10" },
+    { id: 1093, reference: "BK-2NXF-8QDM", total_cents: 2500, created_at: "2026-11-21T15:12:00Z", seat_count: 0, product_count: 1, promo_code: null },
+    { id: 977, reference: "BK-VC7J-K4ZB", total_cents: 13000, created_at: "2026-11-09T02:30:00Z", seat_count: 2, product_count: 0, promo_code: null },
+  ],
+  holds: [
+    { event_id: 3, event_name: "Comedy Night", seat_id: 212, label: "B-9", expires_at: "2026-11-27T17:06:30Z" },
+    { event_id: 3, event_name: "Comedy Night", seat_id: 213, label: "B-10", expires_at: "2026-11-27T17:06:30Z" },
+  ],
 };
 
 type Options = {
@@ -190,6 +229,13 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
       return json(route, order, 201);
     }
     if (path === "/orders") return json(route, { items: [order], limit, offset });
+    if (path.startsWith("/support/orders/")) {
+      const wanted = decodeURIComponent(path.split("/").pop()!).replace(/[\s-]/g, "").toUpperCase();
+      return wanted === supportOrder.reference.replace(/-/g, "")
+        ? json(route, supportOrder)
+        : json(route, { detail: "No order with that reference" }, 404);
+    }
+    if (path === `/support/buyers/${supportBuyer.id}`) return json(route, supportBuyer);
     if (path === `/orders/${order.id}`) return json(route, order);
     return json(route, { detail: "Not found" }, 404);
   });

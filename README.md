@@ -16,7 +16,8 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 * Add parking, drink vouchers or a program to your seats, and buy merch from the Shop with no ticket needed. Steppers show what's left and stop at each item's limit. A promo code (behind "Add a promo code", since most buyers don't have one) is priced by the API before you pay, and an order shows its items and discount.
 * Venues are laid out in sections (Orchestra, Mezzanine, Balcony), each a price tier with its own color and price. Rows stay on one line and are centered, so the map tapers like a real theater; on a phone a wide section scrolls sideways. A plain block of seats has no section heading.
 * Pick up to 10 seats on a seat map and see the running total. Sold seats stay on the map as darker seats marked with an ✕ (not just a different color) and can't be picked, so rows keep their shape; a key shows available, selected and sold.
-* Buy them and get a ticket-style confirmation with the event, seats and total; see your past orders.
+* Buy them and get a ticket-style confirmation with the event, seats and total; see your past orders. Each order shows a reference such as `BK-7Q4M-2X9C` to quote to support.
+* **Support console** (`/support`, linked in the footer) for support staff: find any buyer's order by its reference, typed in any case and with or without dashes, then see that buyer's other orders and the seats they hold right now. Buyers who open it are told it's for staff, and the page says that every lookup is recorded. Sign in with `key-support` to try it.
 * On a phone, the order total and the Buy button stay pinned to the bottom of the screen while you pick seats.
 * Handle the things that go wrong in real ticketing:
   * **Someone else buys your seat first (409):** explain, refresh the seat map and clear the selection.

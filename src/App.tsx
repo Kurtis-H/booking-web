@@ -5,6 +5,7 @@ import { EventsPage } from "./pages/EventsPage";
 import { OrderPage, OrdersPage } from "./pages/OrdersPage";
 import { ShopPage } from "./pages/ShopPage";
 import { SignInPage } from "./pages/SignInPage";
+import { SupportPage } from "./pages/SupportPage";
 
 export function App() {
   return (
@@ -16,6 +17,7 @@ export function App() {
         <Route path="orders/:orderId" element={<OrderPage />} />
         <Route path="shop" element={<ShopPage />} />
         <Route path="signin" element={<SignInPage />} />
+        <Route path="support" element={<SupportPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

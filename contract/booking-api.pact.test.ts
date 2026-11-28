@@ -20,6 +20,8 @@ import { SEATS_PER_PAGE } from "../src/pages/EventPage";
 const { eachLike, integer, string, datetime, fromProviderState, regex } = MatchersV3;
 
 const BUYER = "key-user-98";
+const SUPPORT = "key-support";
+const REFERENCE = "^BK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$";
 const OTHER_BUYER = "key-user-99";
 
 const provider = new PactV3({
@@ -40,6 +42,7 @@ const event = {
 };
 const order = {
   id: integer(1),
+  reference: regex(REFERENCE, "BK-7Q4M-2X9C"),
   total_cents: integer(3500),
   created_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-27T16:00:00.000000+00:00"),
   items: eachLike({ seat_id: integer(1), label: string("R1-1"), price_cents: integer(3500) }),
@@ -497,6 +500,101 @@ describe("booking-web needs from the booking API", () => {
     return provider.executeTest(async (mock) => {
       const found = await asApp(() => api.getOrder(1, BUYER), mock.url);
       expect(found.id).toBe(1);
+    });
+  });
+
+  it("support finds an order by its reference", () => {
+    provider
+      .given("a buyer has an order and a hold")
+      .uponReceiving("a support lookup of an order by reference")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/support/orders/${reference}", "/support/orders/BK-7Q4M-2X9C"),
+        headers: { "X-API-Key": SUPPORT, Accept: "application/json" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          ...order,
+          products: eachLike({
+            product_id: integer(7),
+            name: string("Poster"),
+            quantity: integer(1),
+            price_cents: integer(1200),
+          }),
+          discount_cents: integer(0),
+          buyer: { id: integer(99), name: string("User 98") },
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const found = await asApp(() => api.supportOrder("BK-7Q4M-2X9C", SUPPORT), mock.url);
+      expect(found.buyer.name).toBe("User 98");
+      expect(found.products?.[0]?.name).toBe("Poster");
+    });
+  });
+
+  it("support sees a buyer's orders and holds", () => {
+    provider
+      .given("a buyer has an order and a hold")
+      .uponReceiving("a support lookup of a buyer")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/support/buyers/${buyerId}", "/support/buyers/99"),
+        headers: { "X-API-Key": SUPPORT, Accept: "application/json" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          id: integer(99),
+          name: string("User 98"),
+          order_count: integer(1),
+          orders: eachLike({
+            id: integer(1),
+            reference: regex(REFERENCE, "BK-7Q4M-2X9C"),
+            total_cents: integer(4700),
+            created_at: datetime(
+              "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+              "2026-11-27T16:00:00.000000+00:00",
+            ),
+            seat_count: integer(1),
+            product_count: integer(1),
+            // promo_code is left out: a string, or null for no code.
+          }),
+          holds: eachLike({
+            event_id: integer(1),
+            event_name: string("Contract test"),
+            seat_id: integer(2),
+            label: string("R1-2"),
+            expires_at: datetime(
+              "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+              "2026-11-28T16:10:00.000000+00:00",
+            ),
+          }),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const buyer = await asApp(() => api.supportBuyer(99, SUPPORT), mock.url);
+      expect(buyer.orders[0]?.seat_count).toBe(1);
+      expect(buyer.holds[0]?.label).toBe("R1-2");
+    });
+  });
+
+  it("a 403 when a buyer tries the support console", () => {
+    provider
+      .given("a buyer has an order and a hold")
+      .uponReceiving("a support lookup made with a buyer's key")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/support/orders/${reference}", "/support/orders/BK-7Q4M-2X9C"),
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({ status: 403, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(() => api.supportOrder("BK-7Q4M-2X9C", BUYER), mock.url).catch(
+        (e) => e,
+      );
+      expect(failure).toBeInstanceOf(ApiError);
+      expect(failure.status).toBe(403);
     });
   });
 

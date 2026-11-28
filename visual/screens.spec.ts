@@ -130,3 +130,22 @@ test("sign in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true });
 });
+
+const signInAsSupport = (page: Page) =>
+  page.addInitScript(() => sessionStorage.setItem("booking.apiKey", "key-support"));
+
+test("support console: an order", async ({ page }) => {
+  await fakeApi(page);
+  await signInAsSupport(page);
+  await page.goto("/support?ref=bk-h6rt-w3kp");
+  await expect(page.getByTestId("support-reference")).toHaveText("BK-H6RT-W3KP");
+  await expect(page).toHaveScreenshot("support-order.png", { fullPage: true });
+});
+
+test("support console: a buyer's orders and holds", async ({ page }) => {
+  await fakeApi(page);
+  await signInAsSupport(page);
+  await page.goto("/support?buyer=58");
+  await expect(page.getByRole("heading", { name: "User 57" })).toBeVisible();
+  await expect(page).toHaveScreenshot("support-buyer.png", { fullPage: true });
+});

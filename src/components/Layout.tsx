@@ -38,6 +38,9 @@ export function Layout() {
         <p>
           A demo ticketing app, built and tested as part of a QA portfolio. No real tickets are sold.
         </p>
+        <p>
+          <Link to="/support">Support console</Link> (for support staff)
+        </p>
       </footer>
     </>
   );
