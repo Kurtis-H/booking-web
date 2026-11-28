@@ -33,6 +33,18 @@ test("seat map with seats selected", async ({ page }) => {
   await expect(page).toHaveScreenshot("seat-map.png", { fullPage: true });
 });
 
+test("seat map with seats held for you", async ({ page }) => {
+  await fakeApi(page, { myHold: ["B-3", "B-4"] });
+  await signIn(page);
+  await page.goto("/events/1");
+  await expect(page.getByRole("timer")).toHaveText("9:41");
+  await expect(page.getByRole("button", { name: "Seat B-3, $90.00" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page).toHaveScreenshot("seat-map-held.png", { fullPage: true });
+});
+
 test("seat map when a seat is taken first", async ({ page }) => {
   await fakeApi(page, { orderFails: 409 });
   await signIn(page);

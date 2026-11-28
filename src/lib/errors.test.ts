@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, RequestTimeoutError } from "../api/client";
-import { loadErrorMessage, orderErrorMessage } from "./errors";
+import { holdErrorMessage, loadErrorMessage, orderErrorMessage } from "./errors";
 
 describe("orderErrorMessage", () => {
   it.each([
@@ -38,5 +38,28 @@ describe("loadErrorMessage", () => {
     expect(loadErrorMessage(new ApiError(404, "x"))).toBe("We couldn't find that.");
     expect(loadErrorMessage(new Error("boom"))).toMatch(/refresh/);
     expect(loadErrorMessage(new RequestTimeoutError())).toMatch(/couldn't load this: .* too long/);
+  });
+});
+
+describe("the three kinds of conflict", () => {
+  it("tells a seat that's held apart from one that's sold", () => {
+    const held = new ApiError(409, "One or more seats are held by another buyer");
+    expect(orderErrorMessage(held)).toMatch(/someone is holding one of those seats/i);
+    expect(holdErrorMessage(held)).toMatch(/someone is holding one of those seats/i);
+  });
+
+  it("explains the buyer limit instead of blaming another buyer", () => {
+    const limit = new ApiError(409, "You can hold at most 10 seats for one event");
+    expect(orderErrorMessage(limit)).toBe(
+      "You can have at most 10 seats for one event, counting seats you've already bought and seats you're holding.",
+    );
+    expect(orderErrorMessage(limit)).not.toMatch(/someone/i);
+  });
+
+  it("falls back to a general message for a failed hold", () => {
+    expect(holdErrorMessage(new ApiError(500, "x"))).toBe(
+      "We couldn't hold those seats. Please try again.",
+    );
+    expect(holdErrorMessage(new ApiError(401, "x"))).toMatch(/sign in again/i);
   });
 });

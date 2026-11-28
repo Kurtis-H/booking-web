@@ -74,7 +74,15 @@ type Options = {
   hang?: boolean;
   /** An event with no seats left at all. */
   soldOut?: boolean;
+  /** The signed-in buyer holds these seats of event 1 (labels). */
+  myHold?: string[];
 };
+
+/** Someone else holds C-5 of event 1, so the map always shows a held seat. */
+const HELD_BY_OTHERS = ["C-5"];
+
+/** Holds end 9:41 after the visual tests' frozen clock (see screens.spec.ts). */
+export const HOLD_EXPIRES_AT = "2026-11-27T17:09:41Z";
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -102,13 +110,28 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
       if (!found) return json(route, { detail: "Event not found" }, 404);
       return json(route, options.soldOut ? { ...found, available_seats: 0 } : found);
     }
+    if (/^\/events\/\d+\/hold$/.test(path)) {
+      if (!options.myHold) return json(route, { detail: "You don't hold any seats" }, 404);
+      return json(route, {
+        event_id: 1,
+        seat_ids: seats.filter((s) => options.myHold!.includes(s.label)).map((s) => s.id),
+        expires_at: HOLD_EXPIRES_AT,
+      });
+    }
     if (/^\/events\/\d+\/seats$/.test(path)) {
       const status = url.searchParams.get("status") ?? "available";
+      const held = [...HELD_BY_OTHERS, ...(options.myHold ?? [])];
       const items = options.soldOut
         ? status === "sold"
           ? seats.map((s) => ({ ...s, status: "sold" }))
           : []
-        : seats.filter((s) => s.status === status);
+        : status === "held"
+          ? seats
+              .filter((s) => s.status === "available" && held.includes(s.label))
+              .map((s) => ({ ...s, status: "held" }))
+          : status === "available"
+            ? seats.filter((s) => s.status === "available" && !held.includes(s.label))
+            : seats.filter((s) => s.status === status);
       return json(route, { items: items.slice(offset, offset + limit), limit, offset });
     }
     if (path === "/orders" && route.request().method() === "POST") {

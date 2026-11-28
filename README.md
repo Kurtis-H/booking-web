@@ -12,12 +12,15 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 ## What it does
 
 * Browse upcoming events, a page at a time, with how many seats are left.
+* Hold your seats for 10 minutes while you decide. A countdown shows the time left, the hold survives a reload, and you can release it at any time. Seats someone else holds are shown in place, hatched with a dashed outline, and can't be picked. When a hold runs out, the page says so and the seats go back on sale.
 * Venues are laid out in sections (Orchestra, Mezzanine, Balcony), each a price tier with its own color and price. Rows stay on one line and are centered, so the map tapers like a real theater; on a phone a wide section scrolls sideways. A plain block of seats has no section heading.
 * Pick up to 10 seats on a seat map and see the running total. Sold seats stay on the map as darker seats marked with an ✕ (not just a different color) and can't be picked, so rows keep their shape; a key shows available, selected and sold.
 * Buy them and get a ticket-style confirmation with the event, seats and total; see your past orders.
 * On a phone, the order total and the Buy button stay pinned to the bottom of the screen while you pick seats.
 * Handle the things that go wrong in real ticketing:
   * **Someone else buys your seat first (409):** explain, refresh the seat map and clear the selection.
+  * **Someone else is holding a seat (409):** say that it's held rather than sold, and refresh the map.
+  * **The buyer limit (409):** explain the 10-seat limit (counting seats you own and hold). Before holds, this showed "someone just took one of those seats", which sent buyers hunting for seats they could never have.
   * **Rate limited (429):** say how long to wait (from `Retry-After`) and keep the selection.
   * **Session ended (401)**, **missing event or order (404)**, **network failure**: a clear message every time, never a blank screen.
 * Keyboard and screen-reader friendly: every seat is a labeled toggle button ("Seat R2-5, $30.00", `aria-pressed`), sold seats are read out as "Seat R2-6, sold", rows are grouped, errors are announced.
@@ -31,10 +34,10 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 | Component | Vitest + Testing Library + MSW | Every page through the whole app, against an in-memory fake of the API that follows the real API's rules (401, 404, 409) |
 | End to end | Playwright, desktop and mobile | The built app against the **real** API and Postgres: buy seats, lose a seat to another buyer, can't read someone else's order |
 | Accessibility | axe-core in Playwright | No WCAG 2.1 A/AA violations on any main screen, in every event color, plus a keyboard-only purchase |
-| Visual regression | Playwright screenshots, desktop and mobile | 9 key screens, including the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
+| Visual regression | Playwright screenshots, desktop and mobile | 10 key screens, including a seat hold and the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
 | Security headers | Playwright | CSP and framing protection are sent, and a whole purchase causes no policy violation |
 | Contract | openapi-typescript | Types are generated from the API's OpenAPI spec. CI regenerates them from the live API and fails if the API has changed shape |
-| Consumer contract | Pact | What this app needs from the API: 10 interactions recorded through the app's own client, including the 401, 404 and 409 it handles. The API's CI replays them (see below) |
+| Consumer contract | Pact | What this app needs from the API: 16 interactions recorded through the app's own client, including the 401, 404 and 409 it handles. The API's CI replays them (see below) |
 | Static | TypeScript strict, ESLint (incl. jsx-a11y), CodeQL, npm audit | |
 
 Unit and component tests need 80% coverage to pass (currently about 98% of lines). Tests use roles and accessible names first (`getByRole("button", { name: "Buy 2 seats" })`), and `data-testid` only for things with no natural role, like the order summary.
@@ -110,7 +113,7 @@ npm run test:contract     # regenerates pacts/; CI fails if the committed file d
 
 ## Visual regression
 
-`npm run visual` builds the app and compares 9 screens with approved screenshots, on desktop (1280x800) and a Pixel 7. Covered: the event list, the seat map with seats selected, a seat taken by someone else (409), a busy service (503), a sold-out event, loading, the order confirmation, my orders and sign in.
+`npm run visual` builds the app and compares 10 screens with approved screenshots, on desktop (1280x800) and a Pixel 7. Covered: the event list, the seat map with seats selected, seats held for you (with a seat someone else holds), a seat taken by someone else (409), a busy service (503), a sold-out event, loading, the order confirmation, my orders and sign in.
 
 The screenshots must be identical from run to run, so the tests don't use the real API. Every request is answered from fixed data (`visual/fakeApi.ts`), and the clock and time zone are fixed. The only thing that can change a screenshot is the app.
 

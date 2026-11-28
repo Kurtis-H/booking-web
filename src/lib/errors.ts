@@ -7,9 +7,8 @@ export function orderErrorMessage(error: unknown): string {
     return "We didn't hear back from the booking service, so we can't tell whether your order went through. Check My orders before trying again.";
   }
   if (error instanceof ApiError) {
+    if (error.status === 409) return conflictMessage(error);
     switch (error.status) {
-      case 409:
-        return "Someone just took one of those seats. The seat map has been refreshed, so please pick again.";
       case 404:
         return "One of those seats no longer exists. The seat map has been refreshed.";
       case 401:
@@ -23,6 +22,31 @@ export function orderErrorMessage(error: unknown): string {
     }
   }
   return "Something went wrong placing your order. Please try again.";
+}
+
+/**
+ * The API answers 409 for three different reasons. Each needs its own words:
+ * telling someone at the buyer limit that "someone took their seat" sends them
+ * hunting for seats they can never buy.
+ */
+function conflictMessage(error: ApiError): string {
+  if (error.message.includes("held by another buyer")) {
+    return "Someone is holding one of those seats right now. The seat map has been refreshed, so please pick again.";
+  }
+  const limit = /at most (\d+) seats/.exec(error.message);
+  if (limit) {
+    return `You can have at most ${limit[1]} seats for one event, counting seats you've already bought and seats you're holding.`;
+  }
+  return "Someone just took one of those seats. The seat map has been refreshed, so please pick again.";
+}
+
+/** What went wrong placing or changing a hold. */
+export function holdErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409) return conflictMessage(error);
+  if (error instanceof ApiError && error.status === 401) {
+    return "Your session has ended. Please sign in again.";
+  }
+  return "We couldn't hold those seats. Please try again.";
 }
 
 /** General message for failed page loads. */

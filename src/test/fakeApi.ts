@@ -12,9 +12,18 @@ type State = {
   events: Omit<EventSummary, "available_seats">[];
   seats: Map<number, (Seat & { eventId: number })[]>;
   orders: (Order & { owner: string })[];
+  /** Seat id -> who holds it and until when (ms since the epoch). */
+  holds: Map<number, { owner: string; eventId: number; until: number }>;
 };
 
-export const db: State = { events: [], seats: new Map(), orders: [] };
+export const db: State = { events: [], seats: new Map(), orders: [], holds: new Map() };
+
+export const HOLD_MS = 10 * 60 * 1000;
+
+const heldBy = (seatId: number): string | null => {
+  const hold = db.holds.get(seatId);
+  return hold && hold.until > Date.now() ? hold.owner : null;
+};
 
 export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
   db.events = Array.from({ length: events }, (_, i) => ({
@@ -42,10 +51,11 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
     );
   }
   db.orders = [];
+  db.holds = new Map();
 }
 
 const available = (eventId: number) =>
-  (db.seats.get(eventId) ?? []).filter((s) => s.status === "available");
+  (db.seats.get(eventId) ?? []).filter((s) => s.status === "available" && !heldBy(s.id));
 
 const notFound = (what: string) => HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
 const unauthorized = () => HttpResponse.json({ detail: "Unknown API key" }, { status: 401 });
@@ -85,10 +95,16 @@ export const handlers = [
     const url = new URL(request.url);
     const { limit, offset } = pageParams(url);
     const status = url.searchParams.get("status") ?? "available";
+    const matches = (s: Seat) =>
+      status === "held"
+        ? s.status === "available" && heldBy(s.id) !== null
+        : status === "available"
+          ? s.status === "available" && heldBy(s.id) === null
+          : s.status === status;
     const items = (db.seats.get(id) ?? [])
-      .filter((s) => s.status === status)
+      .filter(matches)
       .slice(offset, offset + limit)
-      .map(({ eventId: _e, ...seat }) => seat);
+      .map(({ eventId: _e, ...seat }) => ({ ...seat, status }));
     return HttpResponse.json({ items, limit, offset });
   }),
 
@@ -102,6 +118,12 @@ export const handlers = [
     if (seats.some((s) => s!.status !== "available")) {
       return HttpResponse.json({ detail: "One or more seats are already taken" }, { status: 409 });
     }
+    if (seats.some((s) => ![null, owner].includes(heldBy(s!.id)))) {
+      return HttpResponse.json(
+        { detail: "One or more seats are held by another buyer" },
+        { status: 409 },
+      );
+    }
     seats.forEach((s) => (s!.status = "sold"));
     const order = {
       id: db.orders.length + 1,
@@ -112,6 +134,64 @@ export const handlers = [
     };
     db.orders.push(order);
     return HttpResponse.json(publicOrder(order), { status: 201 });
+  }),
+
+  http.put("*/api/events/:id/hold", async ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const eventId = Number(params.id);
+    const { seat_ids } = (await request.json()) as { seat_ids: number[] };
+    const seats = seat_ids.map((id) => (db.seats.get(eventId) ?? []).find((s) => s.id === id));
+    if (seats.some((s) => !s)) return notFound("Seat");
+    if (seats.some((s) => s!.status !== "available")) {
+      return HttpResponse.json({ detail: "One or more seats are already taken" }, { status: 409 });
+    }
+    if (seats.some((s) => ![null, owner].includes(heldBy(s!.id)))) {
+      return HttpResponse.json(
+        { detail: "One or more seats are held by another buyer" },
+        { status: 409 },
+      );
+    }
+    for (const [seatId, hold] of db.holds) {
+      if (hold.owner === owner && hold.eventId === eventId) db.holds.delete(seatId);
+    }
+    const until = Date.now() + HOLD_MS;
+    for (const id of seat_ids) db.holds.set(id, { owner, eventId, until });
+    return HttpResponse.json({
+      event_id: eventId,
+      seat_ids: [...seat_ids].sort((a, b) => a - b),
+      expires_at: new Date(until).toISOString(),
+    });
+  }),
+
+  http.get("*/api/events/:id/hold", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const eventId = Number(params.id);
+    const mine = [...db.holds].filter(
+      ([seatId, h]) =>
+        h.owner === owner &&
+        h.eventId === eventId &&
+        h.until > Date.now() &&
+        (db.seats.get(eventId) ?? []).some((s) => s.id === seatId && s.status === "available"),
+    );
+    if (mine.length === 0) {
+      return HttpResponse.json({ detail: "You don't hold any seats for this event" }, { status: 404 });
+    }
+    return HttpResponse.json({
+      event_id: eventId,
+      seat_ids: mine.map(([id]) => id).sort((a, b) => a - b),
+      expires_at: new Date(Math.min(...mine.map(([, h]) => h.until))).toISOString(),
+    });
+  }),
+
+  http.delete("*/api/events/:id/hold", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    for (const [seatId, hold] of db.holds) {
+      if (hold.owner === owner && hold.eventId === Number(params.id)) db.holds.delete(seatId);
+    }
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get("*/api/orders", ({ request }) => {
@@ -133,4 +213,15 @@ export const handlers = [
 export function sellBehindTheScenes(seatId: number): void {
   const seat = [...db.seats.values()].flat().find((s) => s.id === seatId);
   if (seat) seat.status = "sold";
+}
+
+/** Another buyer holds a seat, behind the UI's back. */
+export function holdBehindTheScenes(seatId: number, owner = "key-user-2"): void {
+  const seat = [...db.seats.values()].flat().find((s) => s.id === seatId);
+  if (seat) db.holds.set(seatId, { owner, eventId: seat.eventId, until: Date.now() + HOLD_MS });
+}
+
+/** End every hold now, as if the clock had run out. */
+export function expireHolds(): void {
+  for (const hold of db.holds.values()) hold.until = Date.now() - 1;
 }

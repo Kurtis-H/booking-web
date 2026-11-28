@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError } from "../api/client";
+import { api, ApiError, type Hold } from "../api/client";
 import { useAuth } from "../auth";
 import { DateBadge } from "../components/DateBadge";
+import { HoldTimer } from "../components/HoldTimer";
 import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
-import { orderErrorMessage } from "../lib/errors";
+import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
@@ -47,10 +48,77 @@ export function EventPage() {
     enabled: event.isSuccess,
   });
 
+  // Seats someone holds (anyone, including you): they're not for sale to others.
+  const held = useInfiniteQuery({
+    queryKey: ["seats", eventId, "held"],
+    queryFn: ({ pageParam, signal }) =>
+      api.listSeats(eventId, SEATS_PER_PAGE, pageParam, signal, "held"),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) =>
+      last.items.length === SEATS_PER_PAGE ? all.length * SEATS_PER_PAGE : undefined,
+    enabled: event.isSuccess,
+  });
+
+  // Your own hold, if you're signed in and have one.
+  const holdKey = ["hold", eventId, apiKey] as const;
+  const myHold = useQuery({
+    queryKey: holdKey,
+    queryFn: ({ signal }) => api.getHold(eventId, apiKey ?? "", signal),
+    enabled: Boolean(apiKey) && event.isSuccess,
+  });
+  const hold = myHold.data ?? null;
+
+  // When a hold arrives (on load, or after holding), select exactly its seats.
+  const [syncedHold, setSyncedHold] = useState<string | null>(null);
+  const holdVersion = hold ? `${hold.expires_at}:${hold.seat_ids.join(",")}` : null;
+  if (holdVersion !== syncedHold) {
+    setSyncedHold(holdVersion);
+    if (hold) setSelected(hold.seat_ids);
+  }
+
+  const refreshSeats = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["seats", eventId] });
+    void queryClient.invalidateQueries({ queryKey: ["event", eventId] });
+  }, [queryClient, eventId]);
+
+  const [holdNews, setHoldNews] = useState<string | null>(null);
+  const placeHold = useMutation({
+    mutationFn: (seatIds: number[]) => api.holdSeats(eventId, seatIds, apiKey ?? ""),
+    onSuccess: (placed: Hold) => {
+      queryClient.setQueryData(holdKey, placed);
+      setNotice(null);
+      setHoldNews(`${pluralize(placed.seat_ids.length, "seat")} held for you for 10 minutes.`);
+      refreshSeats();
+    },
+    onError: (error) => {
+      setNotice(holdErrorMessage(error));
+      if (error instanceof ApiError && error.status === 409) setSelected(hold?.seat_ids ?? []);
+      refreshSeats();
+    },
+  });
+  const release = useMutation({
+    mutationFn: () => api.releaseHold(eventId, apiKey ?? ""),
+    onSuccess: () => {
+      queryClient.setQueryData(holdKey, null);
+      setSelected([]);
+      setHoldNews("Your seats are released.");
+      refreshSeats();
+    },
+    onError: (error) => setNotice(holdErrorMessage(error)),
+  });
+  const holdRanOut = useCallback(() => {
+    queryClient.setQueryData(["hold", eventId, apiKey], null);
+    setSelected([]);
+    setHoldNews(null);
+    setNotice("Your hold ran out, so those seats are back on sale. Pick them again if they're still free.");
+    refreshSeats();
+  }, [queryClient, eventId, apiKey, refreshSeats]);
+
   const order = useMutation({
     mutationFn: (seatIds: number[]) => api.createOrder(seatIds, apiKey ?? ""),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.setQueryData(["hold", eventId, apiKey], null);
       void queryClient.invalidateQueries({ queryKey: ["seats", eventId] });
       void queryClient.invalidateQueries({ queryKey: ["event", eventId] });
       const bought = event.data;
@@ -82,7 +150,18 @@ export function EventPage() {
   if (event.isPending) return <Loading label="Loading event…" />;
   if (event.isError) return <LoadError error={event.error} />;
 
-  const allSeats = seats.data?.pages.flatMap((page) => page.items) ?? [];
+  // Seats you hold come back as "held"; to you they're seats you can buy.
+  const mine = new Set(hold?.seat_ids ?? []);
+  const heldSeats = held.data?.pages.flatMap((page) => page.items) ?? [];
+  const heldByOthers = heldSeats.filter((seat) => !mine.has(seat.id));
+  const allSeats = [
+    ...(seats.data?.pages.flatMap((page) => page.items) ?? []),
+    ...heldSeats.filter((seat) => mine.has(seat.id)).map((seat) => ({ ...seat, status: "available" })),
+  ];
+  const holdMatchesSelection =
+    hold !== null &&
+    hold.seat_ids.length === selected.length &&
+    hold.seat_ids.every((id) => selected.includes(id));
   const soldSeats = sold.data?.pages.flatMap((page) => page.items) ?? [];
   const total = totalCents(allSeats, selected);
   const capacity = event.data.available_seats + soldSeats.length;
@@ -133,7 +212,13 @@ export function EventPage() {
           {seats.isError && <LoadError error={seats.error} />}
           {seats.isSuccess && (
             <>
-              <SeatMap seats={allSeats} sold={soldSeats} selected={selected} onToggle={toggle} />
+              <SeatMap
+                seats={allSeats}
+                sold={soldSeats}
+                heldByOthers={heldByOthers}
+                selected={selected}
+                onToggle={toggle}
+              />
               {seats.hasNextPage && (
                 <button
                   type="button"
@@ -190,6 +275,32 @@ export function EventPage() {
               Sign in to buy
             </Link>
           )}
+          {apiKey && selected.length > 0 && !holdMatchesSelection && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={placeHold.isPending}
+              onClick={() => placeHold.mutate(selected)}
+            >
+              {placeHold.isPending ? "Holding…" : hold ? "Update hold" : "Hold for 10 minutes"}
+            </button>
+          )}
+          {hold && (
+            <div className="hold-banner" data-testid="hold-banner">
+              <HoldTimer expiresAt={hold.expires_at} onExpire={holdRanOut} />
+              <button
+                type="button"
+                className="link-button"
+                disabled={release.isPending}
+                onClick={() => release.mutate()}
+              >
+                Release
+              </button>
+            </div>
+          )}
+          <p role="status" className="hold-news">
+            {holdNews}
+          </p>
         </aside>
       </div>
     </>

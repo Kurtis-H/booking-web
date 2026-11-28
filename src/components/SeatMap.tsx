@@ -7,6 +7,8 @@ type Props = {
   seats: readonly Seat[];
   /** Seats already sold. Shown greyed out in place, so rows keep their shape. */
   sold?: readonly Seat[];
+  /** Seats someone else is holding. Shown in place, and can't be picked. */
+  heldByOthers?: readonly Seat[];
   selected: readonly number[];
   onToggle: (seatId: number) => void;
 };
@@ -19,17 +21,18 @@ const isPlainBlock = (sections: Map<string, Seat[]>) =>
  * The venue, front to back: sections (price tiers) of lettered rows. Available
  * seats are toggle buttons; sold ones are greyed out in place and can't be picked.
  */
-export function SeatMap({ seats, sold = [], selected, onToggle }: Props) {
+export function SeatMap({ seats, sold = [], heldByOthers = [], selected, onToggle }: Props) {
   const id = useId();
   if (seats.length === 0) {
     return <p>No seats are available for this event.</p>;
   }
   const chosen = new Set(selected);
   const soldIds = new Set(sold.map((seat) => seat.id));
+  const heldIds = new Set(heldByOthers.map((seat) => seat.id));
   const availableIds = new Set(seats.map((seat) => seat.id));
   const sections = groupBySection([
     ...seats,
-    ...sold.filter((seat) => !availableIds.has(seat.id)),
+    ...[...sold, ...heldByOthers].filter((seat) => !availableIds.has(seat.id)),
   ]);
   const headed = !isPlainBlock(sections);
 
@@ -43,6 +46,10 @@ export function SeatMap({ seats, sold = [], selected, onToggle }: Props) {
         <li>
           <span className="seat-swatch selected" aria-hidden="true" />
           Selected
+        </li>
+        <li>
+          <span className="seat-swatch held" aria-hidden="true" />
+          Held
         </li>
         <li>
           <span className="seat-swatch sold" aria-hidden="true">
@@ -76,6 +83,19 @@ export function SeatMap({ seats, sold = [], selected, onToggle }: Props) {
                 <legend>Row {row.replace(/^R/, "")}</legend>
                 {rowSeats.map((seat) => {
                   const number = seat.number ?? seat.label.split("-")[1] ?? seat.label;
+                  if (heldIds.has(seat.id) && !soldIds.has(seat.id)) {
+                    return (
+                      <span
+                        key={seat.id}
+                        role="img"
+                        className="seat held"
+                        aria-label={`Seat ${seat.label}, held by someone else`}
+                        data-testid={`seat-${seat.label}`}
+                      >
+                        {number}
+                      </span>
+                    );
+                  }
                   return soldIds.has(seat.id) ? (
                     <span
                       key={seat.id}
