@@ -8,6 +8,12 @@ export function Layout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      {import.meta.env.VITE_DEMO === "1" && (
+        <p className="demo-banner">
+          <strong>Demo.</strong> Everything runs in your browser with sample data, and reloading
+          starts over. Sign in as a buyer, or as support staff to try the support console.
+        </p>
+      )}
       <header className="site-header">
         <Link to="/" className="brand">
           <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

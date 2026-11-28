@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../auth";
 
 export const DEMO_KEY = "key-user-1";
+export const SUPPORT_DEMO_KEY = "key-support";
 
 /** Only follow redirects to paths inside this app. */
 export function safeNext(next: string | null): string {
@@ -66,6 +67,17 @@ export function SignInPage() {
           <button type="button" className="secondary" onClick={() => void attempt(DEMO_KEY)}>
             use the demo account
           </button>
+          {import.meta.env.VITE_DEMO === "1" && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() =>
+                void signIn(SUPPORT_DEMO_KEY).then(() => navigate("/support", { replace: true }))
+              }
+            >
+              use the support account
+            </button>
+          )}
         </div>
       </div>
     </section>

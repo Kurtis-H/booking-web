@@ -1,4 +1,6 @@
 /// <reference types="vitest/config" />
+import { copyFileSync } from "node:fs";
+import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -47,8 +49,25 @@ const proxy = {
   },
 };
 
-export default defineConfig({
-  plugins: [react(), cspMeta()],
+// GitHub Pages can't route a single-page app: an unknown path gets 404.html.
+// Making that the app too means a shared link such as /booking-web/shop works.
+const spaFallback = (): Plugin => {
+  let outDir = "dist";
+  return {
+    name: "spa-fallback",
+    apply: "build",
+    configResolved: (config) => {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle: () => copyFileSync(path.join(outDir, "index.html"), path.join(outDir, "404.html")),
+  };
+};
+
+export default defineConfig(({ mode }) => ({
+  // The demo is served from a sub-path and brings its own service worker.
+  base: mode === "demo" ? "/booking-web/" : "/",
+  publicDir: mode === "demo" ? "demo-public" : "public",
+  plugins: [react(), cspMeta(), ...(mode === "demo" ? [spaFallback()] : [])],
   server: { proxy },
   preview: { proxy, headers: SECURITY_HEADERS },
   test: {
@@ -58,8 +77,14 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx", "src/api/schema.d.ts"],
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/test/**",
+        "src/demo/**",
+        "src/main.tsx",
+        "src/api/schema.d.ts",
+      ],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },
   },
-});
+}));

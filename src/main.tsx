@@ -11,14 +11,27 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// Served from a sub-path on GitHub Pages ("/booking-web/"), from "/" elsewhere.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+async function main() {
+  // The demo build starts an in-browser API first; other builds leave this
+  // branch out entirely, so none of the demo code ships with them.
+  if (import.meta.env.VITE_DEMO === "1") {
+    const { startDemoApi } = await import("./demo/start");
+    await startDemoApi();
+  }
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter basename={basename}>
+            <App />
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+void main();

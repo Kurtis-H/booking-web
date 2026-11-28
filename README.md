@@ -5,6 +5,8 @@
 
 A React and TypeScript web app for buying event seats. It is the front end for the booking API in [api-performance-lab](https://github.com/Kurtis-H/api-performance-lab), and the web target for the Playwright and Cypress side of my test framework comparison.
 
+**Try it: [kurtis-h.github.io/booking-web](https://kurtis-h.github.io/booking-web/).** The demo runs entirely in your browser with sample data, so there's nothing to install and nothing to break. Sign in with the demo account to buy seats, or with the support account to look up orders. Reloading starts over.
+
 | Browse events | Pick seats | Confirmation |
 |---|---|---|
 | ![Event list](docs/events.png) | ![Theater seat map with Orchestra, Mezzanine and Balcony sections, three seats selected](docs/seat-map.png) | ![Order confirmed](docs/confirmation.png) |
@@ -112,6 +114,14 @@ npm run test:contract     # regenerates pacts/; CI fails if the committed file d
 
 - A page that times out shows its usual load error, after one retry.
 - An order that times out, or gets a `503`, may still have gone through, so the message says so and points to "My orders" before trying again. Orders are never retried automatically.
+
+## Clickable demo
+
+The published demo is this app built with `npm run build:demo`. In that build, a service worker ([Mock Service Worker](https://mswjs.io)) answers the app's API requests in the browser, using the same in-memory fake that the component tests use. That fake follows the real API's rules: 409 for a taken or held seat, stock and promo-code limits, 403 on the support console for buyers. The sample data (`src/demo/seed.ts`) adds named events in sectioned venues, some seats already sold, two held by another buyer, and a past order for the support console to find.
+
+* **Tested as published.** `npm run demo:test` builds the demo, serves it from the same `/booking-web/` sub-path as GitHub Pages, and clicks through buying with an add-on and a promo code, following a deep link, and a support lookup, on desktop and a phone (CI job "Clickable demo works").
+* **Kept out of the real build.** The demo code is only imported when `VITE_DEMO` is set, and CI fails if the normal build contains any of it.
+* **Published** by `.github/workflows/demo.yml` on every push to `main`, once GitHub Pages is set to deploy from GitHub Actions. GitHub Pages can't send response headers, so the demo has the Content-Security-Policy from its `<meta>` tag but not `frame-ancestors`; that only matters for the real deployment, which sends the headers listed below.
 
 ## Visual regression
 
