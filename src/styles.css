@@ -395,3 +395,6 @@ button.seat:hover { border-color: var(--accent); }
 @media (max-width: 720px) {
   .support-result { grid-template-columns: 1fr; }
 }
+
+/* The clickable demo's notice, above everything */
+.demo-banner { margin: 0; padding: 8px 20px; text-align: center; font-size: .875rem; background: #1b1a2e; color: #f2f1fa; }

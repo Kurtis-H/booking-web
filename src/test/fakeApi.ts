@@ -310,7 +310,7 @@ export const handlers = [
       total_cents: priced.seatsCents + priced.productsCents - priced.discount,
       discount_cents: priced.discount,
       promo_code: priced.code,
-      created_at: new Date(Date.UTC(2026, 10, 26, 15)).toISOString(),
+      created_at: new Date().toISOString(),
       items: seats.map((s) => ({
         seat_id: s!.id,
         label: s!.label,

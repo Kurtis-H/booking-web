@@ -1,0 +1,54 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * The clickable demo works with nothing behind it: the in-browser API answers
+ * every request. These run on the built demo, at the GitHub Pages sub-path.
+ */
+
+async function signInAsBuyer(page: Page) {
+  await page.goto("./signin");
+  await page.getByRole("button", { name: "use the demo account" }).click();
+  await expect(page.getByRole("heading", { name: "Upcoming events" })).toBeVisible();
+}
+
+test("says it's a demo, on every page", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByText("Everything runs in your browser with sample data")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jazz at the Grand" })).toBeVisible();
+});
+
+test("a buyer can pick seats, add parking, use a promo code and buy", async ({ page }) => {
+  await signInAsBuyer(page);
+  await page.getByRole("link", { name: "Spring Symphony" }).click();
+  const seats = page.getByRole("button", { name: /^Seat [A-Z]-\d+, \$/ });
+  await seats.nth(0).click();
+  await seats.nth(1).click();
+  await page.getByRole("button", { name: "One more Parking" }).click();
+  await page.getByRole("button", { name: "Add a promo code" }).click();
+  await page.getByLabel("Promo code").fill("welcome10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByTestId("order-discount")).toContainText("WELCOME10");
+  await page.getByRole("button", { name: /^Buy 2 seats/ }).click();
+
+  await expect(page.getByTestId("order-confirmation")).toBeVisible();
+  await expect(page.getByTestId("order-reference")).toHaveText(/^BK-/);
+  await expect(page.getByRole("cell", { name: "Parking × 1" })).toBeVisible();
+});
+
+test("a link to a page inside the demo opens that page", async ({ page }) => {
+  // GitHub Pages answers unknown paths with 404.html, which is the app too.
+  await page.goto("./shop");
+  await expect(page.getByRole("heading", { level: 1, name: "Shop" })).toBeVisible();
+});
+
+test("support staff can find the sample order", async ({ page }) => {
+  await page.goto("./signin");
+  await page.getByRole("button", { name: "use the support account" }).click();
+  await expect(page.getByRole("heading", { name: "Support console" })).toBeVisible();
+  await page.getByLabel("Order reference").fill("bk 7q4m 2223");
+  await page.getByRole("button", { name: "Find order" }).click();
+  await expect(page.getByTestId("support-reference")).toHaveText("BK-7Q4M-2223");
+  await expect(page.getByRole("complementary", { name: "Buyer" })).toContainText("User 2");
+  await page.getByRole("button", { name: "Orders and holds" }).click();
+  await expect(page.getByTestId("support-hold")).toHaveCount(2);
+});
