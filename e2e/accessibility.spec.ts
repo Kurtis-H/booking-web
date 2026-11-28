@@ -42,6 +42,24 @@ test("event page with a hold, and a seat someone else holds", async ({
   await expectNoViolations(page);
 });
 
+test("shop, with something added and a promo code applied", async ({ signedInPage: page }) => {
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "One more Tote bag" }).click();
+  await page.getByRole("button", { name: "Add a promo code" }).click();
+  await page.getByLabel("Promo code").fill("WELCOME10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByTestId("order-discount")).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("event page with add-ons", async ({ signedInPage: page }) => {
+  // Seeded events have add-ons (parking, drinks, a program).
+  await page.goto("/events/3");
+  await expect(page.getByRole("list", { name: "Add-ons for this event" })).toBeVisible();
+  await page.getByRole("button", { name: "One more Drink voucher" }).click();
+  await expectNoViolations(page);
+});
+
 // Each event gets one of six colors by its id, so a single event only ever tests one.
 // Six events in a row cover every color: a contrast problem on one of them
 // (white text on amber was one) can't hide behind whichever id a run happens to get.

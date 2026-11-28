@@ -9,6 +9,23 @@ export type EventStats = Schemas["EventStats"];
 export type Order = Schemas["OrderOut"];
 export type OrderPage = Schemas["OrderPage"];
 export type Hold = Schemas["HoldOut"];
+export type Product = Schemas["ProductOut"];
+export type Quote = Schemas["Quote"];
+
+/** What to buy: seats, products, a promo code. Empty parts are left out of the request. */
+export type Basket = {
+  seatIds: number[];
+  products?: { product_id: number; quantity: number }[];
+  promoCode?: string | null;
+};
+
+function orderBody({ seatIds, products = [], promoCode }: Basket) {
+  return {
+    ...(seatIds.length > 0 ? { seat_ids: seatIds } : {}),
+    ...(products.length > 0 ? { products } : {}),
+    ...(promoCode ? { promo_code: promoCode } : {}),
+  };
+}
 
 /** An error response from the booking API, with the parts the UI needs. */
 export class ApiError extends Error {
@@ -133,8 +150,19 @@ export const api = {
     request<void>(`/events/${eventId}/hold`, { method: "DELETE", apiKey }),
   getStats: (id: number, signal?: AbortSignal) =>
     request<EventStats>(`/events/${id}/stats`, { signal }),
-  createOrder: (seatIds: number[], apiKey: string) =>
-    request<Order>("/orders", { method: "POST", body: { seat_ids: seatIds }, apiKey }),
+  /** Buy seats, or a whole basket (seats, products and a promo code). */
+  createOrder: (basket: number[] | Basket, apiKey: string) =>
+    request<Order>("/orders", {
+      method: "POST",
+      body: orderBody(Array.isArray(basket) ? { seatIds: basket } : basket),
+      apiKey,
+    }),
+  /** What a basket would cost, promo code applied, without buying it. */
+  quote: (basket: Basket, apiKey: string, signal?: AbortSignal) =>
+    request<Quote>("/quote", { method: "POST", body: orderBody(basket), apiKey, signal }),
+  eventProducts: (eventId: number, signal?: AbortSignal) =>
+    request<Product[]>(`/events/${eventId}/products`, { signal }),
+  merch: (signal?: AbortSignal) => request<Product[]>("/products", { signal }),
   listOrders: (apiKey: string, signal?: AbortSignal) =>
     request<OrderPage>("/orders?limit=50", { apiKey, signal }),
   getOrder: (id: number, apiKey: string, signal?: AbortSignal) =>

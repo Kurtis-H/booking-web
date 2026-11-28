@@ -49,6 +49,17 @@ const hold = {
   seat_ids: eachLike(integer(1)),
   expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-28T16:10:00.000000+00:00"),
 };
+const product = {
+  id: integer(7),
+  event_id: integer(1),
+  name: string("Parking"),
+  description: string("One car, in the venue lot"),
+  category: string("parking"),
+  price_cents: integer(1500),
+  // stock_left is left out: it's a number, or null for no limit, and Pact's
+  // matchers can't say "integer or null". The app handles both.
+  max_per_order: integer(2),
+};
 const errorBody = { detail: string("Something went wrong") };
 
 /** Point the app's client at the mock server for one interaction. */
@@ -308,6 +319,135 @@ describe("booking-web needs from the booking API", () => {
       .willRespondWith({ status: 204 });
     return provider.executeTest(async (mock) => {
       await asApp(() => api.releaseHold(1, BUYER), mock.url);
+    });
+  });
+
+  it("an event's add-ons", () => {
+    provider
+      .given("the shop has products")
+      .uponReceiving("a request for an event's add-ons")
+      .withRequest({
+        method: "GET",
+        path: fromProviderState("/events/${eventId}/products", "/events/1/products"),
+        headers: { Accept: "application/json" },
+      })
+      .willRespondWith({ status: 200, body: eachLike(product) });
+    return provider.executeTest(async (mock) => {
+      const products = await asApp(() => api.eventProducts(1), mock.url);
+      expect(products[0]?.name).toBe("Parking");
+    });
+  });
+
+  it("the merch", () => {
+    provider
+      .given("the shop has products")
+      .uponReceiving("a request for the merch")
+      .withRequest({ method: "GET", path: "/products", headers: { Accept: "application/json" } })
+      .willRespondWith({
+        status: 200,
+        body: eachLike({ ...product, event_id: null, name: string("Poster"), category: string("merch") }),
+      });
+    return provider.executeTest(async (mock) => {
+      const products = await asApp(() => api.merch(), mock.url);
+      expect(products[0]?.event_id).toBeNull();
+    });
+  });
+
+  it("a quote with a promo code, before buying", () => {
+    provider
+      .given("the shop has products")
+      .uponReceiving("a quote for merch with a promo code")
+      .withRequest({
+        method: "POST",
+        path: "/quote",
+        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        body: {
+          products: [{ product_id: fromProviderState("${merchId}", 8), quantity: 2 }],
+          promo_code: "WELCOME10",
+        },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          seats_cents: integer(0),
+          products_cents: integer(2400),
+          subtotal_cents: integer(2400),
+          discount_cents: integer(240),
+          total_cents: integer(2160),
+          promo_code: string("WELCOME10"),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const quoted = await asApp(
+        () => api.quote({ seatIds: [], products: [{ product_id: 8, quantity: 2 }], promoCode: "WELCOME10" }, BUYER),
+        mock.url,
+      );
+      expect(quoted.discount_cents).toBe(240);
+    });
+  });
+
+  it("a 409 with a reason for a promo code that can't be used", () => {
+    provider
+      .given("the shop has products")
+      .uponReceiving("a quote with an expired promo code")
+      .withRequest({
+        method: "POST",
+        path: "/quote",
+        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        body: {
+          products: [{ product_id: fromProviderState("${merchId}", 8), quantity: 1 }],
+          promo_code: "EXPIRED",
+        },
+      })
+      .willRespondWith({ status: 409, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(
+        () => api.quote({ seatIds: [], products: [{ product_id: 8, quantity: 1 }], promoCode: "EXPIRED" }, BUYER),
+        mock.url,
+      ).catch((e) => e);
+      expect(failure.status).toBe(409);
+    });
+  });
+
+  it("buying seats with an add-on and a promo code", () => {
+    provider
+      .given("the shop has products")
+      .uponReceiving("an order for a seat, an add-on and a promo code")
+      .withRequest({
+        method: "POST",
+        path: "/orders",
+        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        body: {
+          seat_ids: [fromProviderState("${seatId}", 1)],
+          products: [{ product_id: fromProviderState("${productId}", 7), quantity: 1 }],
+          promo_code: "WELCOME10",
+        },
+      })
+      .willRespondWith({
+        status: 201,
+        body: {
+          ...order,
+          products: eachLike({
+            product_id: integer(7),
+            name: string("Parking"),
+            quantity: integer(1),
+            price_cents: integer(1500),
+          }),
+          discount_cents: integer(500),
+          promo_code: string("WELCOME10"),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const placed = await asApp(
+        () =>
+          api.createOrder(
+            { seatIds: [1], products: [{ product_id: 7, quantity: 1 }], promoCode: "WELCOME10" },
+            BUYER,
+          ),
+        mock.url,
+      );
+      expect(placed.products?.[0]?.name).toBe("Parking");
+      expect(placed.discount_cents).toBe(500);
     });
   });
 

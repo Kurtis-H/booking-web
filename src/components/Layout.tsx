@@ -20,6 +20,7 @@ export function Layout() {
           <NavLink to="/" end>
             Events
           </NavLink>
+          <NavLink to="/shop">Shop</NavLink>
           {apiKey && <NavLink to="/orders">My orders</NavLink>}
           {apiKey ? (
             <button type="button" className="link-button" onClick={signOut}>

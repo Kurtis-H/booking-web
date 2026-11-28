@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { EventPage } from "./pages/EventPage";
 import { EventsPage } from "./pages/EventsPage";
 import { OrderPage, OrdersPage } from "./pages/OrdersPage";
+import { ShopPage } from "./pages/ShopPage";
 import { SignInPage } from "./pages/SignInPage";
 
 export function App() {
@@ -13,6 +14,7 @@ export function App() {
         <Route path="events/:eventId" element={<EventPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/:orderId" element={<OrderPage />} />
+        <Route path="shop" element={<ShopPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>

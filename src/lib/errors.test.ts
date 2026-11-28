@@ -63,3 +63,15 @@ describe("the three kinds of conflict", () => {
     expect(holdErrorMessage(new ApiError(401, "x"))).toMatch(/sign in again/i);
   });
 });
+
+describe("shop conflicts", () => {
+  it.each([
+    "Only 2 of Parking left",
+    "Tour T-shirt is sold out",
+    "That promo code has expired",
+    "Add-ons need a seat at their event, in this order or one you've already bought",
+    "You can buy at most 2 of Parking in one order",
+  ])("shows the API's own words: %s", (detail) => {
+    expect(orderErrorMessage(new ApiError(409, detail))).toBe(detail);
+  });
+});

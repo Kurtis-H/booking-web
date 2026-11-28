@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import type { EventSummary, Order, Seat } from "../api/client";
+import type { EventSummary, Order, Product, Seat } from "../api/client";
 
 /**
  * An in-memory stand-in for the booking API, used by component tests.
@@ -14,9 +14,28 @@ type State = {
   orders: (Order & { owner: string })[];
   /** Seat id -> who holds it and until when (ms since the epoch). */
   holds: Map<number, { owner: string; eventId: number; until: number }>;
+  products: Product[];
+  promos: Map<string, Promo>;
 };
 
-export const db: State = { events: [], seats: new Map(), orders: [], holds: new Map() };
+type Promo = {
+  percent_off?: number;
+  amount_off_cents?: number;
+  applies_to: "all" | "seats" | "products";
+  min_total_cents?: number;
+  max_uses?: number;
+  uses: number;
+  expired?: boolean;
+};
+
+export const db: State = {
+  events: [],
+  seats: new Map(),
+  orders: [],
+  holds: new Map(),
+  products: [],
+  promos: new Map(),
+};
 
 export const HOLD_MS = 10 * 60 * 1000;
 
@@ -52,6 +71,156 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
   }
   db.orders = [];
   db.holds = new Map();
+  // The same catalog and demo codes as the real API's seed data.
+  let productId = 1;
+  db.products = db.events.flatMap((e) => [
+    {
+      id: productId++,
+      event_id: e.id,
+      name: "Parking",
+      description: "One car, in the venue lot",
+      category: "parking",
+      price_cents: 1500,
+      stock_left: 40,
+      max_per_order: 2,
+    },
+    {
+      id: productId++,
+      event_id: e.id,
+      name: "Drink voucher",
+      description: "Any drink at the bar",
+      category: "food",
+      price_cents: 800,
+      stock_left: null,
+      max_per_order: 10,
+    },
+  ]);
+  db.products.push(
+    {
+      id: productId++,
+      event_id: null,
+      name: "Tour T-shirt",
+      description: "Soft cotton, one size",
+      category: "merch",
+      price_cents: 2500,
+      stock_left: 3,
+      max_per_order: 4,
+    },
+    {
+      id: productId++,
+      event_id: null,
+      name: "Poster",
+      description: "A2, signed by the house band",
+      category: "merch",
+      price_cents: 1200,
+      stock_left: 0,
+      max_per_order: 4,
+    },
+  );
+  db.promos = new Map<string, Promo>([
+    ["WELCOME10", { percent_off: 10, applies_to: "all", uses: 0 }],
+    [
+      "SHOP5",
+      {
+        amount_off_cents: 500,
+        applies_to: "products",
+        min_total_cents: 2000,
+        uses: 0,
+      },
+    ],
+    ["EXPIRED", { percent_off: 50, applies_to: "all", uses: 0, expired: true }],
+  ]);
+}
+
+const conflict = (detail: string) => HttpResponse.json({ detail }, { status: 409 });
+
+type Body = {
+  seat_ids?: number[];
+  products?: { product_id: number; quantity: number }[];
+  promo_code?: string;
+};
+
+/** Price a basket the way the API does. Returns a 4xx response if it can't be bought. */
+function price(owner: string, body: Body) {
+  const all = [...db.seats.values()].flat();
+  const seats = (body.seat_ids ?? []).map((id) => all.find((s) => s.id === id));
+  if (seats.some((s) => !s)) return { error: notFound("Seat") };
+  const lines = (body.products ?? []).map((l) => ({
+    ...l,
+    product: db.products.find((p) => p.id === l.product_id),
+  }));
+  if (lines.some((l) => !l.product)) return { error: notFound("Product") };
+  for (const { product, quantity } of lines) {
+    if (product!.stock_left === 0) return { error: conflict(`${product!.name} is sold out`) };
+    if (product!.stock_left !== null && quantity > product!.stock_left) {
+      return {
+        error: conflict(`Only ${product!.stock_left} of ${product!.name} left`),
+      };
+    }
+  }
+  const seatEvents = new Set(seats.map((s) => s!.eventId));
+  const owned = new Set(
+    db.orders
+      .filter((o) => o.owner === owner)
+      .flatMap((o) => o.items.map((i) => all.find((s) => s.id === i.seat_id)?.eventId)),
+  );
+  if (
+    lines.some(
+      (l) =>
+        l.product!.event_id !== null &&
+        !seatEvents.has(l.product!.event_id) &&
+        !owned.has(l.product!.event_id),
+    )
+  ) {
+    return {
+      error: conflict(
+        "Add-ons need a seat at their event, in this order or one you've already bought",
+      ),
+    };
+  }
+  const seatsCents = seats.reduce((sum, s) => sum + s!.price_cents, 0);
+  const productsCents = lines.reduce((sum, l) => sum + l.product!.price_cents * l.quantity, 0);
+  let discount = 0;
+  const code = body.promo_code?.toUpperCase();
+  const promo = code ? db.promos.get(code) : undefined;
+  if (code) {
+    if (!promo) return { error: conflict("That promo code isn't valid") };
+    if (promo.expired) return { error: conflict("That promo code has expired") };
+    if (promo.max_uses !== undefined && promo.uses >= promo.max_uses) {
+      return { error: conflict("That promo code has been used up") };
+    }
+    const eligible = {
+      all: seatsCents + productsCents,
+      seats: seatsCents,
+      products: productsCents,
+    }[promo.applies_to];
+    if (eligible === 0) {
+      return {
+        error: conflict(
+          `That promo code only applies to ${promo.applies_to === "seats" ? "seats" : "add-ons and merch"}`,
+        ),
+      };
+    }
+    if (seatsCents + productsCents < (promo.min_total_cents ?? 0)) {
+      return {
+        error: conflict(
+          `That promo code needs an order of at least $${((promo.min_total_cents ?? 0) / 100).toFixed(2)}`,
+        ),
+      };
+    }
+    discount = promo.percent_off
+      ? Math.floor((eligible * promo.percent_off) / 100)
+      : Math.min(promo.amount_off_cents!, eligible);
+  }
+  return {
+    seats,
+    lines,
+    seatsCents,
+    productsCents,
+    discount,
+    code: promo ? code! : null,
+    promo,
+  };
 }
 
 const available = (eventId: number) =>
@@ -111,30 +280,67 @@ export const handlers = [
   http.post("*/api/orders", async ({ request }) => {
     const owner = caller(request);
     if (!owner) return unauthorized();
-    const { seat_ids } = (await request.json()) as { seat_ids: number[] };
-    const all = [...db.seats.values()].flat();
-    const seats = seat_ids.map((id) => all.find((s) => s.id === id));
-    if (seats.some((s) => !s)) return notFound("Seat");
+    const priced = price(owner, (await request.json()) as Body);
+    if ("error" in priced) return priced.error;
+    const { seats, lines } = priced;
     if (seats.some((s) => s!.status !== "available")) {
-      return HttpResponse.json({ detail: "One or more seats are already taken" }, { status: 409 });
+      return conflict("One or more seats are already taken");
     }
     if (seats.some((s) => ![null, owner].includes(heldBy(s!.id)))) {
-      return HttpResponse.json(
-        { detail: "One or more seats are held by another buyer" },
-        { status: 409 },
-      );
+      return conflict("One or more seats are held by another buyer");
     }
     seats.forEach((s) => (s!.status = "sold"));
+    for (const { product, quantity } of lines) {
+      if (product!.stock_left !== null) product!.stock_left -= quantity;
+    }
+    if (priced.promo) priced.promo.uses += 1;
     const order = {
       id: db.orders.length + 1,
       owner,
-      total_cents: seats.reduce((sum, s) => sum + s!.price_cents, 0),
+      total_cents: priced.seatsCents + priced.productsCents - priced.discount,
+      discount_cents: priced.discount,
+      promo_code: priced.code,
       created_at: new Date(Date.UTC(2026, 10, 26, 15)).toISOString(),
-      items: seats.map((s) => ({ seat_id: s!.id, label: s!.label, price_cents: s!.price_cents })),
+      items: seats.map((s) => ({
+        seat_id: s!.id,
+        label: s!.label,
+        price_cents: s!.price_cents,
+      })),
+      products: lines.map((l) => ({
+        product_id: l.product!.id,
+        name: l.product!.name,
+        quantity: l.quantity,
+        price_cents: l.product!.price_cents,
+      })),
     };
     db.orders.push(order);
     return HttpResponse.json(publicOrder(order), { status: 201 });
   }),
+
+  http.post("*/api/quote", async ({ request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const priced = price(owner, (await request.json()) as Body);
+    if ("error" in priced) return priced.error;
+    return HttpResponse.json({
+      seats_cents: priced.seatsCents,
+      products_cents: priced.productsCents,
+      subtotal_cents: priced.seatsCents + priced.productsCents,
+      discount_cents: priced.discount,
+      total_cents: priced.seatsCents + priced.productsCents - priced.discount,
+      promo_code: priced.code,
+    });
+  }),
+
+  http.get("*/api/events/:id/products", ({ params }) => {
+    const id = Number(params.id);
+    if (!db.seats.has(id)) return notFound("Event");
+    return HttpResponse.json(db.products.filter((p) => p.event_id === id));
+  }),
+
+  http.get("*/api/products", () =>
+    HttpResponse.json(db.products.filter((p) => p.event_id === null)),
+  ),
 
   http.put("*/api/events/:id/hold", async ({ params, request }) => {
     const owner = caller(request);

@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import type { EventSummary, Order, Seat } from "../src/api/client";
+import type { EventSummary, Order, Product, Seat } from "../src/api/client";
 
 /**
  * Fixed data for the visual tests. Screenshots compare pixels, so everything on
@@ -57,9 +57,21 @@ export const seats: Seat[] = (() => {
   return all;
 })();
 
+export const products: Product[] = [
+  { id: 1, event_id: 1, name: "Parking", description: "One car, in the venue lot", category: "parking", price_cents: 1500, stock_left: 6, max_per_order: 2 },
+  { id: 2, event_id: 1, name: "Drink voucher", description: "Any drink at the bar", category: "food", price_cents: 800, stock_left: null, max_per_order: 10 },
+  { id: 3, event_id: 1, name: "Program", description: "The printed program", category: "merch", price_cents: 500, stock_left: 100, max_per_order: 4 },
+  { id: 4, event_id: null, name: "Tour T-shirt", description: "Soft cotton, one size", category: "merch", price_cents: 2500, stock_left: 8, max_per_order: 4 },
+  { id: 5, event_id: null, name: "Poster", description: "A2, signed by the house band", category: "merch", price_cents: 1200, stock_left: 0, max_per_order: 4 },
+  { id: 6, event_id: null, name: "Tote bag", description: "Canvas, with the season line-up", category: "merch", price_cents: 1800, stock_left: null, max_per_order: 4 },
+];
+
 export const order: Order = {
   id: 1042,
   total_cents: 27000,
+  discount_cents: 0,
+  promo_code: null,
+  products: [],
   created_at: "2026-11-20T18:05:00Z",
   items: ["B-6", "B-7", "B-8"].map((label) => {
     const seat = seats.find((s) => s.label === label)!;
@@ -133,6 +145,35 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
             ? seats.filter((s) => s.status === "available" && !held.includes(s.label))
             : seats.filter((s) => s.status === status);
       return json(route, { items: items.slice(offset, offset + limit), limit, offset });
+    }
+    if (/^\/events\/\d+\/products$/.test(path)) {
+      return json(route, products.filter((p) => p.event_id === 1));
+    }
+    if (path === "/products") return json(route, products.filter((p) => p.event_id === null));
+    if (path === "/quote") {
+      // WELCOME10, the only code the visual tests apply: 10% off everything.
+      const body = route.request().postDataJSON() as {
+        seat_ids?: number[];
+        products?: { product_id: number; quantity: number }[];
+      };
+      const seatsCents = (body.seat_ids ?? []).reduce(
+        (sum, id) => sum + (seats.find((s) => s.id === id)?.price_cents ?? 0),
+        0,
+      );
+      const productsCents = (body.products ?? []).reduce(
+        (sum, l) => sum + (products.find((p) => p.id === l.product_id)?.price_cents ?? 0) * l.quantity,
+        0,
+      );
+      const subtotal = seatsCents + productsCents;
+      const discount = Math.floor(subtotal / 10);
+      return json(route, {
+        seats_cents: seatsCents,
+        products_cents: productsCents,
+        subtotal_cents: subtotal,
+        discount_cents: discount,
+        total_cents: subtotal - discount,
+        promo_code: "WELCOME10",
+      });
     }
     if (path === "/orders" && route.request().method() === "POST") {
       if (options.orderFails === 409) {

@@ -99,8 +99,111 @@ export interface paths {
         /** List Orders */
         get: operations["list_orders_orders_get"];
         put?: never;
-        /** Create Order */
+        /**
+         * Create Order
+         * @description Buy seats, products or both, with an optional promo code.
+         *
+         *     Rows are locked in one order everywhere (seats, the buyer, products,
+         *     then the promo code), so orders and holds can't deadlock.
+         */
         post: operations["create_order_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description What this order would cost, with the promo code applied, without placing it.
+         *
+         *     Checks products, stock and the promo code the way an order does. Seats
+         *     only have to exist: whether they're still free is settled when you buy.
+         */
+        post: operations["quote_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{event_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event Products
+         * @description Add-ons for an event, such as parking and drinks. They need a seat at the event.
+         */
+        get: operations["event_products_events__event_id__products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merch
+         * @description Merch, sold on its own or with seats.
+         */
+        get: operations["merch_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Product */
+        post: operations["create_product_admin_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Promo */
+        post: operations["create_promo_admin_promo_codes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -176,6 +279,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AmountPromoIn */
+        AmountPromoIn: {
+            /** Code */
+            code: string;
+            /**
+             * Applies To
+             * @default all
+             */
+            applies_to: string;
+            /**
+             * Min Total Cents
+             * @default 0
+             */
+            min_total_cents: number;
+            /** Max Uses */
+            max_uses?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Amount Off Cents */
+            amount_off_cents: number;
+        };
         /** EventCreated */
         EventCreated: {
             /** Id */
@@ -274,11 +398,6 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["SectionIn"][];
         };
-        /** OrderIn */
-        OrderIn: {
-            /** Seat Ids */
-            seat_ids: number[];
-        };
         /** OrderItemOut */
         OrderItemOut: {
             /** Seat Id */
@@ -295,15 +414,30 @@ export interface components {
         OrderOut: {
             /** Id */
             id: number;
-            /** Total Cents */
+            /**
+             * Total Cents
+             * @description What was paid: seats and products, less any discount.
+             */
             total_cents: number;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /** Items */
+            /**
+             * Items
+             * @description The seats.
+             */
             items: components["schemas"]["OrderItemOut"][];
+            /** Products */
+            products?: components["schemas"]["OrderProductOut"][];
+            /**
+             * Discount Cents
+             * @default 0
+             */
+            discount_cents: number;
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /** OrderPage */
         OrderPage: {
@@ -314,10 +448,133 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** OrderProductOut */
+        OrderProductOut: {
+            /** Product Id */
+            product_id: number;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Price Cents
+             * @description The unit price paid.
+             */
+            price_cents: number;
+        };
+        /** PercentPromoIn */
+        PercentPromoIn: {
+            /** Code */
+            code: string;
+            /**
+             * Applies To
+             * @default all
+             */
+            applies_to: string;
+            /**
+             * Min Total Cents
+             * @default 0
+             */
+            min_total_cents: number;
+            /** Max Uses */
+            max_uses?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Percent Off */
+            percent_off: number;
+        };
         /** Problem */
         Problem: {
             /** Detail */
             detail: string;
+        };
+        /** ProductIn */
+        ProductIn: {
+            /** Event Id */
+            event_id?: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Category */
+            category: string;
+            /** Price Cents */
+            price_cents: number;
+            /** Stock */
+            stock?: number | null;
+            /**
+             * Max Per Order
+             * @default 10
+             */
+            max_per_order: number;
+        };
+        /** ProductLineIn */
+        ProductLineIn: {
+            /** Product Id */
+            product_id: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /** Id */
+            id: number;
+            /**
+             * Event Id
+             * @description The event this is an add-on for; null for merch.
+             */
+            event_id: number | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /**
+             * Category
+             * @description "parking", "food", "merch" and so on.
+             */
+            category: string;
+            /** Price Cents */
+            price_cents: number;
+            /**
+             * Stock Left
+             * @description How many are left; null means no limit.
+             */
+            stock_left: number | null;
+            /** Max Per Order */
+            max_per_order: number;
+        };
+        /**
+         * Quote
+         * @description What an order would cost, before it's placed.
+         */
+        Quote: {
+            /** Seats Cents */
+            seats_cents: number;
+            /** Products Cents */
+            products_cents: number;
+            /** Subtotal Cents */
+            subtotal_cents: number;
+            /** Discount Cents */
+            discount_cents: number;
+            /** Total Cents */
+            total_cents: number;
+            /** Promo Code */
+            promo_code: string | null;
+        };
+        /**
+         * SeatOrderIn
+         * @description Seats, with any products alongside.
+         */
+        SeatOrderIn: {
+            /** Seat Ids */
+            seat_ids: number[];
+            /** Products */
+            products?: components["schemas"]["ProductLineIn"][];
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /** SeatOut */
         SeatOut: {
@@ -367,6 +624,18 @@ export interface components {
             seats_per_row: number;
             /** Price Cents */
             price_cents: number;
+        };
+        /**
+         * ShopOrderIn
+         * @description Products only, such as merch, with no seats.
+         */
+        ShopOrderIn: {
+            /** Seat Ids */
+            seat_ids?: number[];
+            /** Products */
+            products: components["schemas"]["ProductLineIn"][];
+            /** Promo Code */
+            promo_code?: string | null;
         };
         /**
          * SimpleEventIn
@@ -644,7 +913,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OrderIn"];
+                "application/json": components["schemas"]["SeatOrderIn"] | components["schemas"]["ShopOrderIn"];
             };
         };
         responses: {
@@ -675,7 +944,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A seat does not exist */
+            /** @description A seat or product does not exist */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -684,7 +953,303 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A seat is already taken */
+            /** @description A seat is taken, a product is out of stock, a limit is hit, or the promo code can't be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    quote_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatOrderIn"] | components["schemas"]["ShopOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A seat or product does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A limit is hit or the promo code can't be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    event_products_events__event_id__products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merch_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+        };
+    };
+    create_product_admin_products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The event does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_promo_admin_promo_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PercentPromoIn"] | components["schemas"]["AmountPromoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The code already exists */
             409: {
                 headers: {
                     [name: string]: unknown;

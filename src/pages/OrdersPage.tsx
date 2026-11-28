@@ -37,9 +37,17 @@ export function OrdersPage() {
                 <Link to={`/orders/${order.id}`} className="stretched order-link">
                   Order #{order.id}
                 </Link>
-                <p className="muted">
-                  {pluralize(order.items.length, "seat")}: {order.items.map((i) => i.label).join(", ")}
-                </p>
+                {order.items.length > 0 && (
+                  <p className="muted">
+                    {pluralize(order.items.length, "seat")}:{" "}
+                    {order.items.map((i) => i.label).join(", ")}
+                  </p>
+                )}
+                {(order.products ?? []).length > 0 && (
+                  <p className="muted">
+                    {(order.products ?? []).map((p) => `${p.name} × ${p.quantity}`).join(", ")}
+                  </p>
+                )}
                 <p className="muted small">Placed {formatDateTime(order.created_at)}</p>
               </div>
               <p className="order-amount">{formatCents(order.total_cents)}</p>
@@ -98,10 +106,10 @@ export function OrderPage() {
           <h1>Order #{order.data.id}</h1>
           <p className="muted">Placed {formatDateTime(order.data.created_at)}</p>
       <table className="order-table">
-        <caption className="visually-hidden">Seats in this order</caption>
+        <caption className="visually-hidden">What's in this order</caption>
         <thead>
           <tr>
-            <th scope="col">Seat</th>
+            <th scope="col">{order.data.items.length > 0 ? "Seat" : "Item"}</th>
             <th scope="col">Price</th>
           </tr>
         </thead>
@@ -112,8 +120,22 @@ export function OrderPage() {
               <td>{formatCents(item.price_cents)}</td>
             </tr>
           ))}
+          {(order.data.products ?? []).map((line) => (
+            <tr key={`product-${line.product_id}`}>
+              <td>
+                {line.name} × {line.quantity}
+              </td>
+              <td>{formatCents(line.price_cents * line.quantity)}</td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
+          {order.data.discount_cents > 0 && (
+            <tr className="discount-row">
+              <th scope="row">Discount ({order.data.promo_code})</th>
+              <td>−{formatCents(order.data.discount_cents)}</td>
+            </tr>
+          )}
           <tr>
             <th scope="row">Total</th>
             <td data-testid="order-detail-total">{formatCents(order.data.total_cents)}</td>
