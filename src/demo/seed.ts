@@ -1,4 +1,4 @@
-import { db, referenceFor, resetDb } from "../test/fakeApi";
+import { cancelBy, db, referenceFor, resetDb } from "../test/fakeApi";
 
 /**
  * Sample data for the clickable demo: real-looking events in sectioned
@@ -90,5 +90,9 @@ export function seedDemo(now = Date.now()): void {
     products: [
       { product_id: parking.id, name: parking.name, quantity: 1, price_cents: parking.price_cents },
     ],
+    status: "paid",
+    cancel_by: cancelBy([3]),
+    cancelled_at: null,
+    refund_cents: 0,
   });
 }

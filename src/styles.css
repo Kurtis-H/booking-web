@@ -398,3 +398,24 @@ button.seat:hover { border-color: var(--accent); }
 
 /* The clickable demo's notice, above everything */
 .demo-banner { margin: 0; padding: 8px 20px; text-align: center; font-size: .875rem; background: #1b1a2e; color: #f2f1fa; }
+
+/* Cancelling an order */
+.ticket-foot { padding: 0 22px 20px; }
+.cancel-box { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 10px; }
+.cancel-box.cancelled { color: var(--bad); }
+.cancel-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cancel-confirm { display: grid; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--bad-soft); }
+.cancel-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.danger:hover:not(:disabled) { background: #8f1c13; border-color: #8f1c13; }
+.danger-quiet { color: var(--bad); border-color: #f1c4bf; background: var(--card); }
+.danger-quiet:hover:not(:disabled) { border-color: var(--bad); }
+.cancelled-chip { background: var(--bad-soft); color: var(--bad); margin-left: 8px; vertical-align: 2px; }
+.order-amount.refunded { display: grid; justify-items: end; text-decoration: line-through; text-decoration-color: var(--bad); }
+.order-amount.refunded span { text-decoration: none; }
+.support-order-when { display: grid; justify-items: end; gap: 6px; }
+.support-cancel { margin-top: 16px; }
+.support-cancel label { font-weight: 600; font-size: .9rem; }
+.support-cancel textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; resize: vertical; }
+.refund-row th, .refund-row td { color: var(--bad); }
+.support-orders .cancelled-chip { margin-left: 0; }

@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { ApiError, api, type SupportBuyer, type SupportOrder } from "../api/client";
 import { useAuth } from "../auth";
 import { Loading } from "../components/Status";
-import { loadErrorMessage } from "../lib/errors";
+import { cancelErrorMessage, loadErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
 
 /**
@@ -105,10 +105,18 @@ function OrderResult({
       </p>
     );
   }
-  return <OrderCard order={order.data} onBuyer={onBuyer} />;
+  return <OrderCard order={order.data} apiKey={apiKey} onBuyer={onBuyer} />;
 }
 
-function OrderCard({ order, onBuyer }: { order: SupportOrder; onBuyer: (id: number) => void }) {
+function OrderCard({
+  order,
+  apiKey,
+  onBuyer,
+}: {
+  order: SupportOrder;
+  apiKey: string;
+  onBuyer: (id: number) => void;
+}) {
   const products = order.products ?? [];
   return (
     <div className="support-result">
@@ -120,7 +128,14 @@ function OrderCard({ order, onBuyer }: { order: SupportOrder; onBuyer: (id: numb
               {order.reference}
             </h2>
           </div>
-          <p className="muted small">Placed {formatDateTime(order.created_at)}</p>
+          <div className="support-order-when">
+            {order.status === "cancelled" && (
+              <span className="chip cancelled-chip" data-testid="support-status">
+                Cancelled
+              </span>
+            )}
+            <p className="muted small">Placed {formatDateTime(order.created_at)}</p>
+          </div>
         </header>
         <table className="order-table">
           <caption className="visually-hidden">What's in this order</caption>
@@ -159,8 +174,17 @@ function OrderCard({ order, onBuyer }: { order: SupportOrder; onBuyer: (id: numb
               <th scope="row">Paid</th>
               <td data-testid="support-total">{formatCents(order.total_cents)}</td>
             </tr>
+            {order.status === "cancelled" && (
+              <tr className="refund-row">
+                <th scope="row">
+                  Refunded{order.cancelled_at && ` ${formatDateTime(order.cancelled_at)}`}
+                </th>
+                <td>{formatCents(order.refund_cents)}</td>
+              </tr>
+            )}
           </tfoot>
         </table>
+        {order.status === "paid" && <SupportCancel order={order} apiKey={apiKey} />}
       </article>
       <aside className="card support-buyer" aria-labelledby="support-buyer-title">
         <h2 id="support-buyer-title">Buyer</h2>
@@ -171,6 +195,70 @@ function OrderCard({ order, onBuyer }: { order: SupportOrder; onBuyer: (id: numb
         </button>
       </aside>
     </div>
+  );
+}
+
+/** Support cancels for a buyer: a reason is required, and goes in the audit log. */
+function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [now] = useState(() => Date.now());
+  const pastDeadline = order.cancel_by ? Date.parse(order.cancel_by) <= now : false;
+  const cancel = useMutation({
+    mutationFn: () => api.supportCancel(order.reference, reason.trim(), apiKey),
+    onSuccess: (cancelled) => {
+      queryClient.setQueryData(["support", "order", order.reference, apiKey], cancelled);
+      void queryClient.invalidateQueries({ queryKey: ["support", "buyer"] });
+    },
+  });
+  if (!open) {
+    return (
+      <div className="support-cancel">
+        <button type="button" className="danger-quiet" onClick={() => setOpen(true)}>
+          Cancel for buyer
+        </button>
+      </div>
+    );
+  }
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (reason.trim().length >= 3) cancel.mutate();
+  };
+  return (
+    <form className="support-cancel cancel-confirm" onSubmit={onSubmit}>
+      <p>
+        <strong>Cancel {order.reference}</strong> and refund {formatCents(order.total_cents)}.
+        {pastDeadline && " The buyer's deadline has passed, so this is a goodwill exception."}
+      </p>
+      <label htmlFor="cancel-reason">Reason (kept in the audit log)</label>
+      <textarea
+        id="cancel-reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        rows={2}
+        maxLength={200}
+        required
+        minLength={3}
+      />
+      <div className="cancel-actions">
+        <button
+          type="submit"
+          className="danger"
+          disabled={cancel.isPending || reason.trim().length < 3}
+        >
+          {cancel.isPending ? "Cancelling…" : "Cancel and refund"}
+        </button>
+        <button type="button" className="secondary" onClick={() => setOpen(false)}>
+          Back
+        </button>
+      </div>
+      {cancel.isError && (
+        <p role="alert" className="error">
+          {cancelErrorMessage(cancel.error)}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -253,6 +341,7 @@ function BuyerCard({ buyer, onOrder }: { buyer: SupportBuyer; onOrder: (ref: str
                   <th scope="col">Seats</th>
                   <th scope="col">Items</th>
                   <th scope="col">Promo code</th>
+                  <th scope="col">Status</th>
                   <th scope="col">Paid</th>
                 </tr>
               </thead>
@@ -272,6 +361,13 @@ function BuyerCard({ buyer, onOrder }: { buyer: SupportBuyer; onOrder: (ref: str
                     <td>{order.seat_count}</td>
                     <td>{order.product_count}</td>
                     <td>{order.promo_code ?? <span className="muted">None</span>}</td>
+                    <td>
+                      {order.status === "cancelled" ? (
+                        <span className="chip cancelled-chip">Cancelled</span>
+                      ) : (
+                        "Paid"
+                      )}
+                    </td>
                     <td>{formatCents(order.total_cents)}</td>
                   </tr>
                 ))}

@@ -170,7 +170,7 @@ function price(owner: string, body: Body) {
   const seatEvents = new Set(seats.map((s) => s!.eventId));
   const owned = new Set(
     db.orders
-      .filter((o) => o.owner === owner)
+      .filter((o) => o.owner === owner && o.status === "paid")
       .flatMap((o) => o.items.map((i) => all.find((s) => s.id === i.seat_id)?.eventId)),
   );
   if (
@@ -303,7 +303,11 @@ export const handlers = [
       if (product!.stock_left !== null) product!.stock_left -= quantity;
     }
     if (priced.promo) priced.promo.uses += 1;
-    const order = {
+    const eventIds = new Set([
+      ...seats.map((s) => s!.eventId),
+      ...lines.flatMap((l) => (l.product!.event_id === null ? [] : [l.product!.event_id])),
+    ]);
+    const order: Order & { owner: string } = {
       id: db.orders.length + 1,
       reference: referenceFor(db.orders.length + 1),
       owner,
@@ -322,6 +326,10 @@ export const handlers = [
         quantity: l.quantity,
         price_cents: l.product!.price_cents,
       })),
+      status: "paid",
+      cancel_by: cancelBy([...eventIds]),
+      cancelled_at: null,
+      refund_cents: 0,
     };
     db.orders.push(order);
     return HttpResponse.json(publicOrder(order), { status: 201 });
@@ -425,6 +433,66 @@ export const handlers = [
   }),
 ];
 
+const CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** 24 hours before the earliest of these events; null for none (merch only). */
+export function cancelBy(eventIds: number[]): string | null {
+  const starts = db.events.filter((e) => eventIds.includes(e.id)).map((e) => Date.parse(e.starts_at));
+  return starts.length ? new Date(Math.min(...starts) - CANCEL_WINDOW_MS).toISOString() : null;
+}
+
+/** Cancel an order as the API does: refund it, and put back seats, stock and the promo use. */
+function cancelOrder(order: Order & { owner: string }, enforceDeadline: boolean): Response | null {
+  if (order.status === "cancelled") return conflict("This order is already cancelled");
+  if (enforceDeadline && order.cancel_by && Date.parse(order.cancel_by) <= Date.now()) {
+    return conflict("Cancellations close 24 hours before the event. Contact support for help.");
+  }
+  const all = [...db.seats.values()].flat();
+  for (const item of order.items) {
+    const seat = all.find((s) => s.id === item.seat_id);
+    if (seat) seat.status = "available";
+  }
+  for (const line of order.products ?? []) {
+    const product = db.products.find((p) => p.id === line.product_id);
+    if (product && product.stock_left !== null) product.stock_left += line.quantity;
+  }
+  const promo = order.promo_code ? db.promos.get(order.promo_code) : undefined;
+  if (promo && promo.uses > 0) promo.uses -= 1;
+  order.status = "cancelled";
+  order.cancelled_at = new Date().toISOString();
+  order.refund_cents = order.total_cents;
+  return null;
+}
+
+handlers.push(
+  http.post("*/api/orders/:id/cancel", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const order = db.orders.find((o) => o.id === Number(params.id) && o.owner === owner);
+    if (!order) return notFound("Order");
+    return cancelOrder(order, true) ?? HttpResponse.json(publicOrder(order));
+  }),
+  http.post("*/api/support/orders/:reference/cancel", async ({ params, request }) => {
+    const who = caller(request);
+    if (!who) return unauthorized();
+    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    const { reason } = (await request.json()) as { reason?: string };
+    if (!reason || reason.trim().length < 3) {
+      return HttpResponse.json({ detail: "Some of the details sent were not valid." }, { status: 422 });
+    }
+    const wanted = squash(decodeURIComponent(String(params.reference)));
+    const order = db.orders.find((o) => squash(o.reference) === wanted);
+    if (!order) return notFound("Order");
+    return (
+      cancelOrder(order, false) ??
+      HttpResponse.json({
+        ...publicOrder(order),
+        buyer: { id: BUYER_IDS[order.owner] ?? 0, name: BUYER_NAMES[order.owner] ?? order.owner },
+      })
+    );
+  }),
+);
+
 const squash = (ref: string) => ref.replace(/[\s-]/g, "").toUpperCase();
 
 /** The support console's two lookups, with the API's rules: support staff only. */
@@ -473,6 +541,7 @@ handlers.push(
         seat_count: o.items.length,
         product_count: (o.products ?? []).reduce((n, p) => n + p.quantity, 0),
         promo_code: o.promo_code ?? null,
+        status: o.status,
       })),
       holds,
     });

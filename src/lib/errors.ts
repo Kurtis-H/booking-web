@@ -54,6 +54,19 @@ export function holdErrorMessage(error: unknown): string {
   return "We couldn't hold those seats. Please try again.";
 }
 
+/** What went wrong cancelling an order. The API's 409s are written for buyers. */
+export function cancelErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return error.message;
+    if (error.status === 401) return "Your session has ended. Please sign in again.";
+    if (error.status === 404) return "We couldn't find that order.";
+  }
+  if (error instanceof RequestTimeoutError) {
+    return "We didn't hear back, so we can't tell whether the order was cancelled. Reload the page to check.";
+  }
+  return "Something went wrong cancelling the order. Please try again.";
+}
+
 /** General message for failed page loads. */
 export function loadErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) return "We couldn't find that.";

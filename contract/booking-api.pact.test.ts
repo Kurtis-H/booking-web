@@ -503,6 +503,69 @@ describe("booking-web needs from the booking API", () => {
     });
   });
 
+  it("cancelling one of the buyer's orders", () => {
+    provider
+      .given("the buyer has an order")
+      .uponReceiving("a request from the buyer to cancel their order")
+      .withRequest({
+        method: "POST",
+        path: fromProviderState("/orders/${orderId}/cancel", "/orders/1/cancel"),
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          ...order,
+          status: "cancelled",
+          cancelled_at: datetime(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+            "2026-11-28T16:00:00.000000+00:00",
+          ),
+          refund_cents: integer(3500),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const cancelled = await asApp(() => api.cancelOrder(1, BUYER), mock.url);
+      expect(cancelled.status).toBe("cancelled");
+      expect(cancelled.refund_cents).toBe(3500);
+    });
+  });
+
+  it("support cancels a buyer's order with a reason", () => {
+    provider
+      .given("a buyer has an order and a hold")
+      .uponReceiving("a support cancellation with a reason")
+      .withRequest({
+        method: "POST",
+        path: fromProviderState(
+          "/support/orders/${reference}/cancel",
+          "/support/orders/BK-7Q4M-2X9C/cancel",
+        ),
+        headers: {
+          "X-API-Key": SUPPORT,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: { reason: "Buyer asked by phone" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          ...order,
+          status: "cancelled",
+          refund_cents: integer(4700),
+          buyer: { id: integer(99), name: string("User 98") },
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const cancelled = await asApp(
+        () => api.supportCancel("BK-7Q4M-2X9C", "Buyer asked by phone", SUPPORT),
+        mock.url,
+      );
+      expect(cancelled.status).toBe("cancelled");
+    });
+  });
+
   it("support finds an order by its reference", () => {
     provider
       .given("a buyer has an order and a hold")

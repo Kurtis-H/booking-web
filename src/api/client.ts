@@ -169,6 +169,16 @@ export const api = {
     request<OrderPage>("/orders?limit=50", { apiKey, signal }),
   getOrder: (id: number, apiKey: string, signal?: AbortSignal) =>
     request<Order>(`/orders/${id}`, { apiKey, signal }),
+  /** Cancel your order for a full refund (until 24 hours before its first event). */
+  cancelOrder: (id: number, apiKey: string) =>
+    request<Order>(`/orders/${id}/cancel`, { method: "POST", apiKey }),
+  /** Support staff only: cancel a buyer's order, with a reason for the audit log. */
+  supportCancel: (reference: string, reason: string, apiKey: string) =>
+    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}/cancel`, {
+      method: "POST",
+      body: { reason },
+      apiKey,
+    }),
   /** Support staff only: any buyer's order, by the reference on their receipt. */
   supportOrder: (reference: string, apiKey: string, signal?: AbortSignal) =>
     request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, { apiKey, signal }),

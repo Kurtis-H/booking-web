@@ -76,6 +76,10 @@ export const products: Product[] = [
 export const order: Order = {
   id: 1042,
   reference: "BK-7Q4M-2X9C",
+  status: "paid",
+  cancel_by: "2027-03-11T02:30:00Z",
+  cancelled_at: null,
+  refund_cents: 0,
   total_cents: 27000,
   discount_cents: 0,
   promo_code: null,
@@ -91,6 +95,10 @@ export const order: Order = {
 export const supportOrder: SupportOrder = {
   id: 1187,
   reference: "BK-H6RT-W3KP",
+  status: "paid",
+  cancel_by: "2027-03-17T02:30:00Z",
+  cancelled_at: null,
+  refund_cents: 0,
   total_cents: 17550,
   discount_cents: 1950,
   promo_code: "WELCOME10",
@@ -108,9 +116,9 @@ export const supportBuyer: SupportBuyer = {
   name: "User 57",
   order_count: 3,
   orders: [
-    { id: 1187, reference: "BK-H6RT-W3KP", total_cents: 17550, created_at: "2026-11-26T20:41:00Z", seat_count: 2, product_count: 1, promo_code: "WELCOME10" },
-    { id: 1093, reference: "BK-2NXF-8QDM", total_cents: 2500, created_at: "2026-11-21T15:12:00Z", seat_count: 0, product_count: 1, promo_code: null },
-    { id: 977, reference: "BK-VC7J-K4ZB", total_cents: 13000, created_at: "2026-11-09T02:30:00Z", seat_count: 2, product_count: 0, promo_code: null },
+    { id: 1187, reference: "BK-H6RT-W3KP", total_cents: 17550, created_at: "2026-11-26T20:41:00Z", seat_count: 2, product_count: 1, promo_code: "WELCOME10", status: "paid" },
+    { id: 1093, reference: "BK-2NXF-8QDM", total_cents: 2500, created_at: "2026-11-21T15:12:00Z", seat_count: 0, product_count: 1, promo_code: null, status: "cancelled" },
+    { id: 977, reference: "BK-VC7J-K4ZB", total_cents: 13000, created_at: "2026-11-09T02:30:00Z", seat_count: 2, product_count: 0, promo_code: null, status: "paid" },
   ],
   holds: [
     { event_id: 3, event_name: "Comedy Night", seat_id: 212, label: "B-9", expires_at: "2026-11-27T17:06:30Z" },
@@ -125,6 +133,8 @@ type Options = {
   hang?: boolean;
   /** An event with no seats left at all. */
   soldOut?: boolean;
+  /** The order (1042) has been cancelled and refunded. */
+  cancelled?: boolean;
   /** The signed-in buyer holds these seats of event 1 (labels). */
   myHold?: string[];
 };
@@ -228,7 +238,10 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
       }
       return json(route, order, 201);
     }
-    if (path === "/orders") return json(route, { items: [order], limit, offset });
+    const shown: Order = options.cancelled
+      ? { ...order, status: "cancelled", cancelled_at: "2026-11-27T16:42:00Z", refund_cents: order.total_cents }
+      : order;
+    if (path === "/orders") return json(route, { items: [shown], limit, offset });
     if (path.startsWith("/support/orders/")) {
       const wanted = decodeURIComponent(path.split("/").pop()!).replace(/[\s-]/g, "").toUpperCase();
       return wanted === supportOrder.reference.replace(/-/g, "")
@@ -236,7 +249,7 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
         : json(route, { detail: "No order with that reference" }, 404);
     }
     if (path === `/support/buyers/${supportBuyer.id}`) return json(route, supportBuyer);
-    if (path === `/orders/${order.id}`) return json(route, order);
+    if (path === `/orders/${order.id}`) return json(route, shown);
     return json(route, { detail: "Not found" }, 404);
   });
 }

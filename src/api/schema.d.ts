@@ -258,6 +258,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order
+         * @description Cancel your order for a full refund, up to 24 hours before its earliest event.
+         *
+         *     Its seats go back on sale, its products back in stock, and its promo
+         *     code use is given back. An order of merch only has no deadline.
+         */
+        post: operations["cancel_order_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/support/orders/{reference}": {
         parameters: {
             query?: never;
@@ -272,6 +295,29 @@ export interface paths {
         get: operations["support_find_order_support_orders__reference__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/orders/{reference}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Support Cancel Order
+         * @description Cancel a buyer's order for them, with a reason.
+         *
+         *     Support may cancel after the 24-hour deadline, as a goodwill
+         *     exception; the reason and the outcome go in the audit log either way.
+         */
+        post: operations["support_cancel_order_support_orders__reference__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -384,6 +430,11 @@ export interface components {
             target: string;
             /** Found */
             found: boolean;
+            /**
+             * Note
+             * @description Why, for a cancellation: the reason support gave.
+             */
+            note: string | null;
             /**
              * Created At
              * Format: date-time
@@ -543,6 +594,25 @@ export interface components {
             discount_cents: number;
             /** Promo Code */
             promo_code?: string | null;
+            /**
+             * Status
+             * @default paid
+             * @enum {string}
+             */
+            status: "paid" | "cancelled";
+            /**
+             * Cancel By
+             * @description Cancel before this for a full refund: 24 hours before the order's earliest event. Null when there's no deadline (merch only).
+             */
+            cancel_by?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /**
+             * Refund Cents
+             * @description Refunded on cancelling: the full total.
+             * @default 0
+             */
+            refund_cents: number;
         };
         /** OrderPage */
         OrderPage: {
@@ -787,6 +857,14 @@ export interface components {
              */
             holds: components["schemas"]["SupportHoldOut"][];
         };
+        /** SupportCancelIn */
+        SupportCancelIn: {
+            /**
+             * Reason
+             * @description Why support is cancelling, such as what the buyer asked for. Kept in the audit log.
+             */
+            reason: string;
+        };
         /** SupportHoldOut */
         SupportHoldOut: {
             /** Event Id */
@@ -840,6 +918,25 @@ export interface components {
             discount_cents: number;
             /** Promo Code */
             promo_code?: string | null;
+            /**
+             * Status
+             * @default paid
+             * @enum {string}
+             */
+            status: "paid" | "cancelled";
+            /**
+             * Cancel By
+             * @description Cancel before this for a full refund: 24 hours before the order's earliest event. Null when there's no deadline (merch only).
+             */
+            cancel_by?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /**
+             * Refund Cents
+             * @description Refunded on cancelling: the full total.
+             * @default 0
+             */
+            refund_cents: number;
             buyer: components["schemas"]["SupportBuyer"];
         };
         /** SupportOrderSummary */
@@ -864,6 +961,11 @@ export interface components {
             product_count: number;
             /** Promo Code */
             promo_code: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paid" | "cancelled";
         };
         /** ValidationError */
         ValidationError: {
@@ -1739,6 +1841,73 @@ export interface operations {
             };
         };
     };
+    cancel_order_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already cancelled, or too late to cancel */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     support_find_order_support_orders__reference__get: {
         parameters: {
             query?: never;
@@ -1779,6 +1948,95 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    support_cancel_order_support_orders__reference__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOrderOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not support staff */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already cancelled, or it has add-ons */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

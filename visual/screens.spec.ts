@@ -149,3 +149,20 @@ test("support console: a buyer's orders and holds", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "User 57" })).toBeVisible();
   await expect(page).toHaveScreenshot("support-buyer.png", { fullPage: true });
 });
+
+test("cancelling an order: the confirm step", async ({ page }) => {
+  await fakeApi(page);
+  await signIn(page);
+  await page.goto("/orders/1042");
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByRole("button", { name: "Yes, cancel and refund" })).toBeVisible();
+  await expect(page).toHaveScreenshot("cancel-confirm.png", { fullPage: true });
+});
+
+test("a cancelled order", async ({ page }) => {
+  await fakeApi(page, { cancelled: true });
+  await signIn(page);
+  await page.goto("/orders/1042");
+  await expect(page.getByTestId("order-cancelled")).toBeVisible();
+  await expect(page).toHaveScreenshot("order-cancelled.png", { fullPage: true });
+});
