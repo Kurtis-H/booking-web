@@ -124,3 +124,41 @@ describe("holdLeft", () => {
     expect(holdLeft("2026-11-27T17:00:40Z", now)).toBe("under a minute");
   });
 });
+
+describe("support cancels for a buyer", () => {
+  it("needs a reason, then shows the refund", async () => {
+    const order = await api.createOrder([1], "key-user-1");
+    const { user } = renderApp(`/support?ref=${order.reference}`, { apiKey: SUPPORT });
+    await user.click(await screen.findByRole("button", { name: "Cancel for buyer" }));
+    const submit = screen.getByRole("button", { name: "Cancel and refund" });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Reason (kept in the audit log)"), "Buyer double-booked");
+    await user.click(submit);
+
+    expect(await screen.findByTestId("support-status")).toHaveTextContent("Cancelled");
+    expect(screen.getByRole("row", { name: /^Refunded/ })).toHaveTextContent("$25.00");
+    expect(screen.queryByRole("button", { name: "Cancel for buyer" })).not.toBeInTheDocument();
+  });
+
+  it("says when it's a goodwill exception past the deadline", async () => {
+    const { db } = await import("../test/fakeApi");
+    db.events[0]!.starts_at = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const order = await api.createOrder([1], "key-user-1");
+    const { user } = renderApp(`/support?ref=${order.reference}`, { apiKey: SUPPORT });
+    await user.click(await screen.findByRole("button", { name: "Cancel for buyer" }));
+    expect(screen.getByText(/goodwill exception/)).toBeInTheDocument();
+  });
+
+  it("shows each order's status in the buyer view", async () => {
+    await api.createOrder([1], "key-user-1");
+    const gone = await api.createOrder([2], "key-user-1");
+    await api.cancelOrder(gone.id, "key-user-1");
+    renderApp("/support?buyer=2", { apiKey: SUPPORT });
+    const table = await screen.findByRole("table", { name: /orders, newest first/ });
+    const statuses = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByRole("cell")[5]!.textContent);
+    expect(statuses).toEqual(["Cancelled", "Paid"]);
+  });
+});

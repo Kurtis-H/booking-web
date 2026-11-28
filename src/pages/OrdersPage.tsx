@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { api } from "../api/client";
 import { useAuth } from "../auth";
+import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
 import { hueClass } from "../lib/eventStyle";
@@ -37,6 +38,7 @@ export function OrdersPage() {
                 <Link to={`/orders/${order.id}`} className="stretched order-link">
                   Order #{order.id}
                 </Link>
+                {order.status === "cancelled" && <span className="chip cancelled-chip">Cancelled</span>}
                 <p className="muted small">
                   Reference <span className="reference">{order.reference}</span>
                 </p>
@@ -53,7 +55,10 @@ export function OrdersPage() {
                 )}
                 <p className="muted small">Placed {formatDateTime(order.created_at)}</p>
               </div>
-              <p className="order-amount">{formatCents(order.total_cents)}</p>
+              <p className={`order-amount${order.status === "cancelled" ? " refunded" : ""}`}>
+                {formatCents(order.total_cents)}
+                {order.status === "cancelled" && <span className="small muted">refunded</span>}
+              </p>
             </li>
           ))}
         </ul>
@@ -153,6 +158,9 @@ export function OrderPage() {
           </tr>
         </tfoot>
       </table>
+        </div>
+        <div className="ticket-foot">
+          <CancelOrder order={order.data} apiKey={apiKey} />
         </div>
       </article>
       <p className="after-ticket">
