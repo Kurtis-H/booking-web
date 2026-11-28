@@ -1,10 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError, type Hold } from "../api/client";
+import { api, ApiError, type Basket, type Hold } from "../api/client";
 import { useAuth } from "../auth";
 import { DateBadge } from "../components/DateBadge";
 import { HoldTimer } from "../components/HoldTimer";
+import { ProductList } from "../components/ProductList";
+import { PromoField } from "../components/PromoField";
+import { buyLabel, itemCount, productLines, productsCents, setQuantity, type Quantities } from "../lib/basket";
 import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
 import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
@@ -114,9 +117,30 @@ export function EventPage() {
     refreshSeats();
   }, [queryClient, eventId, apiKey, refreshSeats]);
 
+  // Add-ons for this event, and how many of each are in the basket.
+  const products = useQuery({
+    queryKey: ["products", eventId],
+    queryFn: ({ signal }) => api.eventProducts(eventId, signal),
+    enabled: event.isSuccess,
+  });
+  const [quantities, setQuantities] = useState<Quantities>(new Map());
+  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const basket: Basket = { seatIds: selected, products: productLines(quantities), promoCode };
+  const hasItems = selected.length > 0 || quantities.size > 0;
+
+  // With a promo code, the API prices the basket (the same way an order will).
+  const quote = useQuery({
+    queryKey: ["quote", apiKey, basket],
+    queryFn: ({ signal }) => api.quote(basket, apiKey ?? "", signal),
+    enabled: Boolean(apiKey && promoCode && hasItems),
+    retry: false,
+  });
+
   const order = useMutation({
-    mutationFn: (seatIds: number[]) => api.createOrder(seatIds, apiKey ?? ""),
+    mutationFn: (bought: Basket) => api.createOrder(bought, apiKey ?? ""),
     onSuccess: async (created) => {
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
+      setQuantities(new Map());
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.setQueryData(["hold", eventId, apiKey], null);
       void queryClient.invalidateQueries({ queryKey: ["seats", eventId] });
@@ -163,7 +187,12 @@ export function EventPage() {
     hold.seat_ids.length === selected.length &&
     hold.seat_ids.every((id) => selected.includes(id));
   const soldSeats = sold.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = totalCents(allSeats, selected);
+  const seatsCents = totalCents(allSeats, selected);
+  const addOns = products.data ?? [];
+  const addOnsCents = productsCents(addOns, quantities);
+  const items = itemCount(quantities);
+  const total = quote.data?.total_cents ?? seatsCents + addOnsCents;
+  const promoProblem = quote.error ? orderErrorMessage(quote.error) : null;
   const capacity = event.data.available_seats + soldSeats.length;
   const prices = allSeats.map((seat) => seat.price_cents);
 
@@ -205,6 +234,7 @@ export function EventPage() {
       </header>
 
       <div className="event-layout">
+        <div className="event-main">
         <section className="card seat-panel" aria-labelledby="seats-heading">
           <h2 id="seats-heading">Choose your seats</h2>
           <p className="muted">Up to {MAX_SEATS_PER_ORDER} seats per order.</p>
@@ -232,9 +262,28 @@ export function EventPage() {
           )}
         </section>
 
+        {addOns.length > 0 && (
+          <section className="card add-ons" aria-labelledby="add-ons-heading">
+            <h2 id="add-ons-heading">Add-ons</h2>
+            <p className="muted">
+              For people with a ticket to this event: pick seats, or add these later to a ticket
+              you already have.
+            </p>
+            <ProductList
+              products={addOns}
+              quantities={quantities}
+              label="Add-ons for this event"
+              onChange={(product, quantity) =>
+                setQuantities((current) => setQuantity(current, product, quantity))
+              }
+            />
+          </section>
+        )}
+        </div>
+
         <aside className="card summary" aria-labelledby="summary-heading" data-testid="order-summary">
           <h2 id="summary-heading">Your order</h2>
-          {selected.length === 0 ? (
+          {!hasItems ? (
             <p className="muted">No seats selected yet.</p>
           ) : (
             <ul>
@@ -247,7 +296,24 @@ export function EventPage() {
                     {formatCents(seat.price_cents)}
                   </li>
                 ))}
+              {addOns
+                .filter((p) => quantities.has(p.id))
+                .map((p) => (
+                  <li key={`product-${p.id}`}>
+                    {p.name} × {quantities.get(p.id)} ·{" "}
+                    {formatCents(p.price_cents * (quantities.get(p.id) ?? 0))}
+                  </li>
+                ))}
             </ul>
+          )}
+          {apiKey && hasItems && (
+            <PromoField
+              applied={promoCode}
+              onApply={setPromoCode}
+              onRemove={() => setPromoCode(null)}
+              problem={promoProblem}
+              discountCents={quote.data?.discount_cents}
+            />
           )}
           <p className="total">
             Total: <strong data-testid="order-total">{formatCents(total)}</strong>
@@ -261,14 +327,14 @@ export function EventPage() {
             <button
               type="button"
               className="primary"
-              disabled={selected.length === 0 || order.isPending}
-              onClick={() => order.mutate(selected)}
+              disabled={!hasItems || order.isPending || Boolean(promoProblem)}
+              onClick={() => order.mutate(basket)}
             >
               {order.isPending
                 ? "Placing order…"
-                : selected.length === 0
+                : !hasItems
                   ? "Select seats to buy"
-                  : `Buy ${pluralize(selected.length, "seat")}`}
+                  : buyLabel(selected.length, items, pluralize)}
             </button>
           ) : (
             <Link className="button primary" to={`/signin?next=/events/${eventId}`}>
@@ -298,7 +364,7 @@ export function EventPage() {
               </button>
             </div>
           )}
-          <p role="status" className="hold-news">
+          <p role="status" className="hold-news" data-testid="hold-news">
             {holdNews}
           </p>
         </aside>

@@ -104,6 +104,41 @@ test.describe("buying", () => {
     expect(afterRelease.status()).toBe(201);
   });
 
+  test("seats with an add-on and a promo code, priced before you pay", async ({
+    signedInPage: page,
+    newEvent,
+    bookingApi,
+  }) => {
+    const event = await newEvent(2, 4000);
+    const parking = await bookingApi.post("/admin/products", {
+      headers: { "X-API-Key": "key-admin" },
+      data: { event_id: event.id, name: "Parking", category: "parking", price_cents: 1500, stock: 5, max_per_order: 2 },
+    });
+    expect(parking.status()).toBe(201);
+
+    await page.goto(`/events/${event.id}`);
+    await page.getByRole("button", { name: /^Seat S-1,/ }).click();
+    await page.getByRole("button", { name: "One more Parking" }).click();
+    await expect(page.getByTestId("order-total")).toHaveText("$55.00");
+    await page.getByRole("button", { name: "Add a promo code" }).click();
+    await page.getByLabel("Promo code").fill("welcome10");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByTestId("order-discount")).toContainText("−$5.50");
+    await expect(page.getByTestId("order-total")).toHaveText("$49.50");
+
+    await page.getByRole("button", { name: "Buy 1 seat and 1 item" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Order #\d+$/ })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Parking × 1" })).toBeVisible();
+    await expect(page.getByTestId("order-detail-total")).toHaveText("$49.50");
+  });
+
+  test("merch from the shop, no ticket needed", async ({ signedInPage: page }) => {
+    await page.goto("/shop");
+    await page.getByRole("button", { name: "One more Poster" }).click();
+    await page.getByRole("button", { name: "Buy 1 item" }).click();
+    await expect(page.getByRole("cell", { name: "Poster × 1" })).toBeVisible();
+  });
+
   test("cannot read another buyer's order", async ({ signedInPage: page, newEvent, bookingApi }) => {
     const event = await newEvent(1);
     const theirs = await bookingApi.post("/orders", {

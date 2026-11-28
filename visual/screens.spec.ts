@@ -45,6 +45,33 @@ test("seat map with seats held for you", async ({ page }) => {
   await expect(page).toHaveScreenshot("seat-map-held.png", { fullPage: true });
 });
 
+test("seat map with an add-on and a promo code", async ({ page }) => {
+  await fakeApi(page);
+  await signIn(page);
+  await page.goto("/events/1");
+  await page.getByRole("button", { name: "Seat B-6, $90.00" }).click();
+  await page.getByRole("button", { name: "Seat B-7, $90.00" }).click();
+  await page.getByRole("button", { name: "One more Parking" }).click();
+  await page.getByRole("button", { name: "Add a promo code" }).click();
+  await page.getByLabel("Promo code").fill("WELCOME10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByTestId("order-total")).toHaveText("$175.50");
+  // Back to the top: a full-page shot taken while scrolled draws the sticky
+  // header part-way down the page.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page).toHaveScreenshot("event-with-add-ons.png", { fullPage: true });
+});
+
+test("shop", async ({ page }) => {
+  await fakeApi(page);
+  await signIn(page);
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "One more Tour T-shirt" }).click();
+  await page.getByRole("button", { name: "One more Tote bag" }).click();
+  await expect(page.getByTestId("order-total")).toHaveText("$43.00");
+  await expect(page).toHaveScreenshot("shop.png", { fullPage: true });
+});
+
 test("seat map when a seat is taken first", async ({ page }) => {
   await fakeApi(page, { orderFails: 409 });
   await signIn(page);
