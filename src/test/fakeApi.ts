@@ -6,7 +6,16 @@ import type { EventSummary, Order, Product, Seat } from "../api/client";
  * It follows the real API's rules: 401 for unknown keys, 409 when a seat is
  * taken, 404 for unknown ids. The end-to-end tests use the real API instead.
  */
-export const VALID_KEYS = new Set(["key-user-1", "key-user-2"]);
+export const VALID_KEYS = new Set(["key-user-1", "key-user-2", "key-support"]);
+/** Support staff: may use the support console. */
+export const SUPPORT_KEYS = new Set(["key-support"]);
+/** Buyer ids, as the support console shows them. */
+const BUYER_IDS: Record<string, number> = { "key-user-1": 2, "key-user-2": 3 };
+const BUYER_NAMES: Record<string, string> = { "key-user-1": "User 1", "key-user-2": "User 2" };
+
+/** BK-7Q4M-2223 for order 1: real references are random; these are predictable in tests. */
+export const referenceFor = (id: number): string =>
+  `BK-7Q4M-${[...String(id).padStart(4, "0")].map((d) => "23456789AB"[Number(d)]).join("")}`;
 
 type State = {
   events: Omit<EventSummary, "available_seats">[];
@@ -296,6 +305,7 @@ export const handlers = [
     if (priced.promo) priced.promo.uses += 1;
     const order = {
       id: db.orders.length + 1,
+      reference: referenceFor(db.orders.length + 1),
       owner,
       total_cents: priced.seatsCents + priced.productsCents - priced.discount,
       discount_cents: priced.discount,
@@ -414,6 +424,60 @@ export const handlers = [
     return order ? HttpResponse.json(publicOrder(order)) : notFound("Order");
   }),
 ];
+
+const squash = (ref: string) => ref.replace(/[\s-]/g, "").toUpperCase();
+
+/** The support console's two lookups, with the API's rules: support staff only. */
+handlers.push(
+  http.get("*/api/support/orders/:reference", ({ params, request }) => {
+    const who = caller(request);
+    if (!who) return unauthorized();
+    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    const wanted = squash(decodeURIComponent(String(params.reference)));
+    const order = db.orders.find((o) => squash(o.reference) === wanted);
+    if (!order) return notFound("Order");
+    return HttpResponse.json({
+      ...publicOrder(order),
+      buyer: { id: BUYER_IDS[order.owner] ?? 0, name: BUYER_NAMES[order.owner] ?? order.owner },
+    });
+  }),
+  http.get("*/api/support/buyers/:id", ({ params, request }) => {
+    const who = caller(request);
+    if (!who) return unauthorized();
+    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    const owner = Object.keys(BUYER_IDS).find((k) => BUYER_IDS[k] === Number(params.id));
+    if (!owner) return notFound("Buyer");
+    const orders = db.orders.filter((o) => o.owner === owner).reverse();
+    const holds = [...db.holds.entries()]
+      .filter(([, h]) => h.owner === owner && h.until > Date.now())
+      .map(([seatId, h]) => {
+        const seat = (db.seats.get(h.eventId) ?? []).find((s) => s.id === seatId)!;
+        const event = db.events.find((e) => e.id === h.eventId)!;
+        return {
+          event_id: h.eventId,
+          event_name: event.name,
+          seat_id: seatId,
+          label: seat.label,
+          expires_at: new Date(h.until).toISOString(),
+        };
+      });
+    return HttpResponse.json({
+      id: Number(params.id),
+      name: BUYER_NAMES[owner],
+      order_count: orders.length,
+      orders: orders.slice(0, 20).map((o) => ({
+        id: o.id,
+        reference: o.reference,
+        total_cents: o.total_cents,
+        created_at: o.created_at,
+        seat_count: o.items.length,
+        product_count: (o.products ?? []).reduce((n, p) => n + p.quantity, 0),
+        promo_code: o.promo_code ?? null,
+      })),
+      holds,
+    });
+  }),
+);
 
 /** Mark a seat sold behind the UI's back, as if another buyer got it first. */
 export function sellBehindTheScenes(seatId: number): void {

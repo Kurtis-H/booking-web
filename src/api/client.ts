@@ -11,6 +11,8 @@ export type OrderPage = Schemas["OrderPage"];
 export type Hold = Schemas["HoldOut"];
 export type Product = Schemas["ProductOut"];
 export type Quote = Schemas["Quote"];
+export type SupportOrder = Schemas["SupportOrderOut"];
+export type SupportBuyer = Schemas["SupportBuyerOut"];
 
 /** What to buy: seats, products, a promo code. Empty parts are left out of the request. */
 export type Basket = {
@@ -167,4 +169,10 @@ export const api = {
     request<OrderPage>("/orders?limit=50", { apiKey, signal }),
   getOrder: (id: number, apiKey: string, signal?: AbortSignal) =>
     request<Order>(`/orders/${id}`, { apiKey, signal }),
+  /** Support staff only: any buyer's order, by the reference on their receipt. */
+  supportOrder: (reference: string, apiKey: string, signal?: AbortSignal) =>
+    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, { apiKey, signal }),
+  /** Support staff only: a buyer's recent orders and the seats they hold now. */
+  supportBuyer: (buyerId: number, apiKey: string, signal?: AbortSignal) =>
+    request<SupportBuyer>(`/support/buyers/${buyerId}`, { apiKey, signal }),
 };

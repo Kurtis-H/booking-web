@@ -37,6 +37,9 @@ export function OrdersPage() {
                 <Link to={`/orders/${order.id}`} className="stretched order-link">
                   Order #{order.id}
                 </Link>
+                <p className="muted small">
+                  Reference <span className="reference">{order.reference}</span>
+                </p>
                 {order.items.length > 0 && (
                   <p className="muted">
                     {pluralize(order.items.length, "seat")}:{" "}
@@ -105,6 +108,13 @@ export function OrderPage() {
         <div className="ticket-body">
           <h1>Order #{order.data.id}</h1>
           <p className="muted">Placed {formatDateTime(order.data.created_at)}</p>
+          <p className="order-reference">
+            Reference{" "}
+            <strong className="reference" data-testid="order-reference">
+              {order.data.reference}
+            </strong>
+            <span className="muted small"> Quote this if you contact support.</span>
+          </p>
       <table className="order-table">
         <caption className="visually-hidden">What's in this order</caption>
         <thead>

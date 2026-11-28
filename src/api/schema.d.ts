@@ -258,6 +258,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/support/orders/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support Find Order
+         * @description Find any buyer's order by the reference they quote. Every lookup is audited.
+         */
+        get: operations["support_find_order_support_orders__reference__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/buyers/{buyer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support Find Buyer
+         * @description A buyer's recent orders and current holds. Every lookup is audited.
+         *
+         *     Staff accounts (admins, support) answer 404: the console is for
+         *     helping buyers, not for looking up colleagues.
+         */
+        get: operations["support_find_buyer_support_buyers__buyer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support Audit Log
+         * @description Every support lookup, newest first. Admins only: support can't read
+         *     (or tidy up) the record of their own lookups.
+         */
+        get: operations["support_audit_log_admin_support_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/events": {
         parameters: {
             query?: never;
@@ -299,6 +363,41 @@ export interface components {
             expires_at?: string | null;
             /** Amount Off Cents */
             amount_off_cents: number;
+        };
+        /** AuditEntryOut */
+        AuditEntryOut: {
+            /** Id */
+            id: number;
+            /** Actor Id */
+            actor_id: number;
+            /** Actor Name */
+            actor_name: string;
+            /**
+             * Action
+             * @description "order_lookup" or "buyer_lookup".
+             */
+            action: string;
+            /**
+             * Target
+             * @description What was looked up: a reference or a buyer id.
+             */
+            target: string;
+            /** Found */
+            found: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AuditPage */
+        AuditPage: {
+            /** Items */
+            items: components["schemas"]["AuditEntryOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** EventCreated */
         EventCreated: {
@@ -414,6 +513,12 @@ export interface components {
         OrderOut: {
             /** Id */
             id: number;
+            /**
+             * Reference
+             * @description What the buyer quotes to support, such as BK-7Q4M-2X9C.
+             * @example BK-7Q4M-2X9C
+             */
+            reference: string;
             /**
              * Total Cents
              * @description What was paid: seats and products, less any discount.
@@ -655,6 +760,110 @@ export interface components {
             seats: number;
             /** Price Cents */
             price_cents: number;
+        };
+        /** SupportBuyer */
+        SupportBuyer: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** SupportBuyerOut */
+        SupportBuyerOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Order Count */
+            order_count: number;
+            /**
+             * Orders
+             * @description The 20 most recent, newest first.
+             */
+            orders: components["schemas"]["SupportOrderSummary"][];
+            /**
+             * Holds
+             * @description Holds that haven't expired yet.
+             */
+            holds: components["schemas"]["SupportHoldOut"][];
+        };
+        /** SupportHoldOut */
+        SupportHoldOut: {
+            /** Event Id */
+            event_id: number;
+            /** Event Name */
+            event_name: string;
+            /** Seat Id */
+            seat_id: number;
+            /** Label */
+            label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * SupportOrderOut
+         * @description An order as support sees it: the buyer's order, plus who the buyer is.
+         */
+        SupportOrderOut: {
+            /** Id */
+            id: number;
+            /**
+             * Reference
+             * @description What the buyer quotes to support, such as BK-7Q4M-2X9C.
+             * @example BK-7Q4M-2X9C
+             */
+            reference: string;
+            /**
+             * Total Cents
+             * @description What was paid: seats and products, less any discount.
+             */
+            total_cents: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Items
+             * @description The seats.
+             */
+            items: components["schemas"]["OrderItemOut"][];
+            /** Products */
+            products?: components["schemas"]["OrderProductOut"][];
+            /**
+             * Discount Cents
+             * @default 0
+             */
+            discount_cents: number;
+            /** Promo Code */
+            promo_code?: string | null;
+            buyer: components["schemas"]["SupportBuyer"];
+        };
+        /** SupportOrderSummary */
+        SupportOrderSummary: {
+            /** Id */
+            id: number;
+            /** Reference */
+            reference: string;
+            /** Total Cents */
+            total_cents: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Seat Count */
+            seat_count: number;
+            /**
+             * Product Count
+             * @description Units of products, not lines.
+             */
+            product_count: number;
+            /** Promo Code */
+            promo_code: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1503,6 +1712,200 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    support_find_order_support_orders__reference__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOrderOut"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not support staff */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    support_find_buyer_support_buyers__buyer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buyer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportBuyerOut"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not support staff */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    support_audit_log_admin_support_audit_get: {
+        parameters: {
+            query?: {
+                actor_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Missing or unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not an admin */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
