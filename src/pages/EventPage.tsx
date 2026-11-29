@@ -15,12 +15,15 @@ import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
 import { usePageTitle } from "../lib/page";
+import { useFlags } from "../lib/flags";
 
 export const SEATS_PER_PAGE = 100;
+const NOTHING: Quantities = new Map();
 
 export function EventPage() {
   const eventId = Number(useParams().eventId);
   const { apiKey } = useAuth();
+  const flags = useFlags();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<number[]>([]);
@@ -123,18 +126,22 @@ export function EventPage() {
   const products = useQuery({
     queryKey: ["products", eventId],
     queryFn: ({ signal }) => api.eventProducts(eventId, signal),
-    enabled: event.isSuccess,
+    enabled: event.isSuccess && flags.shop,
   });
   const [quantities, setQuantities] = useState<Quantities>(new Map());
   const [promoCode, setPromoCode] = useState<string | null>(null);
-  const basket: Basket = { seatIds: selected, products: productLines(quantities), promoCode };
-  const hasItems = selected.length > 0 || quantities.size > 0;
+  // Only what's on goes in the basket: if the shop or promo codes are switched
+  // off while the buyer is choosing, what they'd picked drops out with them.
+  const chosen = flags.shop ? quantities : NOTHING;
+  const code = flags.promo_codes ? promoCode : null;
+  const basket: Basket = { seatIds: selected, products: productLines(chosen), promoCode: code };
+  const hasItems = selected.length > 0 || chosen.size > 0;
 
   // With a promo code, the API prices the basket (the same way an order will).
   const quote = useQuery({
     queryKey: ["quote", apiKey, basket],
     queryFn: ({ signal }) => api.quote(basket, apiKey ?? "", signal),
-    enabled: Boolean(apiKey && promoCode && hasItems),
+    enabled: Boolean(apiKey && code && hasItems),
     retry: false,
   });
 
@@ -161,6 +168,10 @@ export function EventPage() {
       });
     },
     onError: (error) => {
+      // A feature was switched off since the page loaded: show the page as it now is.
+      if (error instanceof ApiError && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: ["flags"] });
+      }
       setNotice(orderErrorMessage(error));
       if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
         setSelected([]);
@@ -190,9 +201,10 @@ export function EventPage() {
     hold.seat_ids.every((id) => selected.includes(id));
   const soldSeats = sold.data?.pages.flatMap((page) => page.items) ?? [];
   const seatsCents = totalCents(allSeats, selected);
-  const addOns = products.data ?? [];
+  // With the shop off, add-ons aren't shown or sold (the API refuses them too).
+  const addOns = flags.shop ? (products.data ?? []) : [];
   const addOnsCents = productsCents(addOns, quantities);
-  const items = itemCount(quantities);
+  const items = itemCount(chosen);
   const total = quote.data?.total_cents ?? seatsCents + addOnsCents;
   const promoProblem = quote.error ? orderErrorMessage(quote.error) : null;
   const capacity = event.data.available_seats + soldSeats.length;
@@ -308,7 +320,7 @@ export function EventPage() {
                 ))}
             </ul>
           )}
-          {apiKey && hasItems && (
+          {apiKey && hasItems && flags.promo_codes && (
             <PromoField
               applied={promoCode}
               onApply={setPromoCode}

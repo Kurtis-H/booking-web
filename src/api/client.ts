@@ -13,6 +13,8 @@ export type Product = Schemas["ProductOut"];
 export type Quote = Schemas["Quote"];
 export type SupportOrder = Schemas["SupportOrderOut"];
 export type SupportBuyer = Schemas["SupportBuyerOut"];
+/** Which features are on for the caller (GET /flags). */
+export type Flags = { shop: boolean; promo_codes: boolean };
 
 /** What to buy: seats, products, a promo code. Empty parts are left out of the request. */
 export type Basket = {
@@ -165,6 +167,9 @@ export const api = {
   eventProducts: (eventId: number, signal?: AbortSignal) =>
     request<Product[]>(`/events/${eventId}/products`, { signal }),
   merch: (signal?: AbortSignal) => request<Product[]>("/products", { signal }),
+  /** Which features are on: for this buyer with a key, for any visitor without. */
+  flags: (apiKey: string | null, signal?: AbortSignal) =>
+    request<Flags>("/flags", { apiKey, signal }),
   listOrders: (apiKey: string, signal?: AbortSignal) =>
     request<OrderPage>("/orders?limit=50", { apiKey, signal }),
   getOrder: (id: number, apiKey: string, signal?: AbortSignal) =>

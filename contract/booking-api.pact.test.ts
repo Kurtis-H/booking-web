@@ -17,7 +17,7 @@ import { api, ApiError } from "../src/api/client";
 import { EVENTS_PER_PAGE } from "../src/pages/EventsPage";
 import { SEATS_PER_PAGE } from "../src/pages/EventPage";
 
-const { eachLike, integer, string, datetime, fromProviderState, regex } = MatchersV3;
+const { boolean, eachLike, integer, string, datetime, fromProviderState, regex } = MatchersV3;
 
 const BUYER = "key-user-98";
 const SUPPORT = "key-support";
@@ -658,6 +658,35 @@ describe("booking-web needs from the booking API", () => {
       );
       expect(failure).toBeInstanceOf(ApiError);
       expect(failure.status).toBe(403);
+    });
+  });
+
+  // Flags are matched by type: on or off, the app reads a boolean for each.
+  const flags = { shop: boolean(true), promo_codes: boolean(true) };
+
+  it("which features are on for a visitor", () => {
+    provider
+      .uponReceiving("a request for the flags without a key")
+      .withRequest({ method: "GET", path: "/flags", headers: { Accept: "application/json" } })
+      .willRespondWith({ status: 200, body: flags });
+    return provider.executeTest(async (mock) => {
+      const answer = await asApp(() => api.flags(null), mock.url);
+      expect(answer).toEqual({ shop: true, promo_codes: true });
+    });
+  });
+
+  it("which features are on for a buyer (a rollout answers per buyer)", () => {
+    provider
+      .uponReceiving("a request for the flags with the buyer's key")
+      .withRequest({
+        method: "GET",
+        path: "/flags",
+        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+      })
+      .willRespondWith({ status: 200, body: flags });
+    return provider.executeTest(async (mock) => {
+      const answer = await asApp(() => api.flags(BUYER), mock.url);
+      expect(answer.shop).toBe(true);
     });
   });
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { api, type Basket } from "../api/client";
+import { api, ApiError, type Basket } from "../api/client";
 import { useAuth } from "../auth";
 import { ProductList } from "../components/ProductList";
 import { PromoField } from "../components/PromoField";
@@ -17,24 +17,32 @@ import {
 import { orderErrorMessage } from "../lib/errors";
 import { formatCents, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
+import { useFlags } from "../lib/flags";
 
 /** Merch, bought on its own: no seats needed. */
 export function ShopPage() {
   usePageTitle("Shop");
   const { apiKey } = useAuth();
+  const flags = useFlags();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const merch = useQuery({ queryKey: ["merch"], queryFn: ({ signal }) => api.merch(signal) });
+  const merch = useQuery({
+    queryKey: ["merch"],
+    queryFn: ({ signal }) => api.merch(signal),
+    enabled: flags.shop,
+  });
   const [quantities, setQuantities] = useState<Quantities>(new Map());
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const basket: Basket = { seatIds: [], products: productLines(quantities), promoCode };
+  // A code applied before promo codes were switched off drops out of the basket.
+  const code = flags.promo_codes ? promoCode : null;
+  const basket: Basket = { seatIds: [], products: productLines(quantities), promoCode: code };
   const items = itemCount(quantities);
   const quote = useQuery({
     queryKey: ["quote", apiKey, basket],
     queryFn: ({ signal }) => api.quote(basket, apiKey ?? "", signal),
-    enabled: Boolean(apiKey && promoCode && items > 0),
+    enabled: Boolean(apiKey && code && items > 0),
     retry: false,
   });
 
@@ -46,11 +54,25 @@ export function ShopPage() {
       navigate(`/orders/${created.id}`, { state: { justBought: true } });
     },
     onError: (error) => {
+      // A feature was switched off since the page loaded: show the page as it now is.
+      if (error instanceof ApiError && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: ["flags"] });
+      }
       setNotice(orderErrorMessage(error));
       void queryClient.invalidateQueries({ queryKey: ["merch"] });
     },
   });
 
+  if (!flags.shop) {
+    return (
+      <>
+        <h1>Shop</h1>
+        <p className="card">
+          The shop is closed right now. Tickets are still on sale: <Link to="/">see events</Link>.
+        </p>
+      </>
+    );
+  }
   if (merch.isPending) return <Loading label="Loading the shop…" />;
   if (merch.isError) return <LoadError error={merch.error} />;
 
@@ -93,7 +115,7 @@ export function ShopPage() {
                 ))}
             </ul>
           )}
-          {apiKey && items > 0 && (
+          {apiKey && items > 0 && flags.promo_codes && (
             <PromoField
               applied={promoCode}
               onApply={setPromoCode}

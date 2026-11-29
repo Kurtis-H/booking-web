@@ -116,6 +116,17 @@ npm run test:contract     # regenerates pacts/; CI fails if the committed file d
 - A page that times out shows its usual load error, after one retry.
 - An order that times out, or gets a `503`, may still have gone through, so the message says so and points to "My orders" before trying again. Orders are never retried automatically.
 
+## Feature flags
+
+The API can switch off the shop or promo codes, or roll them out to a share of buyers ([api-performance-lab](https://github.com/Kurtis-H/api-performance-lab#feature-flags)). The app asks `GET /flags` which are on, with the buyer's key when signed in, since a rollout answers per buyer, and again when they sign in or out ([`src/lib/flags.ts`](src/lib/flags.ts)).
+
+* **Shop off:** no Shop link, no add-ons on event pages, and `/shop` says the shop is closed. Seats still sell.
+* **Promo codes off:** no promo code field.
+* **Switched off while the buyer is choosing:** the order is refused with a message saying what to remove, the page catches up, and anything hidden drops out of the basket, so the seats can be bought. A test found that the hidden add-ons stayed in the basket at first, so every retry was refused with no way to remove them.
+* **Fails open.** Until the flags load, or if they can't, everything shows as on. That's safe because the API enforces its flags too: hiding a feature in the website is a convenience, not the control.
+
+Tested in component tests for each state and a rollout, in the consumer contract (`GET /flags` with and without a key), and end to end against the real API with the shop turned off. That test runs in its own Playwright project after the others, since it changes the shared API, and also checks that a direct API call is refused.
+
 ## Clickable demo
 
 The published demo is this app built with `npm run build:demo`. In that build, a service worker ([Mock Service Worker](https://mswjs.io)) answers the app's API requests in the browser, using the same in-memory fake that the component tests use. That fake follows the real API's rules: 409 for a taken or held seat, stock and promo-code limits, 403 on the support console for buyers. The sample data (`src/demo/seed.ts`) adds named events in sectioned venues, some seats already sold, two held by another buyer, and a past order for the support console to find.
