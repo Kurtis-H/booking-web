@@ -156,6 +156,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description Create an account and sign in. Passwords: 12 to 128 characters, not a
+         *     common one, and not the email address.
+         */
+        post: operations["register_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login
+         * @description Sign in with an email and password. Returns a session token.
+         *
+         *     A wrong email and a wrong password get the same answer. After
+         *     LOGIN_FAILURES_PER_WINDOW wrong passwords for one email, that email is
+         *     refused (429) until the window passes; failures from one address are
+         *     limited too.
+         */
+        post: operations["login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description End this session. The token stops working at once.
+         */
+        post: operations["logout_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Who is signed in.
+         */
+        get: operations["me_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Change your password. Every other session ends; this one stays signed in.
+         */
+        post: operations["change_password_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flags": {
         parameters: {
             query?: never;
@@ -452,6 +558,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountOut */
+        AccountOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string | null;
+            /** Is Support */
+            is_support: boolean;
+        };
         /** AmountPromoIn */
         AmountPromoIn: {
             /** Code */
@@ -629,6 +746,13 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["SectionIn"][];
         };
+        /** LoginIn */
+        LoginIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** OrderItemOut */
         OrderItemOut: {
             /** Seat Id */
@@ -717,6 +841,16 @@ export interface components {
              * @description The unit price paid.
              */
             price_cents: number;
+        };
+        /** PasswordChangeIn */
+        PasswordChangeIn: {
+            /** Current Password */
+            current_password: string;
+            /**
+             * New Password
+             * @description 12 to 128 characters; not a common password and not your email.
+             */
+            new_password: string;
         };
         /** PercentPromoIn */
         PercentPromoIn: {
@@ -820,6 +954,18 @@ export interface components {
             /** Promo Code */
             promo_code: string | null;
         };
+        /** RegisterIn */
+        RegisterIn: {
+            /** Email */
+            email: string;
+            /**
+             * Password
+             * @description 12 to 128 characters; not a common password and not your email.
+             */
+            password: string;
+            /** Name */
+            name: string;
+        };
         /**
          * SeatOrderIn
          * @description Seats, with any products alongside.
@@ -880,6 +1026,17 @@ export interface components {
             seats_per_row: number;
             /** Price Cents */
             price_cents: number;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Token */
+            token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            user: components["schemas"]["AccountOut"];
         };
         /**
          * ShopOrderIn
@@ -1267,7 +1424,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderPage"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1327,7 +1484,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1414,7 +1571,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1510,6 +1667,258 @@ export interface operations {
             };
         };
     };
+    register_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An account with that email already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many attempts; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    login_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Email or password is incorrect */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many attempts; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logout_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the session ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    me_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Not signed in, an ended session, or an unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_password_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, or the session ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The current password is wrong */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many attempts; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     my_flags_flags_get: {
         parameters: {
             query?: never;
@@ -1559,7 +1968,7 @@ export interface operations {
                     "application/json": components["schemas"]["FlagOut"][];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1621,7 +2030,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1719,7 +2128,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1799,7 +2208,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1866,7 +2275,7 @@ export interface operations {
                     "application/json": components["schemas"]["HoldOut"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1937,7 +2346,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2002,7 +2411,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2060,7 +2469,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderOut"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2118,7 +2527,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderOut"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2185,7 +2594,7 @@ export interface operations {
                     "application/json": components["schemas"]["SupportOrderOut"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2265,7 +2674,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2341,7 +2750,7 @@ export interface operations {
                     "application/json": components["schemas"]["SupportBuyerOut"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2410,7 +2819,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuditPage"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2479,7 +2888,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Missing or unknown API key */
+            /** @description Not signed in, an ended session, or an unknown API key */
             401: {
                 headers: {
                     [name: string]: unknown;

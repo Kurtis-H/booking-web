@@ -15,10 +15,10 @@ export const ALL_ON: Flags = { shop: true, promo_codes: true };
  * message, not a feature that should be off working.
  */
 export function useFlags(): Flags {
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const flags = useQuery({
-    queryKey: ["flags", apiKey],
-    queryFn: ({ signal }) => api.flags(apiKey, signal),
+    queryKey: ["flags", credential],
+    queryFn: ({ signal }) => api.flags(credential, signal),
     staleTime: 60_000,
   });
   return flags.data ?? ALL_ON;

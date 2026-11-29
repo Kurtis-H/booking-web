@@ -139,6 +139,20 @@ test("sign in", async ({ page }) => {
   await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true });
 });
 
+test("create an account, with a password rule broken", async ({ page }) => {
+  await fakeApi(page);
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Email").fill("ada@example.test");
+  await page.getByLabel("Password").fill("short");
+  await page.route("**/api/auth/register", (route) =>
+    route.fulfill({ status: 400, json: { detail: "Use at least 12 characters" } }),
+  );
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveScreenshot("create-account.png", { fullPage: true });
+});
+
 const signInAsSupport = (page: Page) =>
   page.addInitScript(() => sessionStorage.setItem("booking.apiKey", "key-support"));
 

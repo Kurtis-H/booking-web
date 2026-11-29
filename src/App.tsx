@@ -6,7 +6,7 @@ import { EventPage } from "./pages/EventPage";
 import { EventsPage } from "./pages/EventsPage";
 import { OrderPage, OrdersPage } from "./pages/OrdersPage";
 import { ShopPage } from "./pages/ShopPage";
-import { SignInPage } from "./pages/SignInPage";
+import { SignInPage, SignUpPage } from "./pages/SignInPage";
 
 // The support console is for staff, so it's its own chunk, loaded when it's
 // first visited: buyers never download it. Buyer pages stay in the main
@@ -28,6 +28,7 @@ export function App() {
         <Route path="orders/:orderId" element={<OrderPage />} />
         <Route path="shop" element={<ShopPage />} />
         <Route path="signin" element={<SignInPage />} />
+        <Route path="signup" element={<SignUpPage />} />
         <Route path="support" element={<SupportPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>

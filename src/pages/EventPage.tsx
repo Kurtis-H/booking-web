@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, ApiError, type Basket, type Hold } from "../api/client";
-import { useAuth } from "../auth";
+import { required, useAuth } from "../auth";
 import { DateBadge } from "../components/DateBadge";
 import { HoldTimer } from "../components/HoldTimer";
 import { ProductList } from "../components/ProductList";
@@ -22,7 +22,7 @@ const NOTHING: Quantities = new Map();
 
 export function EventPage() {
   const eventId = Number(useParams().eventId);
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const flags = useFlags();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -68,11 +68,11 @@ export function EventPage() {
   });
 
   // Your own hold, if you're signed in and have one.
-  const holdKey = ["hold", eventId, apiKey] as const;
+  const holdKey = ["hold", eventId, credential] as const;
   const myHold = useQuery({
     queryKey: holdKey,
-    queryFn: ({ signal }) => api.getHold(eventId, apiKey ?? "", signal),
-    enabled: Boolean(apiKey) && event.isSuccess,
+    queryFn: ({ signal }) => api.getHold(eventId, required(credential), signal),
+    enabled: Boolean(credential) && event.isSuccess,
   });
   const hold = myHold.data ?? null;
 
@@ -91,7 +91,7 @@ export function EventPage() {
 
   const [holdNews, setHoldNews] = useState<string | null>(null);
   const placeHold = useMutation({
-    mutationFn: (seatIds: number[]) => api.holdSeats(eventId, seatIds, apiKey ?? ""),
+    mutationFn: (seatIds: number[]) => api.holdSeats(eventId, seatIds, required(credential)),
     onSuccess: (placed: Hold) => {
       queryClient.setQueryData(holdKey, placed);
       setNotice(null);
@@ -105,7 +105,7 @@ export function EventPage() {
     },
   });
   const release = useMutation({
-    mutationFn: () => api.releaseHold(eventId, apiKey ?? ""),
+    mutationFn: () => api.releaseHold(eventId, required(credential)),
     onSuccess: () => {
       queryClient.setQueryData(holdKey, null);
       setSelected([]);
@@ -115,12 +115,12 @@ export function EventPage() {
     onError: (error) => setNotice(holdErrorMessage(error)),
   });
   const holdRanOut = useCallback(() => {
-    queryClient.setQueryData(["hold", eventId, apiKey], null);
+    queryClient.setQueryData(["hold", eventId, credential], null);
     setSelected([]);
     setHoldNews(null);
     setNotice("Your hold ran out, so those seats are back on sale. Pick them again if they're still free.");
     refreshSeats();
-  }, [queryClient, eventId, apiKey, refreshSeats]);
+  }, [queryClient, eventId, credential, refreshSeats]);
 
   // Add-ons for this event, and how many of each are in the basket.
   const products = useQuery({
@@ -139,19 +139,19 @@ export function EventPage() {
 
   // With a promo code, the API prices the basket (the same way an order will).
   const quote = useQuery({
-    queryKey: ["quote", apiKey, basket],
-    queryFn: ({ signal }) => api.quote(basket, apiKey ?? "", signal),
-    enabled: Boolean(apiKey && code && hasItems),
+    queryKey: ["quote", credential, basket],
+    queryFn: ({ signal }) => api.quote(basket, required(credential), signal),
+    enabled: Boolean(credential && code && hasItems),
     retry: false,
   });
 
   const order = useMutation({
-    mutationFn: (bought: Basket) => api.createOrder(bought, apiKey ?? ""),
+    mutationFn: (bought: Basket) => api.createOrder(bought, required(credential)),
     onSuccess: async (created) => {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
       setQuantities(new Map());
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.setQueryData(["hold", eventId, apiKey], null);
+      queryClient.setQueryData(["hold", eventId, credential], null);
       void queryClient.invalidateQueries({ queryKey: ["seats", eventId] });
       void queryClient.invalidateQueries({ queryKey: ["event", eventId] });
       const bought = event.data;
@@ -320,7 +320,7 @@ export function EventPage() {
                 ))}
             </ul>
           )}
-          {apiKey && hasItems && flags.promo_codes && (
+          {credential && hasItems && flags.promo_codes && (
             <PromoField
               applied={promoCode}
               onApply={setPromoCode}
@@ -337,7 +337,7 @@ export function EventPage() {
               {notice}
             </p>
           )}
-          {apiKey ? (
+          {credential ? (
             <button
               type="button"
               className="primary"
@@ -355,7 +355,7 @@ export function EventPage() {
               Sign in to buy
             </Link>
           )}
-          {apiKey && selected.length > 0 && !holdMatchesSelection && (
+          {credential && selected.length > 0 && !holdMatchesSelection && (
             <button
               type="button"
               className="secondary"

@@ -1,57 +1,182 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { api, ApiError } from "./api/client";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { api, ApiError, onSessionEnded, type AuthCredential, type Session } from "./api/client";
 
-// The booking API identifies buyers by API key. The demo keys are public test data.
-const STORAGE_KEY = "booking.apiKey";
+// People sign in with an email and password, which starts a session on the
+// server. The token lives in sessionStorage: it goes when the tab closes, and
+// signing out ends it on the server too, so a copy of it stops working.
+// API keys still work, for testers and their tools.
+const SESSION_KEY = "booking.session";
+const API_KEY = "booking.apiKey";
+
+type StoredSession = { token: string; expiresAt: string };
+
+export const SESSION_ENDED = "Your session has ended. Please sign in again.";
+
+/**
+ * The credential for a request that needs a signed-in buyer. Signed out (or
+ * signed out since the page loaded), it fails the way the API would: 401.
+ */
+export function required(credential: AuthCredential | null): AuthCredential {
+  if (!credential) throw new ApiError(401, SESSION_ENDED);
+  return credential;
+}
 
 type Auth = {
-  apiKey: string | null;
-  signIn: (key: string) => Promise<void>;
+  credential: AuthCredential | null;
+  /** Why you were signed out, when it wasn't by choice. */
+  notice: string | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signInWithKey: (key: string) => Promise<void>;
   signOut: () => void;
 };
 
 const AuthContext = createContext<Auth | null>(null);
 
-function readStoredKey(): string | null {
+function read(key: string): string | null {
   try {
-    return sessionStorage.getItem(STORAGE_KEY);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [apiKey, setApiKey] = useState<string | null>(readStoredKey);
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    // Private mode: stay signed in for this page only.
+  }
+}
 
-  const signIn = useCallback(async (key: string) => {
+function storedCredential(): AuthCredential | null {
+  const raw = read(SESSION_KEY);
+  if (raw) {
+    try {
+      const session = JSON.parse(raw) as StoredSession;
+      if (typeof session.token === "string" && Date.parse(session.expiresAt) > Date.now()) {
+        return { token: session.token };
+      }
+    } catch {
+      // Not ours, or damaged: sign in again.
+    }
+    write(SESSION_KEY, null);
+  }
+  const key = read(API_KEY);
+  return key ? { apiKey: key } : null;
+}
+
+/** The message to show when signing in or up fails. */
+export function authErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 429) {
+      const minutes = error.retryAfterSeconds ? Math.ceil(error.retryAfterSeconds / 60) : null;
+      return minutes
+        ? `Too many attempts. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
+        : "Too many attempts. Please try again later.";
+    }
+    // 400, 401 and 409 are written for people: a password rule, "Email or
+    // password is incorrect", "An account with that email already exists".
+    if ([400, 401, 409].includes(error.status)) return error.message;
+    if (error.status === 422) return "Check the email address and try again.";
+  }
+  return "We couldn't reach the booking service. Please try again.";
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [credential, setCredential] = useState<AuthCredential | null>(storedCredential);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const start = useCallback((session: Session) => {
+    write(API_KEY, null);
+    write(SESSION_KEY, JSON.stringify({ token: session.token, expiresAt: session.expires_at }));
+    setNotice(null);
+    setCredential({ token: session.token });
+  }, []);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!email.trim() || !password) throw new Error("Enter your email and password.");
+      try {
+        start(await api.login(email, password));
+      } catch (error) {
+        throw new Error(authErrorMessage(error));
+      }
+    },
+    [start],
+  );
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      if (!name.trim() || !email.trim() || !password) {
+        throw new Error("Enter your name, email and a password.");
+      }
+      try {
+        start(await api.register(name.trim(), email, password));
+      } catch (error) {
+        throw new Error(authErrorMessage(error));
+      }
+    },
+    [start],
+  );
+
+  const signInWithKey = useCallback(async (key: string) => {
     const trimmed = key.trim();
     if (!trimmed) throw new Error("Enter an API key.");
     try {
-      await api.listOrders(trimmed); // a cheap call that needs a valid key
+      await api.listOrders({ apiKey: trimmed }); // a cheap call that needs a valid key
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         throw new Error("That API key wasn't recognized.");
       }
       throw new Error("We couldn't reach the booking service. Please try again.");
     }
-    try {
-      sessionStorage.setItem(STORAGE_KEY, trimmed);
-    } catch {
-      // Private mode: stay signed in for this page only.
-    }
-    setApiKey(trimmed);
+    write(SESSION_KEY, null);
+    write(API_KEY, trimmed);
+    setNotice(null);
+    setCredential({ apiKey: trimmed });
+  }, []);
+
+  const forget = useCallback(() => {
+    write(SESSION_KEY, null);
+    write(API_KEY, null);
+    setCredential(null);
   }, []);
 
   const signOut = useCallback(() => {
-    try {
-      sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
+    if (credential && "token" in credential) {
+      // End it on the server too. If that fails (offline), the token still
+      // goes from this browser, and expires on its own.
+      api.logout(credential.token).catch(() => undefined);
     }
-    setApiKey(null);
-  }, []);
+    setNotice(null);
+    forget();
+  }, [credential, forget]);
 
-  const value = useMemo(() => ({ apiKey, signIn, signOut }), [apiKey, signIn, signOut]);
+  // The API refused our session: it expired, or was ended elsewhere (a
+  // password change). Sign out here too and say why.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        forget();
+        setNotice(SESSION_ENDED);
+      }),
+    [forget],
+  );
+
+  const value = useMemo(
+    () => ({ credential, notice, signIn, signUp, signInWithKey, signOut }),
+    [credential, notice, signIn, signUp, signInWithKey, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

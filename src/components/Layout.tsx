@@ -6,7 +6,7 @@ import { focusPageHeading } from "../lib/page";
 import { Loading } from "./Status";
 
 export function Layout() {
-  const { apiKey, signOut } = useAuth();
+  const { credential, signOut } = useAuth();
   const flags = useFlags();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -43,8 +43,8 @@ export function Layout() {
             Events
           </NavLink>
           {flags.shop && <NavLink to="/shop">Shop</NavLink>}
-          {apiKey && <NavLink to="/orders">My orders</NavLink>}
-          {apiKey ? (
+          {credential && <NavLink to="/orders">My orders</NavLink>}
+          {credential ? (
             <button type="button" className="link-button" onClick={signOut}>
               Sign out
             </button>

@@ -82,6 +82,23 @@ test("sign in, with an error showing", async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test("create an account, with a password rule broken", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("A11y Buyer");
+  await page.getByLabel("Email").fill(`a11y.${Date.now()}@example.test`);
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("sign in, with the API key option open", async ({ page }) => {
+  await page.goto("/signin");
+  await page.getByText("Use an API key instead (for testers)").click();
+  await expect(page.getByLabel("API key")).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("order confirmation", async ({ signedInPage: page, newEvent }) => {
   const event = await newEvent(1);
   await page.goto(`/events/${event.id}`);
@@ -174,7 +191,7 @@ test("not found, and a lookup that finds nothing", async ({ page }) => {
 test("pages reflow at 320 px without sideways scrolling", async ({ page, newEvent }) => {
   const event = await newEvent(24);
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/", `/events/${event.id}`, "/shop", "/signin", "/no-such-page"]) {
+  for (const path of ["/", `/events/${event.id}`, "/shop", "/signin", "/signup", "/no-such-page"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(

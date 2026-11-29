@@ -184,6 +184,10 @@ button.seat:hover { border-color: var(--accent); }
 .form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; min-width: 0; }
 .form input:focus-visible { border-color: var(--accent); }
 .form .primary { margin-top: 6px; }
+.form .hint { margin: -2px 0 2px; font-size: .85rem; color: var(--muted); }
+.notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7e0; border: 1px solid #e9c46a; }
+.api-key summary { cursor: pointer; color: var(--muted); }
+.api-key .form { margin-top: 10px; }
 .demo { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .9rem; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

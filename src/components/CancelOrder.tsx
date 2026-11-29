@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { api, type Order } from "../api/client";
+import { api, type AuthCredential, type Order } from "../api/client";
 import { cancelErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime } from "../lib/format";
 
-type Props = { order: Order; apiKey: string };
+type Props = { order: Order; credential: AuthCredential };
 
 /**
  * Cancelling an order: what the deadline is, a confirm step that says what
  * happens (refund, seats back on sale), and the outcome. Nothing is cancelled
  * until the buyer confirms.
  */
-export function CancelOrder({ order, apiKey }: Props) {
+export function CancelOrder({ order, credential }: Props) {
   const queryClient = useQueryClient();
   // When the page was opened; the API has the final say on the deadline.
   const [now] = useState(() => Date.now());
@@ -28,11 +28,11 @@ export function CancelOrder({ order, apiKey }: Props) {
     else if (backedOut.current) openButton.current?.focus();
   }, [confirming]);
   const cancel = useMutation({
-    mutationFn: () => api.cancelOrder(order.id, apiKey),
+    mutationFn: () => api.cancelOrder(order.id, credential),
     onSuccess: (cancelled) => {
       backedOut.current = false;
-      queryClient.setQueryData(["orders", apiKey, order.id], cancelled);
-      void queryClient.invalidateQueries({ queryKey: ["orders", apiKey], exact: true });
+      queryClient.setQueryData(["orders", credential, order.id], cancelled);
+      void queryClient.invalidateQueries({ queryKey: ["orders", credential], exact: true });
       setConfirming(false);
     },
   });

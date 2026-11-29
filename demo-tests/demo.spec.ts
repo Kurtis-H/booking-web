@@ -52,3 +52,17 @@ test("support staff can find the sample order", async ({ page }) => {
   await page.getByRole("button", { name: "Orders and holds" }).click();
   await expect(page.getByTestId("support-hold")).toHaveCount(2);
 });
+
+test("a visitor can create an account, and sign out and back in", async ({ page }) => {
+  await page.goto("./signup");
+  await page.getByLabel("Name").fill("Demo Visitor");
+  await page.getByLabel("Email").fill("visitor@example.test");
+  await page.getByLabel("Password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill("visitor@example.test");
+  await page.getByLabel("Password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("link", { name: "My orders" })).toBeVisible();
+});

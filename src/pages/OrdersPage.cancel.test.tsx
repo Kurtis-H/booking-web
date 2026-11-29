@@ -8,7 +8,7 @@ const BUYER = "key-user-1";
 
 describe("cancelling an order", () => {
   it("asks first, then refunds and puts the seats back on sale", async () => {
-    const order = await api.createOrder([1, 2], BUYER);
+    const order = await api.createOrder([1, 2], { apiKey: BUYER });
     const { user } = renderApp(`/orders/${order.id}`, { apiKey: BUYER });
 
     expect(await screen.findByText(/^Free cancellation until/)).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("cancelling an order", () => {
   });
 
   it("can be backed out of", async () => {
-    const order = await api.createOrder([1], BUYER);
+    const order = await api.createOrder([1], { apiKey: BUYER });
     const { user } = renderApp(`/orders/${order.id}`, { apiKey: BUYER });
     await user.click(await screen.findByRole("button", { name: "Cancel order" }));
     await user.click(screen.getByRole("button", { name: "Keep my order" }));
@@ -41,7 +41,7 @@ describe("cancelling an order", () => {
 
   it("says when cancellations have closed, instead of offering the button", async () => {
     db.events[0]!.starts_at = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
-    const order = await api.createOrder([1], BUYER);
+    const order = await api.createOrder([1], { apiKey: BUYER });
     renderApp(`/orders/${order.id}`, { apiKey: BUYER });
     expect(await screen.findByText(/^Cancellations closed/)).toHaveTextContent(
       "contact support and quote your reference",
@@ -50,10 +50,10 @@ describe("cancelling an order", () => {
   });
 
   it("shows the API's reason when it refuses", async () => {
-    const order = await api.createOrder([1], BUYER);
+    const order = await api.createOrder([1], { apiKey: BUYER });
     const { user } = renderApp(`/orders/${order.id}`, { apiKey: BUYER });
     await user.click(await screen.findByRole("button", { name: "Cancel order" }));
-    await api.cancelOrder(order.id, BUYER); // cancelled in another tab meanwhile
+    await api.cancelOrder(order.id, { apiKey: BUYER }); // cancelled in another tab meanwhile
     await user.click(screen.getByRole("button", { name: "Yes, cancel and refund" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("This order is already cancelled");
   });
@@ -62,7 +62,7 @@ describe("cancelling an order", () => {
     const [merch] = await api.merch();
     const order = await api.createOrder(
       { seatIds: [], products: [{ product_id: merch!.id, quantity: 1 }] },
-      BUYER,
+      { apiKey: BUYER },
     );
     renderApp(`/orders/${order.id}`, { apiKey: BUYER });
     expect(
@@ -71,9 +71,9 @@ describe("cancelling an order", () => {
   });
 
   it("marks cancelled orders in the list", async () => {
-    const kept = await api.createOrder([1], BUYER);
-    const gone = await api.createOrder([2], BUYER);
-    await api.cancelOrder(gone.id, BUYER);
+    const kept = await api.createOrder([1], { apiKey: BUYER });
+    const gone = await api.createOrder([2], { apiKey: BUYER });
+    await api.cancelOrder(gone.id, { apiKey: BUYER });
     renderApp("/orders", { apiKey: BUYER });
     const [newest, oldest] = await screen.findAllByTestId("order-row");
     expect(newest).toHaveTextContent(`Order #${gone.id}Cancelled`);
