@@ -67,9 +67,13 @@ export function ShopPage() {
     return (
       <>
         <h1>Shop</h1>
-        <p className="card">
-          The shop is closed right now. Tickets are still on sale: <Link to="/">see events</Link>.
-        </p>
+        <p className="muted page-intro">Merch is switched off for now.</p>
+        <section className="card add-ons" aria-labelledby="closed-heading">
+          <h2 id="closed-heading">The shop is closed right now</h2>
+          <p>
+            Tickets are still on sale: <Link to="/">see events</Link>.
+          </p>
+        </section>
       </>
     );
   }

@@ -76,7 +76,7 @@ test("shop closed by its feature flag", async ({ page }) => {
   await fakeApi(page, { shopClosed: true });
   await signIn(page);
   await page.goto("/shop");
-  await expect(page.getByText("The shop is closed right now.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The shop is closed right now" })).toBeVisible();
   await expect(page).toHaveScreenshot("shop-closed.png", { fullPage: true });
 });
 
