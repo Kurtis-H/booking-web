@@ -124,6 +124,27 @@ The published demo is this app built with `npm run build:demo`. In that build, a
 * **Kept out of the real build.** The demo code is only imported when `VITE_DEMO` is set, and CI fails if the normal build contains any of it.
 * **Published** by `.github/workflows/demo.yml` on every push to `main`, once GitHub Pages is set to deploy from GitHub Actions. GitHub Pages can't send response headers, so the demo has the Content-Security-Policy from its `<meta>` tag but not `frame-ancestors`; that only matters for the real deployment, which sends the headers listed below.
 
+## Performance budgets
+
+The website has budgets of its own, separate from the API's load tests, set in [`budgets.json`](budgets.json):
+
+| Budget | Limit | Now |
+|---|---|---|
+| JavaScript loaded first (gzip) | 110 KB | about 100 KB |
+| All JavaScript (gzip) | 135 KB | about 103 KB |
+| CSS (gzip) | 8 KB | about 6 KB |
+| Staff-only pages kept out of the first download | required | yes |
+| Lighthouse score, mobile profile | at least 0.90 | 0.98 to 1.00 |
+| Largest Contentful Paint (LCP) | 3,000 ms | about 1,800 to 2,200 ms |
+| Total Blocking Time (TBT) | 300 ms | under 100 ms |
+| Cumulative Layout Shift (CLS) | 0.05 | 0 to 0.013 |
+
+* **The bundle check is exact**, so it runs on every build ([`check-bundle.mjs`](scripts/check-bundle.mjs)).
+* **Lighthouse runs on the home page, an event and the shop**, with its mobile profile (slow 4G, 4x slower CPU), three times each, and the median is checked ([`lighthouse.mjs`](scripts/lighthouse.mjs)). The real API is behind the pages, as for a visitor, and the script refuses to run if it isn't reachable: a page waiting on a missing API is an error page, and it can look fast.
+* **The budgets are proven** by [`prove-perf.mjs`](scripts/prove-perf.mjs), which plants three regressions that pass every functional test and requires each to fail a budget: the staff-only support console bundled for every buyer, a 400 ms task at startup, and a banner that pushes the events down after they load.
+* **What the budgets found.** The home page shifted by 0.129 CLS as the event cards loaded and pushed the footer down; the main area is now at least a screen tall, and it's 0. The support console, which only staff use, was in every buyer's download; it's now loaded on first visit.
+* **A measured trade-off.** Loading every page except the event list on demand made the home page about 240 ms faster, but a direct visit to an event or the shop 290 to 440 ms slower, an extra round trip before the page can render. Shared links go straight to events, so only the support console is split off.
+
 ## Visual regression
 
 `npm run visual` builds the app and compares 12 screens with approved screenshots, on desktop (1280x800) and a Pixel 7. Covered: the event list, the seat map with seats selected, seats held for you (with a seat someone else holds), add-ons with a promo code applied, the shop, a seat taken by someone else (409), a busy service (503), a sold-out event, loading, the order confirmation, my orders and sign in.

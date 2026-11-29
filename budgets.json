@@ -1,0 +1,18 @@
+{
+  "bundle": {
+    "_comment": "Compressed (gzip) sizes in KB, checked after every build by scripts/check-bundle.mjs.",
+    "entryJsKb": 110,
+    "totalJsKb": 135,
+    "cssKb": 8,
+    "notInEntry": ["Cancel for buyer", "Seats held right now"]
+  },
+  "lighthouse": {
+    "_comment": "Medians of 3 runs per page, Lighthouse's mobile profile (slow 4G, 4x slower CPU). Checked by scripts/lighthouse.mjs.",
+    "runs": 3,
+    "pages": ["/", "/events/3", "/shop"],
+    "performanceScore": 0.9,
+    "largestContentfulPaintMs": 3000,
+    "totalBlockingTimeMs": 300,
+    "cumulativeLayoutShift": 0.05
+  }
+}

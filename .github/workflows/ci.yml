@@ -35,6 +35,8 @@ jobs:
         # api-performance-lab replays pacts/ from main, so it must match the code.
         run: git diff --exit-code -- pacts/
       - run: npm run build
+      - name: Bundle-size budget
+        run: node scripts/check-bundle.mjs
       - name: Dependency audit
         run: npm audit --audit-level=high
 
@@ -197,6 +199,55 @@ jobs:
           path: |
             demo-report/
             demo-results/
+
+  performance:
+    name: Performance budgets
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: booking
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
+      API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # Real data, as a visitor gets it: a page waiting on an API that isn't
+      # there measures an error page, not the app.
+      - name: Start the booking API
+        run: |
+          pip install "git+https://github.com/Kurtis-H/api-performance-lab"
+          python -m app.seed --events 30 --seats 40 --users 60
+          RATE_LIMIT_PER_MINUTE=0 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8000/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Bundle-size budget
+        run: node scripts/check-bundle.mjs
+      - name: Lighthouse budgets (mobile, median of 3 runs per page)
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4173/api/events?limit=1 > /dev/null && break; sleep 1; done
+          curl -sf localhost:4173/api/events?limit=1 > /dev/null || { cat preview.log api.log; exit 1; }
+          node scripts/lighthouse.mjs
+          # Vite allows one preview server per project; the next step runs its own.
+          pkill -f "vite preview --port 4173"
+      - name: Prove planted performance regressions are caught
+        run: node scripts/prove-perf.mjs
 
   contract:
     name: Types match the API's OpenAPI spec

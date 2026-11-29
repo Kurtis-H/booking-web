@@ -36,7 +36,10 @@ h2 { margin: 0; }
   color: var(--ink); font-weight: 500; }
 .site-header nav a:hover, .site-header nav .link-button:hover { background: var(--accent-soft); }
 .site-header nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; flex: 1; }
+/* At least a screen tall: the footer starts below the fold, so content that
+   loads in (the event cards) can't push a visible footer down. That shift was
+   0.129 CLS on the home page, over the 0.05 budget. */
+main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; flex: 1; min-height: 100vh; min-height: 100dvh; }
 main:focus { outline: none; }
 .site-footer { border-top: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .875rem;
   text-align: center; padding: 18px 20px; display: grid; gap: 6px; }
