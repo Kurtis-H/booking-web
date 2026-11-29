@@ -21,6 +21,7 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 * Buy them and get a ticket-style confirmation with the event, seats and total; see your past orders. Each order shows a reference such as `BK-7Q4M-2X9C` to quote to support.
 * **Cancel an order** for a full refund, until 24 hours before its first event (merch has no deadline). The order page shows the deadline, and a confirm step says what happens (the refund, seats back on sale, can't be undone) before anything changes. Cancelled orders are marked in My orders. After the deadline, the page says to contact support and quote the reference.
 * **Support console** (`/support`, linked in the footer) for support staff: find any buyer's order by its reference, typed in any case and with or without dashes, then see that buyer's other orders (with their status) and the seats they hold right now. Support can cancel an order for a buyer, with a reason that goes in the API's audit log, including after the deadline as a goodwill exception. Buyers who open it are told it's for staff, and the page says that every lookup is recorded. Sign in with `key-support` to try it.
+* **Feature flags:** when the API switches off the shop or promo codes, or rolls them out to some buyers, the app hides them for those who don't have them (see [Feature flags](#feature-flags)).
 * On a phone, the order total and the Buy button stay pinned to the bottom of the screen while you pick seats.
 * Handle the things that go wrong in real ticketing:
   * **Someone else buys your seat first (409):** explain, refresh the seat map and clear the selection.
@@ -30,6 +31,22 @@ A React and TypeScript web app for buying event seats. It is the front end for t
   * **Session ended (401)**, **missing event or order (404)**, **network failure**: a clear message every time, never a blank screen.
 * Keyboard and screen-reader friendly: every seat is a labeled toggle button ("Seat R2-5, $30.00", `aria-pressed`), sold seats are read out as "Seat R2-6, sold", rows are grouped, errors are announced.
 * Each event has its own color, used on its card, its page and its ticket. All six colors are checked for contrast on every run.
+
+## Every screen
+
+These are the visual regression baselines (desktop), so they always match the current build. Phone versions are in [`visual/__screenshots__/mobile`](visual/__screenshots__/mobile).
+
+| | |
+|---|---|
+| **Browse events**<br>![Event list with dates and seats left](visual/__screenshots__/desktop/event-list.png) | **Pick seats**<br>![Theater seat map in sections, seats selected](visual/__screenshots__/desktop/seat-map.png) |
+| **Hold seats**<br>![Seats held for you, with the countdown and Release button](visual/__screenshots__/desktop/seat-map-held.png) | **Add-ons and a promo code**<br>![Parking and drinks added to seats, with a promo code applied](visual/__screenshots__/desktop/event-with-add-ons.png) |
+| **The shop**<br>![Merch in the basket, no ticket needed](visual/__screenshots__/desktop/shop.png) | **Shop switched off**<br>![The shop closed by its feature flag](visual/__screenshots__/desktop/shop-closed.png) |
+| **Seat taken first**<br>![Someone else bought a seat first, with the message](visual/__screenshots__/desktop/seat-taken.png) | **Service busy**<br>![The API is unavailable, with advice to check My orders](visual/__screenshots__/desktop/service-busy.png) |
+| **Sold out**<br>![An event with no seats left](visual/__screenshots__/desktop/sold-out.png) | **Loading**<br>![The loading state](visual/__screenshots__/desktop/loading.png) |
+| **Confirmation**<br>![Order confirmed, with its reference](visual/__screenshots__/desktop/order-confirmation.png) | **My orders**<br>![A buyer's orders, one of them cancelled](visual/__screenshots__/desktop/my-orders.png) |
+| **Cancel: confirm**<br>![The confirm step before cancelling, with the refund](visual/__screenshots__/desktop/cancel-confirm.png) | **Cancelled**<br>![A cancelled and refunded order](visual/__screenshots__/desktop/order-cancelled.png) |
+| **Sign in**<br>![The sign-in page](visual/__screenshots__/desktop/sign-in.png) | **Support: an order**<br>![Support staff looking up an order by reference](visual/__screenshots__/desktop/support-order.png) |
+| **Support: a buyer**<br>![A buyer's orders and holds in the support console](visual/__screenshots__/desktop/support-buyer.png) |  |
 
 ## How it's tested
 
