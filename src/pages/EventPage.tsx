@@ -14,6 +14,7 @@ import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
+import { usePageTitle } from "../lib/page";
 
 export const SEATS_PER_PAGE = 100;
 
@@ -30,6 +31,7 @@ export function EventPage() {
     queryFn: ({ signal }) => api.getEvent(eventId, signal),
     enabled: Number.isInteger(eventId) && eventId > 0,
   });
+  usePageTitle(event.data?.name);
 
   const seats = useInfiniteQuery({
     queryKey: ["seats", eventId],

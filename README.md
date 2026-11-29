@@ -38,7 +38,7 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 | Unit | Vitest | Seat selection rules (10-seat limit, totals, rows), money and date formatting, error messages, the API client and its 10 second time limit |
 | Component | Vitest + Testing Library + MSW | Every page through the whole app, against an in-memory fake of the API that follows the real API's rules (401, 404, 409) |
 | End to end | Playwright, desktop and mobile | The built app against the **real** API and Postgres: buy seats, lose a seat to another buyer, can't read someone else's order |
-| Accessibility | axe-core in Playwright | No WCAG 2.1 A/AA violations on any main screen, in every event color, plus a keyboard-only purchase |
+| Accessibility | axe-core in Playwright, plus keyboard and focus checks | No WCAG 2.2 A/AA violations on any screen or state, in every event color; reflow at 320 px; a visible focus outline everywhere; a title per page; focus that follows each action; keyboard-only journeys. `prove-a11y.mjs` plants six accessibility bugs and requires each to be caught. See [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Visual regression | Playwright screenshots, desktop and mobile | 12 key screens, including the shop, add-ons with a promo code, a seat hold and the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
 | Security headers | Playwright | CSP and framing protection are sent, and a whole purchase causes no policy violation |
 | Contract | openapi-typescript | Types are generated from the API's OpenAPI spec. CI regenerates them from the live API and fails if the API has changed shape |

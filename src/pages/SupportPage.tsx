@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { ApiError, api, type SupportBuyer, type SupportOrder } from "../api/client";
 import { useAuth } from "../auth";
 import { Loading } from "../components/Status";
 import { cancelErrorMessage, loadErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
+import { usePageTitle } from "../lib/page";
 
 /**
  * The support console: an internal page for support staff. Look up an order
@@ -13,6 +14,7 @@ import { formatCents, formatDateTime, pluralize } from "../lib/format";
  * seats they hold. The API records every lookup; this page says so.
  */
 export function SupportPage() {
+  usePageTitle("Support console");
   const { apiKey } = useAuth();
   const [params, setParams] = useSearchParams();
   const reference = params.get("ref")?.trim() ?? "";
@@ -204,6 +206,11 @@ function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string 
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [now] = useState(() => Date.now());
+  // Opening the form moves focus to the reason, its first field (WCAG 2.4.3).
+  const reasonField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (open) reasonField.current?.focus();
+  }, [open]);
   const pastDeadline = order.cancel_by ? Date.parse(order.cancel_by) <= now : false;
   const cancel = useMutation({
     mutationFn: () => api.supportCancel(order.reference, reason.trim(), apiKey),
@@ -233,6 +240,7 @@ function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string 
       </p>
       <label htmlFor="cancel-reason">Reason (kept in the audit log)</label>
       <textarea
+        ref={reasonField}
         id="cancel-reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}

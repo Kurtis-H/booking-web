@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Order } from "../api/client";
 import { cancelErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime } from "../lib/format";
@@ -16,9 +16,21 @@ export function CancelOrder({ order, apiKey }: Props) {
   // When the page was opened; the API has the final say on the deadline.
   const [now] = useState(() => Date.now());
   const [confirming, setConfirming] = useState(false);
+  // Focus follows the flow (WCAG 2.4.3): the button that opened the confirm
+  // step disappears, so focus moves to its first choice; backing out returns
+  // it to the button; the outcome takes it once the order is cancelled.
+  const openButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const outcome = useRef<HTMLDivElement>(null);
+  const backedOut = useRef(false);
+  useEffect(() => {
+    if (confirming) confirmButton.current?.focus();
+    else if (backedOut.current) openButton.current?.focus();
+  }, [confirming]);
   const cancel = useMutation({
     mutationFn: () => api.cancelOrder(order.id, apiKey),
     onSuccess: (cancelled) => {
+      backedOut.current = false;
       queryClient.setQueryData(["orders", apiKey, order.id], cancelled);
       void queryClient.invalidateQueries({ queryKey: ["orders", apiKey], exact: true });
       setConfirming(false);
@@ -27,7 +39,16 @@ export function CancelOrder({ order, apiKey }: Props) {
 
   if (order.status === "cancelled") {
     return (
-      <div className="cancel-box cancelled" data-testid="order-cancelled">
+      <div
+        className="cancel-box cancelled"
+        data-testid="order-cancelled"
+        ref={(el) => {
+          outcome.current = el;
+          // Only when it was just cancelled here, not on opening a cancelled order.
+          if (el && cancel.isSuccess && document.activeElement !== el) el.focus();
+        }}
+        tabIndex={-1}
+      >
         <p>
           <strong>Cancelled</strong>
           {order.cancelled_at && <> on {formatDateTime(order.cancelled_at)}</>}.{" "}
@@ -65,7 +86,12 @@ export function CancelOrder({ order, apiKey }: Props) {
               ? `Free cancellation until ${formatDateTime(order.cancel_by)}.`
               : "You can cancel this order for a full refund."}
           </p>
-          <button type="button" className="danger-quiet" onClick={() => setConfirming(true)}>
+          <button
+            type="button"
+            className="danger-quiet"
+            ref={openButton}
+            onClick={() => setConfirming(true)}
+          >
             Cancel order
           </button>
         </div>
@@ -79,6 +105,7 @@ export function CancelOrder({ order, apiKey }: Props) {
             <button
               type="button"
               className="danger"
+              ref={confirmButton}
               disabled={cancel.isPending}
               onClick={() => cancel.mutate()}
             >
@@ -90,6 +117,7 @@ export function CancelOrder({ order, apiKey }: Props) {
               disabled={cancel.isPending}
               onClick={() => {
                 cancel.reset();
+                backedOut.current = true;
                 setConfirming(false);
               }}
             >

@@ -1,8 +1,21 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../auth";
+import { focusPageHeading } from "../lib/page";
 
 export function Layout() {
   const { apiKey, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  const firstPath = useRef(pathname);
+
+  // Focus the new page's heading after a navigation (not on the first load,
+  // and not when only the query changes, such as a support lookup).
+  useEffect(() => {
+    if (pathname === firstPath.current || !main.current) return;
+    firstPath.current = "";
+    return focusPageHeading(main.current);
+  }, [pathname]);
   return (
     <>
       <a className="skip-link" href="#main">
@@ -37,7 +50,7 @@ export function Layout() {
           )}
         </nav>
       </header>
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} ref={main}>
         <Outlet />
       </main>
       <footer className="site-footer">
