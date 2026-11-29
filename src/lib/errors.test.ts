@@ -75,3 +75,31 @@ describe("shop conflicts", () => {
     expect(orderErrorMessage(new ApiError(409, detail))).toBe(detail);
   });
 });
+
+describe("the limits from pentest BP-09 and BP-10", () => {
+  it("passes the hold time limit through, so the buyer knows when to try again", () => {
+    const message =
+      "You've held seats for this event for 20 minutes. Buy them now, or hold seats again in 9 minutes.";
+    expect(holdErrorMessage(new ApiError(409, message, 540))).toBe(message);
+  });
+
+  it("says how many minutes to wait after too many promo codes", () => {
+    const blocked = new ApiError(
+      429,
+      "Too many promo codes tried. Please wait before trying another.",
+      112,
+    );
+    expect(orderErrorMessage(blocked)).toBe(
+      "Too many promo codes tried. Please wait 2 minutes before trying another.",
+    );
+    expect(orderErrorMessage(new ApiError(429, "Too many promo codes tried.", 30))).toBe(
+      "Too many promo codes tried. Please wait 1 minute before trying another.",
+    );
+  });
+
+  it("still says seconds for the general rate limit", () => {
+    expect(orderErrorMessage(new ApiError(429, "Rate limit exceeded", 7))).toBe(
+      "Too many requests. Please wait 7 seconds and try again.",
+    );
+  });
+});
