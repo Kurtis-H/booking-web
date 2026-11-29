@@ -44,31 +44,48 @@ function LateBanner() {
 
 const PORT = 4174;
 
+/** The command's exit code (0 = passed). */
 function run(command) {
   try {
     execSync(command, {
       stdio: "pipe",
       env: { ...process.env, BASE_URL: `http://localhost:${PORT}` },
     });
-    return true;
-  } catch {
-    return false;
+    return 0;
+  } catch (error) {
+    return error.status ?? 1;
   }
+}
+
+async function waitUntilServed(url) {
+  for (let i = 0; i < 60; i++) {
+    const answer = await fetch(url).catch(() => null);
+    if (answer?.ok) return;
+    await sleep(500);
+  }
+  throw new Error(`Nothing answered at ${url}: can't measure, so can't prove anything`);
 }
 
 /** Build, check the bundle, serve, and run Lighthouse on the home page. */
 async function budgetsPass() {
-  if (!run("npx vite build")) throw new Error("The build failed");
-  const bundleOk = run("node scripts/check-bundle.mjs");
+  if (run("npx vite build") !== 0) throw new Error("The build failed");
+  const bundleOk = run("node scripts/check-bundle.mjs") === 0;
   const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], {
     stdio: "ignore",
     detached: true,
   });
   try {
-    await sleep(3000);
-    return run("node scripts/lighthouse.mjs /") && bundleOk;
+    await waitUntilServed(`http://localhost:${PORT}/api/events?limit=1`);
+    const lighthouse = run("node scripts/lighthouse.mjs /");
+    // 2 means it couldn't measure (no API): an error, never a caught regression.
+    if (lighthouse === 2) throw new Error("Lighthouse couldn't reach the booking API");
+    return lighthouse === 0 && bundleOk;
   } finally {
-    process.kill(-server.pid);
+    try {
+      process.kill(-server.pid);
+    } catch {
+      // Already gone.
+    }
   }
 }
 
