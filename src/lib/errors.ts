@@ -16,6 +16,11 @@ export function orderErrorMessage(error: unknown): string {
       case 503:
         return "The booking service is unavailable right now. Check My orders before trying again, in case your order went through.";
       case 429:
+        // Too many promo codes tried (pentest BP-10): the API's words, in minutes.
+        if (error.message.includes("promo codes tried")) {
+          const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
+          return `Too many promo codes tried. Please wait ${minutes} ${minutes === 1 ? "minute" : "minutes"} before trying another.`;
+        }
         return error.retryAfterSeconds
           ? `Too many requests. Please wait ${error.retryAfterSeconds} seconds and try again.`
           : "Too many requests. Please wait a moment and try again.";
@@ -39,7 +44,10 @@ function conflictMessage(error: ApiError): string {
   }
   // Shop conflicts (stock, add-ons, promo codes): the API's own words are
   // written for buyers, such as "Only 2 of Parking left".
-  if (/left$|sold out$|promo code|Add-ons need|at most \d+ of /.test(error.message)) {
+  // The hold time limit (pentest BP-09) says when you can hold again.
+  if (
+    /left$|sold out$|promo code|Add-ons need|at most \d+ of |^You've held seats/.test(error.message)
+  ) {
     return error.message;
   }
   return "Someone just took one of those seats. The seat map has been refreshed, so please pick again.";
