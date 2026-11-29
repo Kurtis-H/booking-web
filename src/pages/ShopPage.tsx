@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { api, ApiError, type Basket } from "../api/client";
 import { required, useAuth } from "../auth";
 import { ProductList } from "../components/ProductList";
-import { PromoField } from "../components/PromoField";
+import { Checkout } from "../components/Checkout";
 import { LoadError, Loading } from "../components/Status";
 import {
   buyLabel,
@@ -123,41 +123,25 @@ export function ShopPage() {
                 ))}
             </ul>
           )}
-          {credential && items > 0 && flags.promo_codes && (
-            <PromoField
-              applied={promoCode}
-              onApply={setPromoCode}
-              onRemove={() => setPromoCode(null)}
-              problem={promoProblem}
-              discountCents={quote.data?.discount_cents}
-            />
-          )}
-          <p className="total">
-            Total: <strong data-testid="order-total">{formatCents(total)}</strong>
-          </p>
-          {notice && (
-            <p role="alert" className="error">
-              {notice}
-            </p>
-          )}
-          {credential ? (
-            <button
-              type="button"
-              className="primary"
-              disabled={items === 0 || order.isPending || Boolean(promoProblem)}
-              onClick={() => order.mutate(basket)}
-            >
-              {order.isPending
-                ? "Placing order…"
-                : items === 0
-                  ? "Add something to buy"
-                  : buyLabel(0, items, pluralize)}
-            </button>
-          ) : (
-            <Link className="button primary" to="/signin?next=/shop">
-              Sign in to buy
-            </Link>
-          )}
+          <Checkout
+            signedIn={Boolean(credential)}
+            signInNext="/shop"
+            hasItems={items > 0}
+            buyLabel={buyLabel(0, items, pluralize)}
+            emptyLabel="Add something to buy"
+            totalCents={total}
+            notice={notice}
+            pending={order.isPending}
+            onBuy={() => order.mutate(basket)}
+            promo={{
+              enabled: flags.promo_codes,
+              applied: promoCode,
+              discountCents: quote.data?.discount_cents,
+              problem: promoProblem,
+              onApply: setPromoCode,
+              onRemove: () => setPromoCode(null),
+            }}
+          />
         </aside>
       </div>
     </>

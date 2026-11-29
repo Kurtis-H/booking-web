@@ -6,7 +6,7 @@ import { required, useAuth } from "../auth";
 import { DateBadge } from "../components/DateBadge";
 import { HoldTimer } from "../components/HoldTimer";
 import { ProductList } from "../components/ProductList";
-import { PromoField } from "../components/PromoField";
+import { Checkout } from "../components/Checkout";
 import {
   buyLabel,
   itemCount,
@@ -337,41 +337,25 @@ export function EventPage() {
                 ))}
             </ul>
           )}
-          {credential && hasItems && flags.promo_codes && (
-            <PromoField
-              applied={promoCode}
-              onApply={setPromoCode}
-              onRemove={() => setPromoCode(null)}
-              problem={promoProblem}
-              discountCents={quote.data?.discount_cents}
-            />
-          )}
-          <p className="total">
-            Total: <strong data-testid="order-total">{formatCents(total)}</strong>
-          </p>
-          {notice && (
-            <p role="alert" className="error">
-              {notice}
-            </p>
-          )}
-          {credential ? (
-            <button
-              type="button"
-              className="primary"
-              disabled={!hasItems || order.isPending || Boolean(promoProblem)}
-              onClick={() => order.mutate(basket)}
-            >
-              {order.isPending
-                ? "Placing order…"
-                : !hasItems
-                  ? "Select seats to buy"
-                  : buyLabel(selected.length, items, pluralize)}
-            </button>
-          ) : (
-            <Link className="button primary" to={`/signin?next=/events/${eventId}`}>
-              Sign in to buy
-            </Link>
-          )}
+          <Checkout
+            signedIn={Boolean(credential)}
+            signInNext={`/events/${eventId}`}
+            hasItems={hasItems}
+            buyLabel={buyLabel(selected.length, items, pluralize)}
+            emptyLabel="Select seats to buy"
+            totalCents={total}
+            notice={notice}
+            pending={order.isPending}
+            onBuy={() => order.mutate(basket)}
+            promo={{
+              enabled: flags.promo_codes,
+              applied: promoCode,
+              discountCents: quote.data?.discount_cents,
+              problem: promoProblem,
+              onApply: setPromoCode,
+              onRemove: () => setPromoCode(null),
+            }}
+          />
           {credential && selected.length > 0 && !holdMatchesSelection && (
             <button
               type="button"
