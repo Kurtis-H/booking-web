@@ -82,6 +82,11 @@ type RequestOptions = {
   signal?: AbortSignal;
   /** Overrides REQUEST_TIMEOUT_MS; for tests. */
   timeoutMs?: number;
+  /**
+   * The request is the sign-out itself: a 401 then means the session was
+   * already gone, which isn't news to someone signing out.
+   */
+  signingOut?: boolean;
 };
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -113,7 +118,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: controller.signal,
     });
     if (!response.ok) {
-      if (response.status === 401 && credential && "token" in credential) {
+      if (response.status === 401 && credential && "token" in credential && !options.signingOut) {
         sessionEndedListeners.forEach((listener) => listener());
       }
       throw await toApiError(response);
@@ -151,7 +156,7 @@ export const api = {
     request<Session>("/auth/register", { method: "POST", body: { name, email, password } }),
   /** End the session on the server, so the token stops working everywhere. */
   logout: (token: string) =>
-    request<void>("/auth/logout", { method: "POST", credential: { token } }),
+    request<void>("/auth/logout", { method: "POST", credential: { token }, signingOut: true }),
   me: (credential: AuthCredential, signal?: AbortSignal) =>
     request<Account>("/auth/me", { credential, signal }),
   listEvents: (limit: number, offset: number, signal?: AbortSignal) =>

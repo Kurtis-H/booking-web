@@ -155,6 +155,20 @@ describe("Signing out", () => {
     await waitFor(() => expect(db.sessions.get(token)?.revoked).toBe(true));
   });
 
+  it("says nothing about an ended session when you sign out of one the server has forgotten", async () => {
+    // Found by the portfolio scan (B3): the logout call's 401 set the notice.
+    const { user, queryClient } = renderApp("/signin");
+    await signIn(user, "user1@example.test", DEMO_PASSWORD);
+    await screen.findByRole("button", { name: "Sign out" });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0)); // the session's flags are in
+    db.sessions.clear();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(screen.getByRole("link", { name: "Sign in" }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByText(SESSION_ENDED)).toBeNull();
+  });
+
   it("signs out with a key too", async () => {
     const { user } = renderApp("/", { apiKey: "key-user-1" });
     await user.click(await screen.findByRole("button", { name: "Sign out" }));

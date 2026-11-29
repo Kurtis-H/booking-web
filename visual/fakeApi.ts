@@ -25,7 +25,7 @@ const NAMES = [
   "Late Night Blues",
 ];
 
-export const events: EventSummary[] = NAMES.map((name, i) => ({
+const events: EventSummary[] = NAMES.map((name, i) => ({
   id: i + 1,
   name,
   venue: VENUES[i % VENUES.length]!,
@@ -41,7 +41,7 @@ const LAYOUT = [
 const ROW_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /** Event 1's seats: a three-section theater with a few seats already sold. */
-export const seats: Seat[] = (() => {
+const seats: Seat[] = (() => {
   const all: Seat[] = [];
   let letter = 0;
   for (const { section, rows, perRow, price } of LAYOUT) {
@@ -64,7 +64,7 @@ export const seats: Seat[] = (() => {
   return all;
 })();
 
-export const products: Product[] = [
+const products: Product[] = [
   { id: 1, event_id: 1, name: "Parking", description: "One car, in the venue lot", category: "parking", price_cents: 1500, stock_left: 6, max_per_order: 2 },
   { id: 2, event_id: 1, name: "Drink voucher", description: "Any drink at the bar", category: "food", price_cents: 800, stock_left: null, max_per_order: 10 },
   { id: 3, event_id: 1, name: "Program", description: "The printed program", category: "merch", price_cents: 500, stock_left: 100, max_per_order: 4 },
@@ -73,7 +73,7 @@ export const products: Product[] = [
   { id: 6, event_id: null, name: "Tote bag", description: "Canvas, with the season line-up", category: "merch", price_cents: 1800, stock_left: null, max_per_order: 4 },
 ];
 
-export const order: Order = {
+const order: Order = {
   id: 1042,
   reference: "BK-7Q4M-2X9C",
   status: "paid",
@@ -92,7 +92,7 @@ export const order: Order = {
 };
 
 /** What support sees: an order with an add-on and a promo code, and its buyer. */
-export const supportOrder: SupportOrder = {
+const supportOrder: SupportOrder = {
   id: 1187,
   reference: "BK-H6RT-W3KP",
   status: "paid",
@@ -111,7 +111,7 @@ export const supportOrder: SupportOrder = {
   buyer: { id: 58, name: "User 57" },
 };
 
-export const supportBuyer: SupportBuyer = {
+const supportBuyer: SupportBuyer = {
   id: 58,
   name: "User 57",
   order_count: 3,
@@ -145,7 +145,7 @@ type Options = {
 const HELD_BY_OTHERS = ["C-5"];
 
 /** Holds end 9:41 after the visual tests' frozen clock (see screens.spec.ts). */
-export const HOLD_EXPIRES_AT = "2026-11-27T17:09:41Z";
+const HOLD_EXPIRES_AT = "2026-11-27T17:09:41Z";
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
