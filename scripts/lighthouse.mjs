@@ -12,6 +12,16 @@ const { lighthouse: budget } = JSON.parse(readFileSync("budgets.json", "utf8"));
 const base = process.env.BASE_URL ?? "http://localhost:4173";
 const pages = process.argv.slice(2).length ? process.argv.slice(2) : budget.pages;
 
+// Measuring a page that's waiting on a missing API measures an error page,
+// which can look fast. Refuse to run instead of reporting numbers for it.
+const probe = await fetch(`${base}/api/events?limit=1`).catch(() => null);
+if (!probe?.ok) {
+  console.error(
+    `The booking API isn't reachable through ${base}/api, so the pages can't load their data.`,
+  );
+  process.exit(2);
+}
+
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 const chrome = await chromeLauncher.launch({

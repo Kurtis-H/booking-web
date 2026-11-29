@@ -5,7 +5,7 @@
 //
 //   CHROME_PATH=... node scripts/prove-perf.mjs
 import { execSync, spawn } from "node:child_process";
-import { openSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 // Each passes every functional test: nothing breaks, the app just gets heavier,
@@ -70,16 +70,19 @@ async function waitUntilServed(url) {
 async function budgetsPass() {
   if (run("npx vite build") !== 0) throw new Error("The build failed");
   const bundleOk = run("node scripts/check-bundle.mjs") === 0;
-  const log = openSync("preview-prove.log", "w");
   const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], {
-    stdio: ["ignore", log, log],
+    stdio: ["ignore", "pipe", "pipe"],
     detached: true,
   });
+  // Kept in memory, to print if the server never answers.
+  let output = "";
+  server.stdout.on("data", (chunk) => (output += chunk));
+  server.stderr.on("data", (chunk) => (output += chunk));
   try {
     try {
       await waitUntilServed(`http://localhost:${PORT}/api/events?limit=1`);
     } catch (error) {
-      console.error(readFileSync("preview-prove.log", "utf8"));
+      console.error(output);
       throw error;
     }
     const lighthouse = run("node scripts/lighthouse.mjs /");

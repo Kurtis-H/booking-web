@@ -242,7 +242,10 @@ jobs:
         run: |
           nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:4173/api/events?limit=1 > /dev/null && break; sleep 1; done
+          curl -sf localhost:4173/api/events?limit=1 > /dev/null || { cat preview.log api.log; exit 1; }
           node scripts/lighthouse.mjs
+          # Vite allows one preview server per project; the next step runs its own.
+          pkill -f "vite preview --port 4173"
       - name: Prove planted performance regressions are caught
         run: node scripts/prove-perf.mjs
 
