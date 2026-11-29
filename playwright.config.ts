@@ -20,11 +20,22 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: "flags.spec.ts",
       use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL },
     },
     {
       name: "mobile",
+      testIgnore: "flags.spec.ts",
       use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL },
+    },
+    {
+      // Turns the shop off in the shared API, so it runs alone, after the
+      // others have finished (they buy add-ons and merch).
+      name: "flags",
+      testMatch: "flags.spec.ts",
+      dependencies: ["chromium", "mobile"],
+      fullyParallel: false,
+      use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL },
     },
   ],
   webServer: process.env.BASE_URL

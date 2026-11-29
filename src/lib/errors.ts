@@ -9,6 +9,15 @@ export function orderErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 409) return conflictMessage(error);
     switch (error.status) {
+      case 403:
+        // A feature was switched off after the page loaded (app/flags.py).
+        if (error.message.includes("promo codes")) {
+          return "Promo codes can't be used right now. Remove the code to place your order.";
+        }
+        if (error.message.includes("Buying products")) {
+          return "The shop has closed for now, so products can't be bought. Remove them to buy your seats.";
+        }
+        return "That isn't available right now.";
       case 404:
         return "One of those seats no longer exists. The seat map has been refreshed.";
       case 401:

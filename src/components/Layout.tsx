@@ -1,11 +1,13 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../auth";
+import { useFlags } from "../lib/flags";
 import { focusPageHeading } from "../lib/page";
 import { Loading } from "./Status";
 
 export function Layout() {
   const { apiKey, signOut } = useAuth();
+  const flags = useFlags();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const firstPath = useRef(pathname);
@@ -40,7 +42,7 @@ export function Layout() {
           <NavLink to="/" end>
             Events
           </NavLink>
-          <NavLink to="/shop">Shop</NavLink>
+          {flags.shop && <NavLink to="/shop">Shop</NavLink>}
           {apiKey && <NavLink to="/orders">My orders</NavLink>}
           {apiKey ? (
             <button type="button" className="link-button" onClick={signOut}>

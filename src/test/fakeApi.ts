@@ -25,7 +25,33 @@ type State = {
   holds: Map<number, { owner: string; eventId: number; until: number }>;
   products: Product[];
   promos: Map<string, Promo>;
+  flags: Record<FlagName, FakeFlag>;
 };
+
+export type FlagName = "shop" | "promo_codes";
+/**
+ * A flag as the fake API holds it. `onlyFor` stands in for a partial
+ * rollout: those buyers have it, and so does no one else (visitors included).
+ */
+type FakeFlag = { enabled: boolean; onlyFor?: string[] };
+
+const ALL_ON = (): Record<FlagName, FakeFlag> => ({
+  shop: { enabled: true },
+  promo_codes: { enabled: true },
+});
+
+/** Whether a flag is on for this caller (null: a visitor), by the API's rules. */
+export function flagOn(name: FlagName, key: string | null): boolean {
+  const flag = db.flags[name];
+  if (!flag.enabled) return false;
+  if (!flag.onlyFor) return true;
+  return key !== null && flag.onlyFor.includes(key);
+}
+
+/** Set a flag in the fake API, as an admin would through PUT /admin/flags. */
+export function setFlag(name: FlagName, enabled: boolean, onlyFor?: string[]): void {
+  db.flags[name] = { enabled, onlyFor };
+}
 
 type Promo = {
   percent_off?: number;
@@ -44,6 +70,7 @@ export const db: State = {
   holds: new Map(),
   products: [],
   promos: new Map(),
+  flags: ALL_ON(),
 };
 
 export const HOLD_MS = 10 * 60 * 1000;
@@ -126,6 +153,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
       max_per_order: 4,
     },
   );
+  db.flags = ALL_ON();
   db.promos = new Map<string, Promo>([
     ["WELCOME10", { percent_off: 10, applies_to: "all", uses: 0 }],
     [
@@ -142,6 +170,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
 }
 
 const conflict = (detail: string) => HttpResponse.json({ detail }, { status: 409 });
+const forbidden = (detail: string) => HttpResponse.json({ detail }, { status: 403 });
 
 type Body = {
   seat_ids?: number[];
@@ -151,6 +180,13 @@ type Body = {
 
 /** Price a basket the way the API does. Returns a 4xx response if it can't be bought. */
 function price(owner: string, body: Body) {
+  // The API checks flags itself; the website hiding a feature isn't enough.
+  if (body.products?.length && !flagOn("shop", owner)) {
+    return { error: forbidden("Buying products (merch and event add-ons) isn't available to you yet") };
+  }
+  if (body.promo_code && !flagOn("promo_codes", owner)) {
+    return { error: forbidden("Using promo codes isn't available to you yet") };
+  }
   const all = [...db.seats.values()].flat();
   const seats = (body.seat_ids ?? []).map((id) => all.find((s) => s.id === id));
   if (seats.some((s) => !s)) return { error: notFound("Seat") };
@@ -253,6 +289,12 @@ function pageParams(url: URL) {
 const publicOrder = ({ owner: _owner, ...order }: Order & { owner: string }): Order => order;
 
 export const handlers = [
+  http.get("*/api/flags", ({ request }) => {
+    const key = request.headers.get("X-API-Key");
+    if (key && !VALID_KEYS.has(key)) return unauthorized();
+    return HttpResponse.json({ shop: flagOn("shop", key), promo_codes: flagOn("promo_codes", key) });
+  }),
+
   http.get("*/api/events", ({ request }) => {
     const { limit, offset } = pageParams(new URL(request.url));
     const items = db.events
