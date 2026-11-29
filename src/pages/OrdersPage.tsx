@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { api } from "../api/client";
-import { useAuth } from "../auth";
+import { required, useAuth } from "../auth";
 import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
@@ -11,14 +11,14 @@ import { usePageTitle } from "../lib/page";
 
 export function OrdersPage() {
   usePageTitle("My orders");
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const orders = useQuery({
-    queryKey: ["orders", apiKey],
-    queryFn: ({ signal }) => api.listOrders(apiKey ?? "", signal),
-    enabled: Boolean(apiKey),
+    queryKey: ["orders", credential],
+    queryFn: ({ signal }) => api.listOrders(required(credential), signal),
+    enabled: Boolean(credential),
   });
 
-  if (!apiKey) return <Navigate to="/signin?next=/orders" replace />;
+  if (!credential) return <Navigate to="/signin?next=/orders" replace />;
   if (orders.isPending) return <Loading label="Loading your orders…" />;
   if (orders.isError) return <LoadError error={orders.error} />;
 
@@ -72,7 +72,7 @@ export function OrdersPage() {
 export function OrderPage() {
   const orderId = Number(useParams().orderId);
   usePageTitle(Number.isInteger(orderId) ? `Order #${orderId}` : undefined);
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const location = useLocation();
   const state = location.state as {
     justBought?: boolean;
@@ -82,12 +82,12 @@ export function OrderPage() {
   const event = state?.event;
 
   const order = useQuery({
-    queryKey: ["orders", apiKey, orderId],
-    queryFn: ({ signal }) => api.getOrder(orderId, apiKey ?? "", signal),
-    enabled: Boolean(apiKey) && Number.isInteger(orderId),
+    queryKey: ["orders", credential, orderId],
+    queryFn: ({ signal }) => api.getOrder(orderId, required(credential), signal),
+    enabled: Boolean(credential) && Number.isInteger(orderId),
   });
 
-  if (!apiKey) return <Navigate to={`/signin?next=/orders/${orderId}`} replace />;
+  if (!credential) return <Navigate to={`/signin?next=/orders/${orderId}`} replace />;
   if (order.isPending) return <Loading label="Loading order…" />;
   if (order.isError) return <LoadError error={order.error} />;
 
@@ -163,7 +163,7 @@ export function OrderPage() {
       </table>
         </div>
         <div className="ticket-foot">
-          <CancelOrder order={order.data} apiKey={apiKey} />
+          <CancelOrder order={order.data} credential={credential} />
         </div>
       </article>
       <p className="after-ticket">

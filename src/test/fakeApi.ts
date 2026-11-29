@@ -26,7 +26,15 @@ type State = {
   products: Product[];
   promos: Map<string, Promo>;
   flags: Record<FlagName, FakeFlag>;
+  /** Email (lower case) -> account. Seeded accounts sign in as a demo key's buyer. */
+  accounts: Map<string, Account>;
+  /** Session token -> whose it is. Signing out revokes it. */
+  sessions: Map<string, { owner: string; revoked: boolean; expiresAt: number }>;
+  /** Email -> failed sign-ins in the current window, for the lock. */
+  loginFailures: Map<string, number>;
 };
+
+type Account = { owner: string; name: string; password: string };
 
 export type FlagName = "shop" | "promo_codes";
 /**
@@ -71,7 +79,23 @@ export const db: State = {
   products: [],
   promos: new Map(),
   flags: ALL_ON(),
+  accounts: new Map(),
+  sessions: new Map(),
+  loginFailures: new Map(),
 };
+
+/** The real API's seed data uses this password for every demo account. */
+export const DEMO_PASSWORD = "booking-demo-password";
+export const DEMO_ACCOUNTS: Record<string, string> = {
+  "user1@example.test": "key-user-1",
+  "user2@example.test": "key-user-2",
+  "support@example.test": "key-support",
+};
+/** The real API's rules and messages (app/auth.py). */
+export const LOGIN_FAILED = "Email or password is incorrect";
+const FAILURES_ALLOWED = 5;
+const SESSION_MS = 12 * 60 * 60 * 1000;
+const COMMON_PASSWORDS = new Set(["password1234", "123456789012", "qwerty123456", "000000000000"]);
 
 export const HOLD_MS = 10 * 60 * 1000;
 
@@ -107,6 +131,14 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
   }
   db.orders = [];
   db.holds = new Map();
+  db.accounts = new Map(
+    Object.entries(DEMO_ACCOUNTS).map(([email, owner]) => [
+      email,
+      { owner, name: BUYER_NAMES[owner] ?? "Support", password: DEMO_PASSWORD },
+    ]),
+  );
+  db.sessions = new Map();
+  db.loginFailures = new Map();
   // The same catalog and demo codes as the real API's seed data.
   let productId = 1;
   db.products = db.events.flatMap((e) => [
@@ -272,11 +304,62 @@ const available = (eventId: number) =>
   (db.seats.get(eventId) ?? []).filter((s) => s.status === "available" && !heldBy(s.id));
 
 const notFound = (what: string) => HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
-const unauthorized = () => HttpResponse.json({ detail: "Unknown API key" }, { status: 401 });
+const unauthorized = () =>
+  HttpResponse.json({ detail: "Your session has ended. Please sign in again." }, { status: 401 });
 
+/** Whose request this is: a live session's owner, or a known API key. */
 function caller(request: Request): string | null {
+  const authorization = request.headers.get("Authorization");
+  if (authorization?.startsWith("Bearer ")) {
+    const session = db.sessions.get(authorization.slice("Bearer ".length));
+    return session && !session.revoked && session.expiresAt > Date.now() ? session.owner : null;
+  }
   const key = request.headers.get("X-API-Key");
   return key && VALID_KEYS.has(key) ? key : null;
+}
+
+/** True when the request carries a credential, valid or not. */
+const sentCredential = (request: Request): boolean =>
+  request.headers.has("Authorization") || request.headers.has("X-API-Key");
+
+const normalizeEmail = (email: unknown): string =>
+  typeof email === "string" ? email.trim().toLowerCase() : "";
+
+function passwordProblem(password: string, email: string): string | null {
+  if (password.length < 12) return "Use at least 12 characters";
+  if (password.length > 128) return "Use at most 128 characters";
+  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
+    return "That password is too common; choose another";
+  }
+  if (password.trim().toLowerCase() === email) {
+    return "Don't use your email address as your password";
+  }
+  return null;
+}
+
+function startSession(account: Account, email: string) {
+  const token = `fake-session-${crypto.randomUUID()}`;
+  const expiresAt = Date.now() + SESSION_MS;
+  db.sessions.set(token, { owner: account.owner, revoked: false, expiresAt });
+  return {
+    token,
+    expires_at: new Date(expiresAt).toISOString(),
+    user: accountOut(account, email),
+  };
+}
+
+function accountOut(account: Account, email: string | null) {
+  return {
+    id: BUYER_IDS[account.owner] ?? 1000 + db.accounts.size,
+    name: account.name,
+    email,
+    is_support: SUPPORT_KEYS.has(account.owner),
+  };
+}
+
+function accountOf(owner: string): [string | null, Account] {
+  for (const [email, account] of db.accounts) if (account.owner === owner) return [email, account];
+  return [null, { owner, name: BUYER_NAMES[owner] ?? "Support", password: "" }];
 }
 
 function pageParams(url: URL) {
@@ -289,9 +372,70 @@ function pageParams(url: URL) {
 const publicOrder = ({ owner: _owner, ...order }: Order & { owner: string }): Order => order;
 
 export const handlers = [
+  http.post("*/api/auth/login", async ({ request }) => {
+    const body = (await request.json()) as { email?: unknown; password?: unknown };
+    const email = normalizeEmail(body.email);
+    if (!email || typeof body.password !== "string" || !body.password) {
+      return HttpResponse.json({ detail: "Some fields are missing" }, { status: 422 });
+    }
+    if ((db.loginFailures.get(email) ?? 0) >= FAILURES_ALLOWED) {
+      return HttpResponse.json(
+        { detail: "Too many failed sign-ins; try again later" },
+        { status: 429, headers: { "Retry-After": "900" } },
+      );
+    }
+    const account = db.accounts.get(email);
+    if (!account || account.password !== body.password) {
+      // Unknown emails count too, so the lock doesn't tell who has an account.
+      db.loginFailures.set(email, (db.loginFailures.get(email) ?? 0) + 1);
+      return HttpResponse.json({ detail: LOGIN_FAILED }, { status: 401 });
+    }
+    return HttpResponse.json(startSession(account, email));
+  }),
+
+  http.post("*/api/auth/register", async ({ request }) => {
+    const body = (await request.json()) as { email?: unknown; password?: unknown; name?: unknown };
+    const email = normalizeEmail(body.email);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || typeof body.password !== "string" || !name) {
+      return HttpResponse.json({ detail: "Some fields are not valid" }, { status: 422 });
+    }
+    const problem = passwordProblem(body.password, email);
+    if (problem) return HttpResponse.json({ detail: problem }, { status: 400 });
+    if (db.accounts.has(email)) {
+      return HttpResponse.json(
+        { detail: "An account with that email already exists. Sign in instead." },
+        { status: 409 },
+      );
+    }
+    const account = { owner: `account:${email}`, name, password: body.password };
+    db.accounts.set(email, account);
+    return HttpResponse.json(startSession(account, email), { status: 201 });
+  }),
+
+  http.post("*/api/auth/logout", ({ request }) => {
+    const authorization = request.headers.get("Authorization") ?? "";
+    const session = db.sessions.get(authorization.replace(/^Bearer /, ""));
+    if (!session) {
+      return HttpResponse.json(
+        { detail: "Your session has ended. Please sign in again." },
+        { status: 401 },
+      );
+    }
+    session.revoked = true;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/auth/me", ({ request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const [email, account] = accountOf(owner);
+    return HttpResponse.json(accountOut(account, email));
+  }),
+
   http.get("*/api/flags", ({ request }) => {
-    const key = request.headers.get("X-API-Key");
-    if (key && !VALID_KEYS.has(key)) return unauthorized();
+    const key = caller(request);
+    if (sentCredential(request) && !key) return unauthorized();
     return HttpResponse.json({ shop: flagOn("shop", key), promo_codes: flagOn("promo_codes", key) });
   }),
 

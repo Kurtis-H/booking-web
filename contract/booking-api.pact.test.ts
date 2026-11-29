@@ -19,10 +19,15 @@ import { SEATS_PER_PAGE } from "../src/pages/EventPage";
 
 const { boolean, eachLike, integer, string, datetime, fromProviderState, regex } = MatchersV3;
 
-const BUYER = "key-user-98";
-const SUPPORT = "key-support";
+const BUYER_KEY = "key-user-98";
+const BUYER = { apiKey: BUYER_KEY };
+const SUPPORT_KEY = "key-support";
+const SUPPORT = { apiKey: SUPPORT_KEY };
 const REFERENCE = "^BK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$";
 const OTHER_BUYER = "key-user-99";
+// api-performance-lab's provider states make a fresh account with this password.
+const PASSWORD = "correct horse battery staple";
+const bearer = (example: string) => fromProviderState("Bearer ${token}", `Bearer ${example}`);
 
 const provider = new PactV3({
   consumer: "booking-web",
@@ -185,7 +190,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/orders",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: { seat_ids: [fromProviderState("${seatId}", 1)] },
       })
       .willRespondWith({ status: 201, body: order });
@@ -202,7 +207,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/orders",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: { seat_ids: [fromProviderState("${seatId}", 1)] },
       })
       .willRespondWith({ status: 409, body: errorBody });
@@ -221,7 +226,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "PUT",
         path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: { seat_ids: [fromProviderState("${seatId}", 1)] },
       })
       .willRespondWith({ status: 200, body: hold });
@@ -238,7 +243,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: hold });
     return provider.executeTest(async (mock) => {
@@ -254,7 +259,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 404, body: errorBody });
     return provider.executeTest(async (mock) => {
@@ -300,7 +305,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/orders",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: { seat_ids: [fromProviderState("${rivalSeatId}", 2)] },
       })
       .willRespondWith({ status: 409, body: errorBody });
@@ -317,7 +322,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "DELETE",
         path: fromProviderState("/events/${eventId}/hold", "/events/1/hold"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 204 });
     return provider.executeTest(async (mock) => {
@@ -363,7 +368,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/quote",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: {
           products: [{ product_id: fromProviderState("${merchId}", 8), quantity: 2 }],
           promo_code: "WELCOME10",
@@ -396,7 +401,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/quote",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: {
           products: [{ product_id: fromProviderState("${merchId}", 8), quantity: 1 }],
           promo_code: "EXPIRED",
@@ -419,7 +424,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: "/orders",
-        headers: { "X-API-Key": BUYER, "Content-Type": "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
         body: {
           seat_ids: [fromProviderState("${seatId}", 1)],
           products: [{ product_id: fromProviderState("${productId}", 7), quantity: 1 }],
@@ -462,7 +467,7 @@ describe("booking-web needs from the booking API", () => {
         method: "GET",
         path: "/orders",
         query: { limit: "50" },
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: { items: eachLike(order) } });
     return provider.executeTest(async (mock) => {
@@ -482,7 +487,7 @@ describe("booking-web needs from the booking API", () => {
       })
       .willRespondWith({ status: 401, body: errorBody });
     return provider.executeTest(async (mock) => {
-      const failure = await asApp(() => api.listOrders("key-does-not-exist"), mock.url).catch((e) => e);
+      const failure = await asApp(() => api.listOrders({ apiKey: "key-does-not-exist" }), mock.url).catch((e) => e);
       expect(failure.status).toBe(401);
     });
   });
@@ -494,7 +499,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/orders/${orderId}", "/orders/1"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: order });
     return provider.executeTest(async (mock) => {
@@ -510,7 +515,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "POST",
         path: fromProviderState("/orders/${orderId}/cancel", "/orders/1/cancel"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({
         status: 200,
@@ -542,7 +547,7 @@ describe("booking-web needs from the booking API", () => {
           "/support/orders/BK-7Q4M-2X9C/cancel",
         ),
         headers: {
-          "X-API-Key": SUPPORT,
+          "X-API-Key": SUPPORT_KEY,
           Accept: "application/json",
           "Content-Type": "application/json",
         },
@@ -573,7 +578,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/support/orders/${reference}", "/support/orders/BK-7Q4M-2X9C"),
-        headers: { "X-API-Key": SUPPORT, Accept: "application/json" },
+        headers: { "X-API-Key": SUPPORT_KEY, Accept: "application/json" },
       })
       .willRespondWith({
         status: 200,
@@ -603,7 +608,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/support/buyers/${buyerId}", "/support/buyers/99"),
-        headers: { "X-API-Key": SUPPORT, Accept: "application/json" },
+        headers: { "X-API-Key": SUPPORT_KEY, Accept: "application/json" },
       })
       .willRespondWith({
         status: 200,
@@ -649,7 +654,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: fromProviderState("/support/orders/${reference}", "/support/orders/BK-7Q4M-2X9C"),
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 403, body: errorBody });
     return provider.executeTest(async (mock) => {
@@ -681,7 +686,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: "/flags",
-        headers: { "X-API-Key": BUYER, Accept: "application/json" },
+        headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: flags });
     return provider.executeTest(async (mock) => {
@@ -701,8 +706,158 @@ describe("booking-web needs from the booking API", () => {
       })
       .willRespondWith({ status: 404, body: errorBody });
     return provider.executeTest(async (mock) => {
-      const failure = await asApp(() => api.getOrder(1, OTHER_BUYER), mock.url).catch((e) => e);
+      const failure = await asApp(() => api.getOrder(1, { apiKey: OTHER_BUYER }), mock.url).catch((e) => e);
       expect(failure.status).toBe(404);
+    });
+  });
+
+  it("signing in with an email and password", () => {
+    provider
+      .given("a buyer has an account")
+      .uponReceiving("a sign-in with the right password")
+      .withRequest({
+        method: "POST",
+        path: "/auth/login",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: { email: fromProviderState("${email}", "buyer@example.test"), password: PASSWORD },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          token: string("a-session-token"),
+          expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-30T04:00:00.000000+00:00"),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const session = await asApp(() => api.login("buyer@example.test", PASSWORD), mock.url);
+      expect(session.token).toBe("a-session-token");
+    });
+  });
+
+  it("a 401 for a wrong password, with a message for people", () => {
+    provider
+      .given("a buyer has an account")
+      .uponReceiving("a sign-in with the wrong password")
+      .withRequest({
+        method: "POST",
+        path: "/auth/login",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: {
+          email: fromProviderState("${email}", "buyer@example.test"),
+          password: "not the right password",
+        },
+      })
+      .willRespondWith({ status: 401, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(
+        () => api.login("buyer@example.test", "not the right password"),
+        mock.url,
+      ).catch((e) => e);
+      expect(failure).toBeInstanceOf(ApiError);
+      expect(failure.status).toBe(401);
+    });
+  });
+
+  it("creating an account signs you in", () => {
+    provider
+      .given("no account uses an email")
+      .uponReceiving("a sign-up with a new email")
+      .withRequest({
+        method: "POST",
+        path: "/auth/register",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: {
+          name: "Ada",
+          email: fromProviderState("${email}", "new@example.test"),
+          password: PASSWORD,
+        },
+      })
+      .willRespondWith({
+        status: 201,
+        body: {
+          token: string("a-session-token"),
+          expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-30T04:00:00.000000+00:00"),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const session = await asApp(() => api.register("Ada", "new@example.test", PASSWORD), mock.url);
+      expect(session.token).toBe("a-session-token");
+    });
+  });
+
+  it("a 409 when the email already has an account", () => {
+    provider
+      .given("a buyer has an account")
+      .uponReceiving("a sign-up with an email that has an account")
+      .withRequest({
+        method: "POST",
+        path: "/auth/register",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: {
+          name: "Ada",
+          email: fromProviderState("${email}", "buyer@example.test"),
+          password: PASSWORD,
+        },
+      })
+      .willRespondWith({ status: 409, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(
+        () => api.register("Ada", "buyer@example.test", PASSWORD),
+        mock.url,
+      ).catch((e) => e);
+      expect(failure.status).toBe(409);
+    });
+  });
+
+  it("a signed-in buyer's session works on the buyer's endpoints", () => {
+    provider
+      .given("a buyer is signed in")
+      .uponReceiving("a request for the buyer's orders with a session")
+      .withRequest({
+        method: "GET",
+        path: "/orders",
+        query: { limit: "50" },
+        headers: { Authorization: bearer("a-session-token"), Accept: "application/json" },
+      })
+      .willRespondWith({ status: 200, body: { items: [] } });
+    return provider.executeTest(async (mock) => {
+      const page = await asApp(() => api.listOrders({ token: "a-session-token" }), mock.url);
+      expect(page.items).toEqual([]);
+    });
+  });
+
+  it("signing out ends the session", () => {
+    provider
+      .given("a buyer is signed in")
+      .uponReceiving("a sign-out")
+      .withRequest({
+        method: "POST",
+        path: "/auth/logout",
+        headers: { Authorization: bearer("a-session-token"), Accept: "application/json" },
+      })
+      .willRespondWith({ status: 204 });
+    return provider.executeTest(async (mock) => {
+      await asApp(() => api.logout("a-session-token"), mock.url);
+    });
+  });
+
+  it("a 401 for a session that has ended", () => {
+    provider
+      .given("a buyer has signed out")
+      .uponReceiving("a request for the buyer's orders with an ended session")
+      .withRequest({
+        method: "GET",
+        path: "/orders",
+        query: { limit: "50" },
+        headers: { Authorization: bearer("an-ended-token"), Accept: "application/json" },
+      })
+      .willRespondWith({ status: 401, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const failure = await asApp(
+        () => api.listOrders({ token: "an-ended-token" }),
+        mock.url,
+      ).catch((e) => e);
+      expect(failure.status).toBe(401);
     });
   });
 });

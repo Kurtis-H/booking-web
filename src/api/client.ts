@@ -13,6 +13,21 @@ export type Product = Schemas["ProductOut"];
 export type Quote = Schemas["Quote"];
 export type SupportOrder = Schemas["SupportOrderOut"];
 export type SupportBuyer = Schemas["SupportBuyerOut"];
+export type Account = Schemas["AccountOut"];
+export type Session = Schemas["SessionOut"];
+/**
+ * Who is calling: a session from signing in with an email and password, or an
+ * API key. Keys are for test tools and scripts; people sign in.
+ */
+export type AuthCredential = { token: string } | { apiKey: string };
+
+/** Signed-in sessions whose token the API refused (it ended or expired). */
+const sessionEndedListeners = new Set<() => void>();
+export function onSessionEnded(listener: () => void): () => void {
+  sessionEndedListeners.add(listener);
+  return () => sessionEndedListeners.delete(listener);
+}
+
 /** Which features are on for the caller (GET /flags). */
 export type Flags = { shop: boolean; promo_codes: boolean };
 
@@ -63,7 +78,7 @@ const base = (): string => import.meta.env.VITE_API_BASE ?? "/api";
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
-  apiKey?: string | null;
+  credential?: AuthCredential | null;
   signal?: AbortSignal;
   /** Overrides REQUEST_TIMEOUT_MS; for tests. */
   timeoutMs?: number;
@@ -72,7 +87,9 @@ type RequestOptions = {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (options.apiKey) headers["X-API-Key"] = options.apiKey;
+  const credential = options.credential;
+  if (credential && "token" in credential) headers.Authorization = `Bearer ${credential.token}`;
+  else if (credential) headers["X-API-Key"] = credential.apiKey;
 
   const url = new URL(base() + path, window.location.origin);
 
@@ -96,6 +113,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: controller.signal,
     });
     if (!response.ok) {
+      if (response.status === 401 && credential && "token" in credential) {
+        sessionEndedListeners.forEach((listener) => listener());
+      }
       throw await toApiError(response);
     }
     if (response.status === 204) return undefined as T;
@@ -123,6 +143,17 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export const api = {
+  /** Sign in with an email and password; starts a session. */
+  login: (email: string, password: string) =>
+    request<Session>("/auth/login", { method: "POST", body: { email, password } }),
+  /** Make an account and sign in to it. */
+  register: (name: string, email: string, password: string) =>
+    request<Session>("/auth/register", { method: "POST", body: { name, email, password } }),
+  /** End the session on the server, so the token stops working everywhere. */
+  logout: (token: string) =>
+    request<void>("/auth/logout", { method: "POST", credential: { token } }),
+  me: (credential: AuthCredential, signal?: AbortSignal) =>
+    request<Account>("/auth/me", { credential, signal }),
   listEvents: (limit: number, offset: number, signal?: AbortSignal) =>
     request<EventPage>(`/events?limit=${limit}&offset=${offset}`, { signal }),
   getEvent: (id: number, signal?: AbortSignal) => request<EventSummary>(`/events/${id}`, { signal }),
@@ -139,55 +170,55 @@ export const api = {
       { signal },
     ),
   /** Your hold on this event's seats, or null if you hold none. */
-  getHold: async (eventId: number, apiKey: string, signal?: AbortSignal): Promise<Hold | null> => {
+  getHold: async (eventId: number, credential: AuthCredential, signal?: AbortSignal): Promise<Hold | null> => {
     try {
-      return await request<Hold>(`/events/${eventId}/hold`, { apiKey, signal });
+      return await request<Hold>(`/events/${eventId}/hold`, { credential, signal });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null;
       throw error;
     }
   },
   /** Hold these seats (replacing any you hold for the event) and restart the timer. */
-  holdSeats: (eventId: number, seatIds: number[], apiKey: string) =>
-    request<Hold>(`/events/${eventId}/hold`, { method: "PUT", body: { seat_ids: seatIds }, apiKey }),
-  releaseHold: (eventId: number, apiKey: string) =>
-    request<void>(`/events/${eventId}/hold`, { method: "DELETE", apiKey }),
+  holdSeats: (eventId: number, seatIds: number[], credential: AuthCredential) =>
+    request<Hold>(`/events/${eventId}/hold`, { method: "PUT", body: { seat_ids: seatIds }, credential }),
+  releaseHold: (eventId: number, credential: AuthCredential) =>
+    request<void>(`/events/${eventId}/hold`, { method: "DELETE", credential }),
   getStats: (id: number, signal?: AbortSignal) =>
     request<EventStats>(`/events/${id}/stats`, { signal }),
   /** Buy seats, or a whole basket (seats, products and a promo code). */
-  createOrder: (basket: number[] | Basket, apiKey: string) =>
+  createOrder: (basket: number[] | Basket, credential: AuthCredential) =>
     request<Order>("/orders", {
       method: "POST",
       body: orderBody(Array.isArray(basket) ? { seatIds: basket } : basket),
-      apiKey,
+      credential,
     }),
   /** What a basket would cost, promo code applied, without buying it. */
-  quote: (basket: Basket, apiKey: string, signal?: AbortSignal) =>
-    request<Quote>("/quote", { method: "POST", body: orderBody(basket), apiKey, signal }),
+  quote: (basket: Basket, credential: AuthCredential, signal?: AbortSignal) =>
+    request<Quote>("/quote", { method: "POST", body: orderBody(basket), credential, signal }),
   eventProducts: (eventId: number, signal?: AbortSignal) =>
     request<Product[]>(`/events/${eventId}/products`, { signal }),
   merch: (signal?: AbortSignal) => request<Product[]>("/products", { signal }),
   /** Which features are on: for this buyer with a key, for any visitor without. */
-  flags: (apiKey: string | null, signal?: AbortSignal) =>
-    request<Flags>("/flags", { apiKey, signal }),
-  listOrders: (apiKey: string, signal?: AbortSignal) =>
-    request<OrderPage>("/orders?limit=50", { apiKey, signal }),
-  getOrder: (id: number, apiKey: string, signal?: AbortSignal) =>
-    request<Order>(`/orders/${id}`, { apiKey, signal }),
+  flags: (credential: AuthCredential | null, signal?: AbortSignal) =>
+    request<Flags>("/flags", { credential, signal }),
+  listOrders: (credential: AuthCredential, signal?: AbortSignal) =>
+    request<OrderPage>("/orders?limit=50", { credential, signal }),
+  getOrder: (id: number, credential: AuthCredential, signal?: AbortSignal) =>
+    request<Order>(`/orders/${id}`, { credential, signal }),
   /** Cancel your order for a full refund (until 24 hours before its first event). */
-  cancelOrder: (id: number, apiKey: string) =>
-    request<Order>(`/orders/${id}/cancel`, { method: "POST", apiKey }),
+  cancelOrder: (id: number, credential: AuthCredential) =>
+    request<Order>(`/orders/${id}/cancel`, { method: "POST", credential }),
   /** Support staff only: cancel a buyer's order, with a reason for the audit log. */
-  supportCancel: (reference: string, reason: string, apiKey: string) =>
+  supportCancel: (reference: string, reason: string, credential: AuthCredential) =>
     request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}/cancel`, {
       method: "POST",
       body: { reason },
-      apiKey,
+      credential,
     }),
   /** Support staff only: any buyer's order, by the reference on their receipt. */
-  supportOrder: (reference: string, apiKey: string, signal?: AbortSignal) =>
-    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, { apiKey, signal }),
+  supportOrder: (reference: string, credential: AuthCredential, signal?: AbortSignal) =>
+    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, { credential, signal }),
   /** Support staff only: a buyer's recent orders and the seats they hold now. */
-  supportBuyer: (buyerId: number, apiKey: string, signal?: AbortSignal) =>
-    request<SupportBuyer>(`/support/buyers/${buyerId}`, { apiKey, signal }),
+  supportBuyer: (buyerId: number, credential: AuthCredential, signal?: AbortSignal) =>
+    request<SupportBuyer>(`/support/buyers/${buyerId}`, { credential, signal }),
 };

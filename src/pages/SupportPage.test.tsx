@@ -22,10 +22,10 @@ describe("SupportPage", () => {
   });
 
   it("finds an order by the reference the buyer quotes, however it's typed", async () => {
-    await api.createOrder([1], "key-user-1");
+    await api.createOrder([1], { apiKey: "key-user-1" });
     const order = await api.createOrder(
       { seatIds: [2, 3], products: [{ product_id: 1, quantity: 1 }], promoCode: "WELCOME10" },
-      "key-user-1",
+      { apiKey: "key-user-1" },
     );
     const { user } = renderApp("/support", { apiKey: SUPPORT });
 
@@ -49,11 +49,11 @@ describe("SupportPage", () => {
   });
 
   it("goes from an order to the buyer's other orders and holds, and back", async () => {
-    const first = await api.createOrder([1], "key-user-1");
+    const first = await api.createOrder([1], { apiKey: "key-user-1" });
     const [merch] = await api.merch();
     await api.createOrder(
       { seatIds: [], products: [{ product_id: merch!.id, quantity: 2 }] },
-      "key-user-1",
+      { apiKey: "key-user-1" },
     );
     holdBehindTheScenes(30, "key-user-1"); // a seat of event 2
     const { user } = renderApp(`/support?ref=${first.reference}`, { apiKey: SUPPORT });
@@ -86,7 +86,7 @@ describe("SupportPage", () => {
   });
 
   it("tells a buyer the page isn't for them", async () => {
-    const order = await api.createOrder([1], "key-user-1");
+    const order = await api.createOrder([1], { apiKey: "key-user-1" });
     renderApp(`/support?ref=${order.reference}`, { apiKey: "key-user-1" });
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This page is for support staff. You're signed in as a buyer.",
@@ -109,7 +109,7 @@ describe("SupportPage", () => {
 
 describe("the buyer sees the reference to quote", () => {
   it("on the order page and in the list", async () => {
-    const order = await api.createOrder([1], "key-user-1");
+    const order = await api.createOrder([1], { apiKey: "key-user-1" });
     renderApp(`/orders/${order.id}`, { apiKey: "key-user-1" });
     expect(await screen.findByTestId("order-reference")).toHaveTextContent(order.reference);
   });
@@ -127,7 +127,7 @@ describe("holdLeft", () => {
 
 describe("support cancels for a buyer", () => {
   it("needs a reason, then shows the refund", async () => {
-    const order = await api.createOrder([1], "key-user-1");
+    const order = await api.createOrder([1], { apiKey: "key-user-1" });
     const { user } = renderApp(`/support?ref=${order.reference}`, { apiKey: SUPPORT });
     await user.click(await screen.findByRole("button", { name: "Cancel for buyer" }));
     const submit = screen.getByRole("button", { name: "Cancel and refund" });
@@ -143,16 +143,16 @@ describe("support cancels for a buyer", () => {
   it("says when it's a goodwill exception past the deadline", async () => {
     const { db } = await import("../test/fakeApi");
     db.events[0]!.starts_at = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    const order = await api.createOrder([1], "key-user-1");
+    const order = await api.createOrder([1], { apiKey: "key-user-1" });
     const { user } = renderApp(`/support?ref=${order.reference}`, { apiKey: SUPPORT });
     await user.click(await screen.findByRole("button", { name: "Cancel for buyer" }));
     expect(screen.getByText(/goodwill exception/)).toBeInTheDocument();
   });
 
   it("shows each order's status in the buyer view", async () => {
-    await api.createOrder([1], "key-user-1");
-    const gone = await api.createOrder([2], "key-user-1");
-    await api.cancelOrder(gone.id, "key-user-1");
+    await api.createOrder([1], { apiKey: "key-user-1" });
+    const gone = await api.createOrder([2], { apiKey: "key-user-1" });
+    await api.cancelOrder(gone.id, { apiKey: "key-user-1" });
     renderApp("/support?buyer=2", { apiKey: SUPPORT });
     const table = await screen.findByRole("table", { name: /orders, newest first/ });
     const statuses = within(table)

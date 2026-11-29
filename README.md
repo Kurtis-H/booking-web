@@ -5,7 +5,7 @@
 
 A React and TypeScript web app for buying event seats. It is the front end for the booking API in [api-performance-lab](https://github.com/Kurtis-H/api-performance-lab), and the web target for the Playwright and Cypress side of my test framework comparison.
 
-**Try it: [kurtis-h.github.io/booking-web](https://kurtis-h.github.io/booking-web/).** The demo runs entirely in your browser with sample data, so there's nothing to install and nothing to break. Sign in with the demo account to buy seats, or with the support account to look up orders. Reloading starts over.
+**Try it: [kurtis-h.github.io/booking-web](https://kurtis-h.github.io/booking-web/).** The demo runs entirely in your browser with sample data, so there's nothing to install and nothing to break. Sign in with the demo account to buy seats, create an account of your own, or sign in with the support account to look up orders. Reloading starts over.
 
 | Browse events | Pick seats | Confirmation |
 |---|---|---|
@@ -13,6 +13,7 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 
 ## What it does
 
+* **Sign in with an email and password**, or create an account (name, email, a password of at least 12 characters). A wrong email and a wrong password get the same message, and too many attempts say when to try again. The session lives in this tab only, and signing out ends it on the server too, so a copy of the token stops working. If the session ends elsewhere (it expires, or the password is changed), the app sends you to sign in and says why. Testers can still sign in with an API key.
 * Browse upcoming events, a page at a time, with how many seats are left.
 * Hold your seats for 10 minutes while you decide. A countdown shows the time left, the hold survives a reload, and you can release it at any time. Seats someone else holds are shown in place, hatched with a dashed outline, and can't be picked. When a hold runs out, the page says so and the seats go back on sale.
 * Add parking, drink vouchers or a program to your seats, and buy merch from the Shop with no ticket needed. Steppers show what's left and stop at each item's limit. A promo code (behind "Add a promo code", since most buyers don't have one) is priced by the API before you pay, and an order shows its items and discount.
@@ -20,7 +21,7 @@ A React and TypeScript web app for buying event seats. It is the front end for t
 * Pick up to 10 seats on a seat map and see the running total. Sold seats stay on the map as darker seats marked with an ✕ (not just a different color) and can't be picked, so rows keep their shape; a key shows available, selected and sold.
 * Buy them and get a ticket-style confirmation with the event, seats and total; see your past orders. Each order shows a reference such as `BK-7Q4M-2X9C` to quote to support.
 * **Cancel an order** for a full refund, until 24 hours before its first event (merch has no deadline). The order page shows the deadline, and a confirm step says what happens (the refund, seats back on sale, can't be undone) before anything changes. Cancelled orders are marked in My orders. After the deadline, the page says to contact support and quote the reference.
-* **Support console** (`/support`, linked in the footer) for support staff: find any buyer's order by its reference, typed in any case and with or without dashes, then see that buyer's other orders (with their status) and the seats they hold right now. Support can cancel an order for a buyer, with a reason that goes in the API's audit log, including after the deadline as a goodwill exception. Buyers who open it are told it's for staff, and the page says that every lookup is recorded. Sign in with `key-support` to try it.
+* **Support console** (`/support`, linked in the footer) for support staff: find any buyer's order by its reference, typed in any case and with or without dashes, then see that buyer's other orders (with their status) and the seats they hold right now. Support can cancel an order for a buyer, with a reason that goes in the API's audit log, including after the deadline as a goodwill exception. Buyers who open it are told it's for staff, and the page says that every lookup is recorded. Sign in as `support@example.test` to try it.
 * **Feature flags:** when the API switches off the shop or promo codes, or rolls them out to some buyers, the app hides them for those who don't have them (see [Feature flags](#feature-flags)).
 * On a phone, the order total and the Buy button stay pinned to the bottom of the screen while you pick seats.
 * Handle the things that go wrong in real ticketing:
@@ -45,8 +46,8 @@ These are the visual regression baselines (desktop), so they always match the cu
 | **Sold out**<br>![An event with no seats left](visual/__screenshots__/desktop/sold-out.png) | **Loading**<br>![The loading state](visual/__screenshots__/desktop/loading.png) |
 | **Confirmation**<br>![Order confirmed, with its reference](visual/__screenshots__/desktop/order-confirmation.png) | **My orders**<br>![A buyer's orders, one of them cancelled](visual/__screenshots__/desktop/my-orders.png) |
 | **Cancel: confirm**<br>![The confirm step before cancelling, with the refund](visual/__screenshots__/desktop/cancel-confirm.png) | **Cancelled**<br>![A cancelled and refunded order](visual/__screenshots__/desktop/order-cancelled.png) |
-| **Sign in**<br>![The sign-in page](visual/__screenshots__/desktop/sign-in.png) | **Support: an order**<br>![Support staff looking up an order by reference](visual/__screenshots__/desktop/support-order.png) |
-| **Support: a buyer**<br>![A buyer's orders and holds in the support console](visual/__screenshots__/desktop/support-buyer.png) |  |
+| **Sign in**<br>![Sign in with an email and password](visual/__screenshots__/desktop/sign-in.png) | **Create an account**<br>![Creating an account, with the password rule broken](visual/__screenshots__/desktop/create-account.png) |
+| **Support: an order**<br>![Support staff looking up an order by reference](visual/__screenshots__/desktop/support-order.png) | **Support: a buyer**<br>![A buyer's orders and holds in the support console](visual/__screenshots__/desktop/support-buyer.png) |
 
 ## How it's tested
 
@@ -54,15 +55,15 @@ These are the visual regression baselines (desktop), so they always match the cu
 |---|---|---|
 | Unit | Vitest | Seat selection rules (10-seat limit, totals, rows), money and date formatting, error messages, the API client and its 10 second time limit |
 | Component | Vitest + Testing Library + MSW | Every page through the whole app, against an in-memory fake of the API that follows the real API's rules (401, 404, 409) |
-| End to end | Playwright, desktop and mobile | The built app against the **real** API and Postgres: buy seats, lose a seat to another buyer, can't read someone else's order |
+| End to end | Playwright, desktop and mobile | The built app against the **real** API and Postgres: buy seats, lose a seat to another buyer, can't read someone else's order. Sign-in: create an account and buy with it, a wrong password and an unknown email look the same, Enter submits, signing out ends the session on the server, a session ended elsewhere sends you to sign in |
 | Accessibility | axe-core in Playwright, plus keyboard and focus checks | No WCAG 2.2 A/AA violations on any screen or state, in every event color; reflow at 320 px; a visible focus outline everywhere; a title per page; focus that follows each action; keyboard-only journeys. `prove-a11y.mjs` plants six accessibility bugs and requires each to be caught. See [ACCESSIBILITY.md](ACCESSIBILITY.md) |
-| Visual regression | Playwright screenshots, desktop and mobile | 12 key screens, including the shop, add-ons with a promo code, a seat hold and the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
+| Visual regression | Playwright screenshots, desktop and mobile | 13 key screens, including the shop, add-ons with a promo code, a seat hold and the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
 | Security headers | Playwright | CSP and framing protection are sent, and a whole purchase causes no policy violation |
 | Contract | openapi-typescript | Types are generated from the API's OpenAPI spec. CI regenerates them from the live API and fails if the API has changed shape |
-| Consumer contract | Pact | What this app needs from the API: 21 interactions recorded through the app's own client, including the 401, 404 and 409 it handles. The API's CI replays them (see below) |
+| Consumer contract | Pact | What this app needs from the API: 35 interactions recorded through the app's own client, including the 401, 404 and 409 it handles, and sign-in, sign-up, sign-out and an ended session. The API's CI replays them (see below) |
 | Static | TypeScript strict, ESLint (incl. jsx-a11y), CodeQL, npm audit | |
 
-Unit and component tests need 80% coverage to pass (currently about 98% of lines). Tests use roles and accessible names first (`getByRole("button", { name: "Buy 2 seats" })`), and `data-testid` only for things with no natural role, like the order summary.
+Unit and component tests need 80% coverage to pass (currently about 96% of lines). Tests use roles and accessible names first (`getByRole("button", { name: "Buy 2 seats" })`), and `data-testid` only for things with no natural role, like the order summary.
 
 Each end-to-end test creates its own event through the API's admin endpoint, so tests can run in parallel and never fight over seats.
 
@@ -85,7 +86,7 @@ npm run e2e                  # builds, serves on :4173 and runs Playwright
 npm run api:types            # regenerate src/api/schema.d.ts from the API
 ```
 
-Sign in with an API key from the seed data (`key-user-1` ... `key-user-200`), or use the demo account button. These keys are public test data.
+Sign in as `user1@example.test` ... `user200@example.test` with the password `booking-demo-password`, or use the demo account button. Testers can open "Use an API key instead" and use `key-user-1` ... `key-user-200`. All of these are public test data.
 
 ## CI
 
@@ -120,7 +121,7 @@ It's checked from both sides:
 * [api-performance-lab](https://github.com/Kurtis-H/api-performance-lab) checks out this repo and replays the committed file against the real API on every change, so an API change that would break this app fails the API's own pull request.
 * This repo's **Contract holds against the current API** job generates the contract from the branch and runs the API's own provider test on it, so a contract change here is verified before it's merged.
 
-Provider states such as "an event with available seats exists" create their data on the API side and hand back the real ids.
+Provider states such as "an event with available seats exists" create their data on the API side and hand back the real ids. The sign-in states make a fresh account each time and hand back its email or session token, which the contract puts in the request (`Authorization: Bearer ${token}`).
 
 ```bash
 npm run test:contract     # regenerates pacts/; CI fails if the committed file differs
@@ -175,7 +176,7 @@ The website has budgets of its own, separate from the API's load tests, set in [
 
 ## Visual regression
 
-`npm run visual` builds the app and compares 12 screens with approved screenshots, on desktop (1280x800) and a Pixel 7. Covered: the event list, the seat map with seats selected, seats held for you (with a seat someone else holds), add-ons with a promo code applied, the shop, a seat taken by someone else (409), a busy service (503), a sold-out event, loading, the order confirmation, my orders and sign in.
+`npm run visual` builds the app and compares 13 screens with approved screenshots, on desktop (1280x800) and a Pixel 7. Covered: the event list, the seat map with seats selected, seats held for you (with a seat someone else holds), add-ons with a promo code applied, the shop, a seat taken by someone else (409), a busy service (503), a sold-out event, loading, the order confirmation, my orders, sign in and creating an account (with a password rule broken).
 
 The screenshots must be identical from run to run, so the tests don't use the real API. Every request is answered from fixed data (`visual/fakeApi.ts`), and the clock and time zone are fixed. The only thing that can change a screenshot is the app.
 

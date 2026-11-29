@@ -16,7 +16,7 @@ describe("request", () => {
         return HttpResponse.json({ ok: true });
       }),
     );
-    await request("/echo", { method: "POST", body: { a: 1 }, apiKey: "k" });
+    await request("/echo", { method: "POST", body: { a: 1 }, credential: { apiKey: "k" } });
     expect(seen).toEqual({ key: "k", type: "application/json", body: { a: 1 } });
   });
 

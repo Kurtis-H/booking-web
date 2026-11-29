@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, ApiError, type Basket } from "../api/client";
-import { useAuth } from "../auth";
+import { required, useAuth } from "../auth";
 import { ProductList } from "../components/ProductList";
 import { PromoField } from "../components/PromoField";
 import { LoadError, Loading } from "../components/Status";
@@ -22,7 +22,7 @@ import { useFlags } from "../lib/flags";
 /** Merch, bought on its own: no seats needed. */
 export function ShopPage() {
   usePageTitle("Shop");
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const flags = useFlags();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -40,14 +40,14 @@ export function ShopPage() {
   const basket: Basket = { seatIds: [], products: productLines(quantities), promoCode: code };
   const items = itemCount(quantities);
   const quote = useQuery({
-    queryKey: ["quote", apiKey, basket],
-    queryFn: ({ signal }) => api.quote(basket, apiKey ?? "", signal),
-    enabled: Boolean(apiKey && code && items > 0),
+    queryKey: ["quote", credential, basket],
+    queryFn: ({ signal }) => api.quote(basket, required(credential), signal),
+    enabled: Boolean(credential && code && items > 0),
     retry: false,
   });
 
   const order = useMutation({
-    mutationFn: (bought: Basket) => api.createOrder(bought, apiKey ?? ""),
+    mutationFn: (bought: Basket) => api.createOrder(bought, required(credential)),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["merch"] });
@@ -119,7 +119,7 @@ export function ShopPage() {
                 ))}
             </ul>
           )}
-          {apiKey && items > 0 && flags.promo_codes && (
+          {credential && items > 0 && flags.promo_codes && (
             <PromoField
               applied={promoCode}
               onApply={setPromoCode}
@@ -136,7 +136,7 @@ export function ShopPage() {
               {notice}
             </p>
           )}
-          {apiKey ? (
+          {credential ? (
             <button
               type="button"
               className="primary"

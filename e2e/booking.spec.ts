@@ -153,7 +153,8 @@ test.describe("buying", () => {
 
 test("an unknown API key is refused", async ({ page }) => {
   await page.goto("/signin");
+  await page.getByText("Use an API key instead (for testers)").click();
   await page.getByLabel("API key").fill("key-not-real");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in with the key" }).click();
   await expect(page.getByRole("alert")).toHaveText("That API key wasn't recognized.");
 });

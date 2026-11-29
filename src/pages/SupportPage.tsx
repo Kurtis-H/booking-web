@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { ApiError, api, type SupportBuyer, type SupportOrder } from "../api/client";
+import { ApiError, api, type AuthCredential, type SupportBuyer, type SupportOrder } from "../api/client";
 import { useAuth } from "../auth";
 import { Loading } from "../components/Status";
 import { cancelErrorMessage, loadErrorMessage } from "../lib/errors";
@@ -15,12 +15,12 @@ import { usePageTitle } from "../lib/page";
  */
 export function SupportPage() {
   usePageTitle("Support console");
-  const { apiKey } = useAuth();
+  const { credential } = useAuth();
   const [params, setParams] = useSearchParams();
   const reference = params.get("ref")?.trim() ?? "";
   const buyerId = Number(params.get("buyer"));
 
-  if (!apiKey) return <Navigate to="/signin?next=/support" replace />;
+  if (!credential) return <Navigate to="/signin?next=/support" replace />;
 
   const showOrder = (ref: string) => setParams({ ref });
   const showBuyer = (id: number) => setParams({ buyer: String(id) });
@@ -35,9 +35,9 @@ export function SupportPage() {
         </p>
       </section>
       <SearchForm key={reference} initial={reference} onSearch={showOrder} />
-      {reference && <OrderResult reference={reference} apiKey={apiKey} onBuyer={showBuyer} />}
+      {reference && <OrderResult reference={reference} credential={credential} onBuyer={showBuyer} />}
       {!reference && Number.isInteger(buyerId) && buyerId > 0 && (
-        <BuyerResult buyerId={buyerId} apiKey={apiKey} onOrder={showOrder} />
+        <BuyerResult buyerId={buyerId} credential={credential} onOrder={showOrder} />
       )}
     </div>
   );
@@ -85,16 +85,16 @@ function lookupError(error: unknown, what: string): string {
 
 function OrderResult({
   reference,
-  apiKey,
+  credential,
   onBuyer,
 }: {
   reference: string;
-  apiKey: string;
+  credential: AuthCredential;
   onBuyer: (id: number) => void;
 }) {
   const order = useQuery({
-    queryKey: ["support", "order", reference, apiKey],
-    queryFn: ({ signal }) => api.supportOrder(reference, apiKey, signal),
+    queryKey: ["support", "order", reference, credential],
+    queryFn: ({ signal }) => api.supportOrder(reference, credential, signal),
   });
   if (order.isPending) return <Loading label="Looking up the order…" />;
   if (order.isError) {
@@ -107,16 +107,16 @@ function OrderResult({
       </p>
     );
   }
-  return <OrderCard order={order.data} apiKey={apiKey} onBuyer={onBuyer} />;
+  return <OrderCard order={order.data} credential={credential} onBuyer={onBuyer} />;
 }
 
 function OrderCard({
   order,
-  apiKey,
+  credential,
   onBuyer,
 }: {
   order: SupportOrder;
-  apiKey: string;
+  credential: AuthCredential;
   onBuyer: (id: number) => void;
 }) {
   const products = order.products ?? [];
@@ -186,7 +186,7 @@ function OrderCard({
             )}
           </tfoot>
         </table>
-        {order.status === "paid" && <SupportCancel order={order} apiKey={apiKey} />}
+        {order.status === "paid" && <SupportCancel order={order} credential={credential} />}
       </article>
       <aside className="card support-buyer" aria-labelledby="support-buyer-title">
         <h2 id="support-buyer-title">Buyer</h2>
@@ -201,7 +201,7 @@ function OrderCard({
 }
 
 /** Support cancels for a buyer: a reason is required, and goes in the audit log. */
-function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string }) {
+function SupportCancel({ order, credential }: { order: SupportOrder; credential: AuthCredential }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -213,9 +213,9 @@ function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string 
   }, [open]);
   const pastDeadline = order.cancel_by ? Date.parse(order.cancel_by) <= now : false;
   const cancel = useMutation({
-    mutationFn: () => api.supportCancel(order.reference, reason.trim(), apiKey),
+    mutationFn: () => api.supportCancel(order.reference, reason.trim(), credential),
     onSuccess: (cancelled) => {
-      queryClient.setQueryData(["support", "order", order.reference, apiKey], cancelled);
+      queryClient.setQueryData(["support", "order", order.reference, credential], cancelled);
       void queryClient.invalidateQueries({ queryKey: ["support", "buyer"] });
     },
   });
@@ -272,16 +272,16 @@ function SupportCancel({ order, apiKey }: { order: SupportOrder; apiKey: string 
 
 function BuyerResult({
   buyerId,
-  apiKey,
+  credential,
   onOrder,
 }: {
   buyerId: number;
-  apiKey: string;
+  credential: AuthCredential;
   onOrder: (ref: string) => void;
 }) {
   const buyer = useQuery({
-    queryKey: ["support", "buyer", buyerId, apiKey],
-    queryFn: ({ signal }) => api.supportBuyer(buyerId, apiKey, signal),
+    queryKey: ["support", "buyer", buyerId, credential],
+    queryFn: ({ signal }) => api.supportBuyer(buyerId, credential, signal),
   });
   if (buyer.isPending) return <Loading label="Looking up the buyer…" />;
   if (buyer.isError) {

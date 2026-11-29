@@ -15,9 +15,9 @@ describe("OrdersPage", () => {
   });
 
   it("lists your orders, newest first, and opens one", async () => {
-    await api.createOrder([1], "key-user-1");
-    await api.createOrder([2, 3], "key-user-1");
-    await api.createOrder([4], "key-user-2"); // someone else's
+    await api.createOrder([1], { apiKey: "key-user-1" });
+    await api.createOrder([2, 3], { apiKey: "key-user-1" });
+    await api.createOrder([4], { apiKey: "key-user-2" }); // someone else's
     const { user } = renderApp("/orders", { apiKey: "key-user-1" });
 
     const rows = await screen.findAllByTestId("order-row");
@@ -32,7 +32,7 @@ describe("OrdersPage", () => {
   });
 
   it("names each seat the way the buyer saw it", async () => {
-    const order = await api.createOrder([2, 3], "key-user-1");
+    const order = await api.createOrder([2, 3], { apiKey: "key-user-1" });
     renderApp(`/orders/${order.id}`, { apiKey: "key-user-1" });
     const seats = await screen.findAllByRole("row");
     // header, two seats, total
@@ -41,7 +41,7 @@ describe("OrdersPage", () => {
   });
 
   it("won't show someone else's order", async () => {
-    await api.createOrder([4], "key-user-2");
+    await api.createOrder([4], { apiKey: "key-user-2" });
     renderApp("/orders/1", { apiKey: "key-user-1" });
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't find that.");
   });
