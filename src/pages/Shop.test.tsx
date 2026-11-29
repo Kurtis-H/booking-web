@@ -101,9 +101,13 @@ describe("the shop", () => {
 
   it("shows what's left and what's sold out", async () => {
     renderApp("/shop");
-    const shirt = await screen.findByTestId("product-" + db.products.find((p) => p.name === "Tour T-shirt")!.id);
+    const shirt = await screen.findByTestId(
+      "product-" + db.products.find((p) => p.name === "Tour T-shirt")!.id,
+    );
     expect(within(shirt).getByText("Only 3 left")).toBeInTheDocument();
-    const poster = screen.getByTestId("product-" + db.products.find((p) => p.name === "Poster")!.id);
+    const poster = screen.getByTestId(
+      "product-" + db.products.find((p) => p.name === "Poster")!.id,
+    );
     expect(within(poster).getByText("Sold out")).toBeInTheDocument();
     expect(within(poster).getByRole("button", { name: "One more Poster" })).toBeDisabled();
   });

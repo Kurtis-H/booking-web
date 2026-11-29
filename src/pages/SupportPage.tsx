@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { ApiError, api, type AuthCredential, type SupportBuyer, type SupportOrder } from "../api/client";
+import {
+  ApiError,
+  api,
+  type AuthCredential,
+  type SupportBuyer,
+  type SupportOrder,
+} from "../api/client";
 import { useAuth } from "../auth";
 import { Loading } from "../components/Status";
 import { cancelErrorMessage, loadErrorMessage } from "../lib/errors";
@@ -35,7 +41,9 @@ export function SupportPage() {
         </p>
       </section>
       <SearchForm key={reference} initial={reference} onSearch={showOrder} />
-      {reference && <OrderResult reference={reference} credential={credential} onBuyer={showBuyer} />}
+      {reference && (
+        <OrderResult reference={reference} credential={credential} onBuyer={showBuyer} />
+      )}
       {!reference && Number.isInteger(buyerId) && buyerId > 0 && (
         <BuyerResult buyerId={buyerId} credential={credential} onOrder={showOrder} />
       )}

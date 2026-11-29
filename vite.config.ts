@@ -34,7 +34,11 @@ const cspMeta = (): Plugin => ({
   name: "csp-meta",
   apply: "build",
   transformIndexHtml: () => [
-    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" },
+    {
+      tag: "meta",
+      attrs: { "http-equiv": "Content-Security-Policy", content: CSP },
+      injectTo: "head-prepend",
+    },
   ],
 });
 

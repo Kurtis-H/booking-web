@@ -36,7 +36,12 @@ describe("OrdersPage", () => {
     renderApp(`/orders/${order.id}`, { apiKey: "key-user-1" });
     const seats = await screen.findAllByRole("row");
     // header, two seats, total
-    expect(seats.map((r) => r.textContent)).toEqual(["SeatPrice", "R1-2$25.00", "R1-3$25.00", "Total$50.00"]);
+    expect(seats.map((r) => r.textContent)).toEqual([
+      "SeatPrice",
+      "R1-2$25.00",
+      "R1-3$25.00",
+      "Total$50.00",
+    ]);
     expect(screen.queryByText("#2")).not.toBeInTheDocument();
   });
 

@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Formatting (Prettier)
+        run: npm run format:check
       - run: npm run typecheck
       - name: Unit and component tests (80% coverage required)
         run: npm run test:coverage

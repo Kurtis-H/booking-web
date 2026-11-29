@@ -24,7 +24,10 @@ test.describe("browsing", () => {
 });
 
 test.describe("buying", () => {
-  test("buys two seats and finds them under My orders", async ({ signedInPage: page, newEvent }) => {
+  test("buys two seats and finds them under My orders", async ({
+    signedInPage: page,
+    newEvent,
+  }) => {
     const event = await newEvent(4, 3500);
     await page.goto(`/events/${event.id}`);
 
@@ -39,7 +42,10 @@ test.describe("buying", () => {
     await expect(page.getByRole("cell", { name: "S-2", exact: true })).toBeVisible();
     const orderHeading = await page.getByRole("heading", { level: 1 }).textContent();
 
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My orders" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "My orders" })
+      .click();
     await expect(page.getByTestId("order-row").first()).toContainText(orderHeading!.trim());
 
     // the seats are gone from the event
@@ -93,7 +99,10 @@ test.describe("buying", () => {
     // The hold survives a reload.
     await page.reload();
     await expect(page.getByRole("timer")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Seat S-1,/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Seat S-1,/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await page.getByRole("button", { name: "Release" }).click();
     await expect(page.getByRole("timer")).toHaveCount(0);
@@ -112,7 +121,14 @@ test.describe("buying", () => {
     const event = await newEvent(2, 4000);
     const parking = await bookingApi.post("/admin/products", {
       headers: { "X-API-Key": "key-admin" },
-      data: { event_id: event.id, name: "Parking", category: "parking", price_cents: 1500, stock: 5, max_per_order: 2 },
+      data: {
+        event_id: event.id,
+        name: "Parking",
+        category: "parking",
+        price_cents: 1500,
+        stock: 5,
+        max_per_order: 2,
+      },
     });
     expect(parking.status()).toBe(201);
 
@@ -139,7 +155,11 @@ test.describe("buying", () => {
     await expect(page.getByRole("cell", { name: "Poster × 1" })).toBeVisible();
   });
 
-  test("cannot read another buyer's order", async ({ signedInPage: page, newEvent, bookingApi }) => {
+  test("cannot read another buyer's order", async ({
+    signedInPage: page,
+    newEvent,
+    bookingApi,
+  }) => {
     const event = await newEvent(1);
     const theirs = await bookingApi.post("/orders", {
       headers: { "X-API-Key": "key-user-56" },

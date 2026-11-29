@@ -1,0 +1,15 @@
+# Generated, recorded or third-party files
+dist/
+coverage/
+demo-dist/
+playwright-report/
+test-results/
+pacts/
+src/api/schema.d.ts
+demo-public/mockServiceWorker.js
+visual/__screenshots__/
+package-lock.json
+# Prose: kept as written
+*.md
+# Hand-formatted: one rule per line, grouped by component
+src/styles.css

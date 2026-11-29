@@ -7,7 +7,14 @@ import { DateBadge } from "../components/DateBadge";
 import { HoldTimer } from "../components/HoldTimer";
 import { ProductList } from "../components/ProductList";
 import { PromoField } from "../components/PromoField";
-import { buyLabel, itemCount, productLines, productsCents, setQuantity, type Quantities } from "../lib/basket";
+import {
+  buyLabel,
+  itemCount,
+  productLines,
+  productsCents,
+  setQuantity,
+  type Quantities,
+} from "../lib/basket";
 import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
 import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
@@ -118,7 +125,9 @@ export function EventPage() {
     queryClient.setQueryData(["hold", eventId, credential], null);
     setSelected([]);
     setHoldNews(null);
-    setNotice("Your hold ran out, so those seats are back on sale. Pick them again if they're still free.");
+    setNotice(
+      "Your hold ran out, so those seats are back on sale. Pick them again if they're still free.",
+    );
     refreshSeats();
   }, [queryClient, eventId, credential, refreshSeats]);
 
@@ -193,7 +202,9 @@ export function EventPage() {
   const heldByOthers = heldSeats.filter((seat) => !mine.has(seat.id));
   const allSeats = [
     ...(seats.data?.pages.flatMap((page) => page.items) ?? []),
-    ...heldSeats.filter((seat) => mine.has(seat.id)).map((seat) => ({ ...seat, status: "available" })),
+    ...heldSeats
+      .filter((seat) => mine.has(seat.id))
+      .map((seat) => ({ ...seat, status: "available" })),
   ];
   const holdMatchesSelection =
     hold !== null &&
@@ -241,7 +252,9 @@ export function EventPage() {
               aria-valuemax={capacity}
               aria-valuenow={event.data.available_seats}
             >
-              <span className={`meter-fill w-${percentLeft(event.data.available_seats, capacity)}`} />
+              <span
+                className={`meter-fill w-${percentLeft(event.data.available_seats, capacity)}`}
+              />
             </div>
           )}
         </div>
@@ -249,53 +262,57 @@ export function EventPage() {
 
       <div className="event-layout">
         <div className="event-main">
-        <section className="card seat-panel" aria-labelledby="seats-heading">
-          <h2 id="seats-heading">Choose your seats</h2>
-          <p className="muted">Up to {MAX_SEATS_PER_ORDER} seats per order.</p>
-          {seats.isPending && <Loading label="Loading seats…" />}
-          {seats.isError && <LoadError error={seats.error} />}
-          {seats.isSuccess && (
-            <>
-              <SeatMap
-                seats={allSeats}
-                sold={soldSeats}
-                heldByOthers={heldByOthers}
-                selected={selected}
-                onToggle={toggle}
-              />
-              {seats.hasNextPage && (
-                <button
-                  type="button"
-                  onClick={() => void seats.fetchNextPage()}
-                  disabled={seats.isFetchingNextPage}
-                >
-                  {seats.isFetchingNextPage ? "Loading…" : "Show more seats"}
-                </button>
-              )}
-            </>
-          )}
-        </section>
-
-        {addOns.length > 0 && (
-          <section className="card add-ons" aria-labelledby="add-ons-heading">
-            <h2 id="add-ons-heading">Add-ons</h2>
-            <p className="muted">
-              For people with a ticket to this event: pick seats, or add these later to a ticket
-              you already have.
-            </p>
-            <ProductList
-              products={addOns}
-              quantities={quantities}
-              label="Add-ons for this event"
-              onChange={(product, quantity) =>
-                setQuantities((current) => setQuantity(current, product, quantity))
-              }
-            />
+          <section className="card seat-panel" aria-labelledby="seats-heading">
+            <h2 id="seats-heading">Choose your seats</h2>
+            <p className="muted">Up to {MAX_SEATS_PER_ORDER} seats per order.</p>
+            {seats.isPending && <Loading label="Loading seats…" />}
+            {seats.isError && <LoadError error={seats.error} />}
+            {seats.isSuccess && (
+              <>
+                <SeatMap
+                  seats={allSeats}
+                  sold={soldSeats}
+                  heldByOthers={heldByOthers}
+                  selected={selected}
+                  onToggle={toggle}
+                />
+                {seats.hasNextPage && (
+                  <button
+                    type="button"
+                    onClick={() => void seats.fetchNextPage()}
+                    disabled={seats.isFetchingNextPage}
+                  >
+                    {seats.isFetchingNextPage ? "Loading…" : "Show more seats"}
+                  </button>
+                )}
+              </>
+            )}
           </section>
-        )}
+
+          {addOns.length > 0 && (
+            <section className="card add-ons" aria-labelledby="add-ons-heading">
+              <h2 id="add-ons-heading">Add-ons</h2>
+              <p className="muted">
+                For people with a ticket to this event: pick seats, or add these later to a ticket
+                you already have.
+              </p>
+              <ProductList
+                products={addOns}
+                quantities={quantities}
+                label="Add-ons for this event"
+                onChange={(product, quantity) =>
+                  setQuantities((current) => setQuantity(current, product, quantity))
+                }
+              />
+            </section>
+          )}
         </div>
 
-        <aside className="card summary" aria-labelledby="summary-heading" data-testid="order-summary">
+        <aside
+          className="card summary"
+          aria-labelledby="summary-heading"
+          data-testid="order-summary"
+        >
           <h2 id="summary-heading">Your order</h2>
           {!hasItems ? (
             <p className="muted">No seats selected yet.</p>

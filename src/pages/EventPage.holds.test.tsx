@@ -17,7 +17,9 @@ describe("seat holds", () => {
 
     const banner = await screen.findByTestId("hold-banner");
     expect(within(banner).getByRole("timer")).toHaveTextContent(/^(10:00|9:5\d)$/);
-    expect(screen.getByTestId("hold-news")).toHaveTextContent("2 seats held for you for 10 minutes.");
+    expect(screen.getByTestId("hold-news")).toHaveTextContent(
+      "2 seats held for you for 10 minutes.",
+    );
     expect(await seatButton("R1-1")).toHaveAttribute("aria-pressed", "true");
     // The hold matches the selection, so there's nothing more to hold.
     expect(screen.queryByRole("button", { name: /hold/i })).not.toBeInTheDocument();

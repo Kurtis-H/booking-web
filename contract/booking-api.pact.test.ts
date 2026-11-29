@@ -178,7 +178,10 @@ describe("booking-web needs from the booking API", () => {
         },
       });
     return provider.executeTest(async (mock) => {
-      const page = await asApp(() => api.listSeats(1, SEATS_PER_PAGE, 0, undefined, "sold"), mock.url);
+      const page = await asApp(
+        () => api.listSeats(1, SEATS_PER_PAGE, 0, undefined, "sold"),
+        mock.url,
+      );
       expect(page.items[0]?.status).toBe("sold");
     });
   });
@@ -293,7 +296,10 @@ describe("booking-web needs from the booking API", () => {
         },
       });
     return provider.executeTest(async (mock) => {
-      const page = await asApp(() => api.listSeats(1, SEATS_PER_PAGE, 0, undefined, "held"), mock.url);
+      const page = await asApp(
+        () => api.listSeats(1, SEATS_PER_PAGE, 0, undefined, "held"),
+        mock.url,
+      );
       expect(page.items[0]?.status).toBe("held");
     });
   });
@@ -353,7 +359,12 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({ method: "GET", path: "/products", headers: { Accept: "application/json" } })
       .willRespondWith({
         status: 200,
-        body: eachLike({ ...product, event_id: null, name: string("Poster"), category: string("merch") }),
+        body: eachLike({
+          ...product,
+          event_id: null,
+          name: string("Poster"),
+          category: string("merch"),
+        }),
       });
     return provider.executeTest(async (mock) => {
       const products = await asApp(() => api.merch(), mock.url);
@@ -387,7 +398,11 @@ describe("booking-web needs from the booking API", () => {
       });
     return provider.executeTest(async (mock) => {
       const quoted = await asApp(
-        () => api.quote({ seatIds: [], products: [{ product_id: 8, quantity: 2 }], promoCode: "WELCOME10" }, BUYER),
+        () =>
+          api.quote(
+            { seatIds: [], products: [{ product_id: 8, quantity: 2 }], promoCode: "WELCOME10" },
+            BUYER,
+          ),
         mock.url,
       );
       expect(quoted.discount_cents).toBe(240);
@@ -410,7 +425,11 @@ describe("booking-web needs from the booking API", () => {
       .willRespondWith({ status: 409, body: errorBody });
     return provider.executeTest(async (mock) => {
       const failure = await asApp(
-        () => api.quote({ seatIds: [], products: [{ product_id: 8, quantity: 1 }], promoCode: "EXPIRED" }, BUYER),
+        () =>
+          api.quote(
+            { seatIds: [], products: [{ product_id: 8, quantity: 1 }], promoCode: "EXPIRED" },
+            BUYER,
+          ),
         mock.url,
       ).catch((e) => e);
       expect(failure.status).toBe(409);
@@ -487,7 +506,10 @@ describe("booking-web needs from the booking API", () => {
       })
       .willRespondWith({ status: 401, body: errorBody });
     return provider.executeTest(async (mock) => {
-      const failure = await asApp(() => api.listOrders({ apiKey: "key-does-not-exist" }), mock.url).catch((e) => e);
+      const failure = await asApp(
+        () => api.listOrders({ apiKey: "key-does-not-exist" }),
+        mock.url,
+      ).catch((e) => e);
       expect(failure.status).toBe(401);
     });
   });
@@ -706,7 +728,9 @@ describe("booking-web needs from the booking API", () => {
       })
       .willRespondWith({ status: 404, body: errorBody });
     return provider.executeTest(async (mock) => {
-      const failure = await asApp(() => api.getOrder(1, { apiKey: OTHER_BUYER }), mock.url).catch((e) => e);
+      const failure = await asApp(() => api.getOrder(1, { apiKey: OTHER_BUYER }), mock.url).catch(
+        (e) => e,
+      );
       expect(failure.status).toBe(404);
     });
   });
@@ -725,7 +749,10 @@ describe("booking-web needs from the booking API", () => {
         status: 200,
         body: {
           token: string("a-session-token"),
-          expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-30T04:00:00.000000+00:00"),
+          expires_at: datetime(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+            "2026-11-30T04:00:00.000000+00:00",
+          ),
         },
       });
     return provider.executeTest(async (mock) => {
@@ -776,11 +803,17 @@ describe("booking-web needs from the booking API", () => {
         status: 201,
         body: {
           token: string("a-session-token"),
-          expires_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-30T04:00:00.000000+00:00"),
+          expires_at: datetime(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+            "2026-11-30T04:00:00.000000+00:00",
+          ),
         },
       });
     return provider.executeTest(async (mock) => {
-      const session = await asApp(() => api.register("Ada", "new@example.test", PASSWORD), mock.url);
+      const session = await asApp(
+        () => api.register("Ada", "new@example.test", PASSWORD),
+        mock.url,
+      );
       expect(session.token).toBe("a-session-token");
     });
   });
@@ -861,4 +894,3 @@ describe("booking-web needs from the booking API", () => {
     });
   });
 });
-

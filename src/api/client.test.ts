@@ -27,7 +27,9 @@ describe("request", () => {
 
   it("summarizes validation errors instead of showing raw detail", async () => {
     server.use(
-      http.get("*/api/x", () => HttpResponse.json({ detail: [{ loc: ["body"] }] }, { status: 422 })),
+      http.get("*/api/x", () =>
+        HttpResponse.json({ detail: [{ loc: ["body"] }] }, { status: 422 }),
+      ),
     );
     await expect(request("/x")).rejects.toThrow("Some of the details sent were not valid.");
   });
