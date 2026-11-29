@@ -16,9 +16,11 @@ import {
 } from "../lib/basket";
 import { orderErrorMessage } from "../lib/errors";
 import { formatCents, pluralize } from "../lib/format";
+import { usePageTitle } from "../lib/page";
 
 /** Merch, bought on its own: no seats needed. */
 export function ShopPage() {
+  usePageTitle("Shop");
   const { apiKey } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

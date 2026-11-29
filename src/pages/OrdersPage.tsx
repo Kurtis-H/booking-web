@@ -7,8 +7,10 @@ import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
 import { hueClass } from "../lib/eventStyle";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
+import { usePageTitle } from "../lib/page";
 
 export function OrdersPage() {
+  usePageTitle("My orders");
   const { apiKey } = useAuth();
   const orders = useQuery({
     queryKey: ["orders", apiKey],
@@ -69,6 +71,7 @@ export function OrdersPage() {
 
 export function OrderPage() {
   const orderId = Number(useParams().orderId);
+  usePageTitle(Number.isInteger(orderId) ? `Order #${orderId}` : undefined);
   const { apiKey } = useAuth();
   const location = useLocation();
   const state = location.state as {

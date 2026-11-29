@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../auth";
+import { usePageTitle } from "../lib/page";
 
 export const DEMO_KEY = "key-user-1";
 export const SUPPORT_DEMO_KEY = "key-support";
@@ -11,6 +12,7 @@ export function safeNext(next: string | null): string {
 }
 
 export function SignInPage() {
+  usePageTitle("Sign in");
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();

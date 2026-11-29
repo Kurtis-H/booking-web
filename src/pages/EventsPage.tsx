@@ -5,10 +5,12 @@ import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
 import { dateParts, hueClass } from "../lib/eventStyle";
 import { formatDateTime, pluralize } from "../lib/format";
+import { usePageTitle } from "../lib/page";
 
 export const EVENTS_PER_PAGE = 12;
 
 export function EventsPage() {
+  usePageTitle("Upcoming events");
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get("page")) || 1);
   const offset = (page - 1) * EVENTS_PER_PAGE;

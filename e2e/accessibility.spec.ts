@@ -1,11 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 
-// Every main screen must have no WCAG 2.1 A/AA violations that axe can detect.
+// Every screen and state must have no WCAG 2.2 A/AA violations that axe can
+// detect, including 2.2's minimum target size (24 x 24 px). Best-practice rules
+// are left out: they're advice, not conformance.
+export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
 async function expectNoViolations(page: import("@playwright/test").Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const summary = results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
   expect(summary).toEqual([]);
 }
@@ -99,4 +101,110 @@ test("keyboard only: pick a seat and buy", async ({ signedInPage: page, newEvent
   await page.getByRole("button", { name: "Buy 1 seat" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("order-confirmation")).toBeVisible();
+});
+
+test("my orders, with a cancelled order", async ({
+  signedInPage: page,
+  newEvent,
+  bookingApi,
+  buyerKey,
+}) => {
+  const event = await newEvent(2);
+  const placed = await bookingApi.post("/orders", {
+    headers: { "X-API-Key": buyerKey },
+    data: { seat_ids: [event.seatIds[0]] },
+  });
+  const order = (await placed.json()) as { id: number };
+  await bookingApi.post(`/orders/${order.id}/cancel`, { headers: { "X-API-Key": buyerKey } });
+  await page.goto("/orders");
+  await expect(page.getByTestId("order-row").first()).toContainText("Cancelled");
+  await expectNoViolations(page);
+});
+
+test("cancelling: the confirm step, then the cancelled order", async ({
+  signedInPage: page,
+  newEvent,
+}) => {
+  const event = await newEvent(1);
+  await page.goto(`/events/${event.id}`);
+  await page.getByRole("button", { name: /^Seat S-1,/ }).click();
+  await page.getByRole("button", { name: "Buy 1 seat" }).click();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByRole("group", { name: /Cancel this order/ })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole("button", { name: "Yes, cancel and refund" }).click();
+  await expect(page.getByTestId("order-cancelled")).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("support console: an order, the cancel form, and a buyer", async ({
+  page,
+  newEvent,
+  bookingApi,
+}) => {
+  const event = await newEvent(2);
+  const placed = await bookingApi.post("/orders", {
+    headers: { "X-API-Key": "key-user-58" },
+    data: { seat_ids: [event.seatIds[0]] },
+  });
+  const { reference } = (await placed.json()) as { reference: string };
+  await page.addInitScript(() => sessionStorage.setItem("booking.apiKey", "key-support"));
+  await page.goto(`/support?ref=${reference}`);
+  await expect(page.getByTestId("support-reference")).toHaveText(reference);
+  await page.getByRole("button", { name: "Cancel for buyer" }).click();
+  await expectNoViolations(page);
+  await page.getByRole("button", { name: "Orders and holds" }).click();
+  await expect(page.getByRole("heading", { name: "Seats held right now" })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("not found, and a lookup that finds nothing", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expectNoViolations(page);
+  await page.addInitScript(() => sessionStorage.setItem("booking.apiKey", "key-support"));
+  await page.goto("/support?ref=BK-2222-2222");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expectNoViolations(page);
+});
+
+// 1.4.10 Reflow: at 320 CSS px wide (a 1280 px window at 400% zoom), nothing
+// should need sideways scrolling. The seat map is the exception WCAG allows
+// (content that needs two dimensions to make sense); it scrolls inside itself.
+test("pages reflow at 320 px without sideways scrolling", async ({ page, newEvent }) => {
+  const event = await newEvent(24);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", `/events/${event.id}`, "/shop", "/signin", "/no-such-page"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+// 2.4.7 Focus visible: tab through a page and require every focused control to
+// draw an outline (or a box shadow) that isn't there without focus.
+test("every control shows where keyboard focus is", async ({ signedInPage: page, newEvent }) => {
+  const event = await newEvent(4);
+  await page.goto(`/events/${event.id}`);
+  await expect(page.getByRole("button", { name: /^Seat S-1,/ })).toBeVisible();
+  const missing: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Tab");
+    const info = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const style = getComputedStyle(el);
+      const shows =
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2) ||
+        style.boxShadow !== "none";
+      const name =
+        el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? el.tagName;
+      return { shows, name: `${el.tagName.toLowerCase()} "${name}"` };
+    });
+    if (info && !info.shows) missing.push(info.name);
+  }
+  expect(missing).toEqual([]);
 });

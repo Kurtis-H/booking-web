@@ -173,11 +173,12 @@ button.seat:hover { border-color: var(--accent); }
 .order-amount { font-weight: 700; font-size: 1.1rem; white-space: nowrap; }
 
 /* Sign in */
-.signin { display: grid; place-items: center; padding-top: 12px; }
+/* minmax(0, ...): the card may shrink below its content's natural width (reflow at 320 px) */
+.signin { display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; padding-top: 12px; }
 .signin-card { width: 100%; max-width: 420px; padding: 28px; display: grid; gap: 16px; }
 .form { display: grid; gap: 8px; }
 .form label { font-weight: 600; font-size: .9rem; }
-.form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; min-width: 0; }
 .form input:focus-visible { border-color: var(--accent); }
 .form .primary { margin-top: 6px; }
 .demo { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .9rem; }

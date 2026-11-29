@@ -6,6 +6,7 @@ import { OrderPage, OrdersPage } from "./pages/OrdersPage";
 import { ShopPage } from "./pages/ShopPage";
 import { SignInPage } from "./pages/SignInPage";
 import { SupportPage } from "./pages/SupportPage";
+import { usePageTitle } from "./lib/page";
 
 export function App() {
   return (
@@ -25,6 +26,7 @@ export function App() {
 }
 
 function NotFound() {
+  usePageTitle("Page not found");
   return (
     <>
       <h1>Page not found</h1>
