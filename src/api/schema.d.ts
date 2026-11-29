@@ -190,10 +190,10 @@ export interface paths {
          * Login
          * @description Sign in with an email and password. Returns a session token.
          *
-         *     A wrong email and a wrong password get the same answer. After
-         *     LOGIN_FAILURES_PER_WINDOW wrong passwords for one email, that email is
-         *     refused (429) until the window passes; failures from one address are
-         *     limited too.
+         *     A wrong email and a wrong password get the same answer. Wrong
+         *     passwords are limited per account and address (5, then one every 3
+         *     minutes), per account from all addresses (100 an hour), and per
+         *     address across accounts (30 a minute); past a limit, 429.
          */
         post: operations["login_auth_login_post"];
         delete?: never;

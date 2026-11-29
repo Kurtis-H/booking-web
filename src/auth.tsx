@@ -76,7 +76,7 @@ function storedCredential(): AuthCredential | null {
 }
 
 /** The message to show when signing in or up fails. */
-export function authErrorMessage(error: unknown): string {
+function authErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 429) {
       const minutes = error.retryAfterSeconds ? Math.ceil(error.retryAfterSeconds / 60) : null;

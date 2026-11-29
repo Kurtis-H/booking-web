@@ -3,7 +3,7 @@ import { api, type Flags } from "../api/client";
 import { useAuth } from "../auth";
 
 /** Everything on: what the API answers when no flag has been turned down. */
-export const ALL_ON: Flags = { shop: true, promo_codes: true };
+const ALL_ON: Flags = { shop: true, promo_codes: true };
 
 /**
  * Which features are on for this buyer (or any visitor, signed out).

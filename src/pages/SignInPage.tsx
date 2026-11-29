@@ -4,10 +4,10 @@ import { useAuth } from "../auth";
 import { usePageTitle } from "../lib/page";
 
 /** The real API's seed data uses this password for every demo account. */
-export const DEMO_PASSWORD = "booking-demo-password";
-export const DEMO_EMAIL = "user1@example.test";
-export const SUPPORT_DEMO_EMAIL = "support@example.test";
-export const MIN_PASSWORD = 12;
+const DEMO_PASSWORD = "booking-demo-password";
+const DEMO_EMAIL = "user1@example.test";
+const SUPPORT_DEMO_EMAIL = "support@example.test";
+const MIN_PASSWORD = 12;
 
 /** Only follow redirects to paths inside this app. */
 export function safeNext(next: string | null): string {

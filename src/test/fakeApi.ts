@@ -6,9 +6,9 @@ import type { EventSummary, Order, Product, Seat } from "../api/client";
  * It follows the real API's rules: 401 for unknown keys, 409 when a seat is
  * taken, 404 for unknown ids. The end-to-end tests use the real API instead.
  */
-export const VALID_KEYS = new Set(["key-user-1", "key-user-2", "key-support"]);
+const VALID_KEYS = new Set(["key-user-1", "key-user-2", "key-support"]);
 /** Support staff: may use the support console. */
-export const SUPPORT_KEYS = new Set(["key-support"]);
+const SUPPORT_KEYS = new Set(["key-support"]);
 /** Buyer ids, as the support console shows them. */
 const BUYER_IDS: Record<string, number> = { "key-user-1": 2, "key-user-2": 3 };
 const BUYER_NAMES: Record<string, string> = { "key-user-1": "User 1", "key-user-2": "User 2" };
@@ -36,7 +36,7 @@ type State = {
 
 type Account = { owner: string; name: string; password: string };
 
-export type FlagName = "shop" | "promo_codes";
+type FlagName = "shop" | "promo_codes";
 /**
  * A flag as the fake API holds it. `onlyFor` stands in for a partial
  * rollout: those buyers have it, and so does no one else (visitors included).
@@ -49,7 +49,7 @@ const ALL_ON = (): Record<FlagName, FakeFlag> => ({
 });
 
 /** Whether a flag is on for this caller (null: a visitor), by the API's rules. */
-export function flagOn(name: FlagName, key: string | null): boolean {
+function flagOn(name: FlagName, key: string | null): boolean {
   const flag = db.flags[name];
   if (!flag.enabled) return false;
   if (!flag.onlyFor) return true;
