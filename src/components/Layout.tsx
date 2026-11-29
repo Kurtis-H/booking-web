@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../auth";
 import { focusPageHeading } from "../lib/page";
+import { Loading } from "./Status";
 
 export function Layout() {
   const { apiKey, signOut } = useAuth();
@@ -51,11 +52,15 @@ export function Layout() {
         </nav>
       </header>
       <main id="main" tabIndex={-1} ref={main}>
-        <Outlet />
+        {/* The support console loads on first visit (App.tsx). */}
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className="site-footer">
         <p>
-          A demo ticketing app, built and tested as part of a QA portfolio. No real tickets are sold.
+          A demo ticketing app, built and tested as part of a QA portfolio. No real tickets are
+          sold.
         </p>
         <p>
           <Link to="/support">Support console</Link> (for support staff)
