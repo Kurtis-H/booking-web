@@ -50,7 +50,7 @@ test("with the shop switched off, the website hides it and the API refuses it", 
   await expect(page.getByTestId("order-confirmation")).toBeVisible();
 
   await page.goto("/shop");
-  await expect(page.getByText("The shop is closed right now.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The shop is closed right now" })).toBeVisible();
 
   // Hiding it isn't enough: a direct call to the API is refused as well.
   const direct = await bookingApi.post("/orders", {

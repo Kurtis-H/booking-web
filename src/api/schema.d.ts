@@ -209,6 +209,7 @@ export interface paths {
          * @description Turn a feature on or off, or roll it out to a share of buyers.
          *
          *     Raising the percent only adds buyers: everyone who had it keeps it.
+         *     Each change is recorded in the audit log (GET /admin/support-audit).
          */
         put: operations["set_flag_admin_flags__name__put"];
         post?: never;
@@ -482,19 +483,19 @@ export interface components {
             actor_name: string;
             /**
              * Action
-             * @description "order_lookup" or "buyer_lookup".
+             * @description "order_lookup", "buyer_lookup", a cancel by support, or "flag_change".
              */
             action: string;
             /**
              * Target
-             * @description What was looked up: a reference or a buyer id.
+             * @description What was looked up or changed: a reference, a buyer id, a flag.
              */
             target: string;
             /** Found */
             found: boolean;
             /**
              * Note
-             * @description Why, for a cancellation: the reason support gave.
+             * @description For a cancellation, the reason support gave; for a flag, what it changed from and to.
              */
             note: string | null;
             /**

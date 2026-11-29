@@ -72,6 +72,14 @@ test("shop", async ({ page }) => {
   await expect(page).toHaveScreenshot("shop.png", { fullPage: true });
 });
 
+test("shop closed by its feature flag", async ({ page }) => {
+  await fakeApi(page, { shopClosed: true });
+  await signIn(page);
+  await page.goto("/shop");
+  await expect(page.getByRole("heading", { name: "The shop is closed right now" })).toBeVisible();
+  await expect(page).toHaveScreenshot("shop-closed.png", { fullPage: true });
+});
+
 test("seat map when a seat is taken first", async ({ page }) => {
   await fakeApi(page, { orderFails: 409 });
   await signIn(page);

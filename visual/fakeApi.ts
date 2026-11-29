@@ -137,6 +137,8 @@ type Options = {
   cancelled?: boolean;
   /** The signed-in buyer holds these seats of event 1 (labels). */
   myHold?: string[];
+  /** The shop is switched off by its feature flag. */
+  shopClosed?: boolean;
 };
 
 /** Someone else holds C-5 of event 1, so the map always shows a held seat. */
@@ -157,6 +159,9 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
     const limit = Number(url.searchParams.get("limit") ?? 20);
     const offset = Number(url.searchParams.get("offset") ?? 0);
 
+    if (path === "/flags") {
+      return json(route, { shop: !options.shopClosed, promo_codes: true });
+    }
     if (path === "/events") {
       return json(route, {
         items: events.slice(offset, offset + limit),
