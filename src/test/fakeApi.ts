@@ -214,7 +214,9 @@ type Body = {
 function price(owner: string, body: Body) {
   // The API checks flags itself; the website hiding a feature isn't enough.
   if (body.products?.length && !flagOn("shop", owner)) {
-    return { error: forbidden("Buying products (merch and event add-ons) isn't available to you yet") };
+    return {
+      error: forbidden("Buying products (merch and event add-ons) isn't available to you yet"),
+    };
   }
   if (body.promo_code && !flagOn("promo_codes", owner)) {
     return { error: forbidden("Using promo codes isn't available to you yet") };
@@ -303,7 +305,8 @@ function price(owner: string, body: Body) {
 const available = (eventId: number) =>
   (db.seats.get(eventId) ?? []).filter((s) => s.status === "available" && !heldBy(s.id));
 
-const notFound = (what: string) => HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
+const notFound = (what: string) =>
+  HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
 const unauthorized = () =>
   HttpResponse.json({ detail: "Your session has ended. Please sign in again." }, { status: 401 });
 
@@ -436,7 +439,10 @@ export const handlers = [
   http.get("*/api/flags", ({ request }) => {
     const key = caller(request);
     if (sentCredential(request) && !key) return unauthorized();
-    return HttpResponse.json({ shop: flagOn("shop", key), promo_codes: flagOn("promo_codes", key) });
+    return HttpResponse.json({
+      shop: flagOn("shop", key),
+      promo_codes: flagOn("promo_codes", key),
+    });
   }),
 
   http.get("*/api/events", ({ request }) => {
@@ -586,7 +592,10 @@ export const handlers = [
         (db.seats.get(eventId) ?? []).some((s) => s.id === seatId && s.status === "available"),
     );
     if (mine.length === 0) {
-      return HttpResponse.json({ detail: "You don't hold any seats for this event" }, { status: 404 });
+      return HttpResponse.json(
+        { detail: "You don't hold any seats for this event" },
+        { status: 404 },
+      );
     }
     return HttpResponse.json({
       event_id: eventId,
@@ -607,7 +616,10 @@ export const handlers = [
   http.get("*/api/orders", ({ request }) => {
     const owner = caller(request);
     if (!owner) return unauthorized();
-    const items = db.orders.filter((o) => o.owner === owner).reverse().map(publicOrder);
+    const items = db.orders
+      .filter((o) => o.owner === owner)
+      .reverse()
+      .map(publicOrder);
     return HttpResponse.json({ items, limit: 50, offset: 0 });
   }),
 
@@ -623,7 +635,9 @@ const CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** 24 hours before the earliest of these events; null for none (merch only). */
 export function cancelBy(eventIds: number[]): string | null {
-  const starts = db.events.filter((e) => eventIds.includes(e.id)).map((e) => Date.parse(e.starts_at));
+  const starts = db.events
+    .filter((e) => eventIds.includes(e.id))
+    .map((e) => Date.parse(e.starts_at));
   return starts.length ? new Date(Math.min(...starts) - CANCEL_WINDOW_MS).toISOString() : null;
 }
 
@@ -661,10 +675,14 @@ handlers.push(
   http.post("*/api/support/orders/:reference/cancel", async ({ params, request }) => {
     const who = caller(request);
     if (!who) return unauthorized();
-    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    if (!SUPPORT_KEYS.has(who))
+      return HttpResponse.json({ detail: "Support only" }, { status: 403 });
     const { reason } = (await request.json()) as { reason?: string };
     if (!reason || reason.trim().length < 3) {
-      return HttpResponse.json({ detail: "Some of the details sent were not valid." }, { status: 422 });
+      return HttpResponse.json(
+        { detail: "Some of the details sent were not valid." },
+        { status: 422 },
+      );
     }
     const wanted = squash(decodeURIComponent(String(params.reference)));
     const order = db.orders.find((o) => squash(o.reference) === wanted);
@@ -686,7 +704,8 @@ handlers.push(
   http.get("*/api/support/orders/:reference", ({ params, request }) => {
     const who = caller(request);
     if (!who) return unauthorized();
-    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    if (!SUPPORT_KEYS.has(who))
+      return HttpResponse.json({ detail: "Support only" }, { status: 403 });
     const wanted = squash(decodeURIComponent(String(params.reference)));
     const order = db.orders.find((o) => squash(o.reference) === wanted);
     if (!order) return notFound("Order");
@@ -698,7 +717,8 @@ handlers.push(
   http.get("*/api/support/buyers/:id", ({ params, request }) => {
     const who = caller(request);
     if (!who) return unauthorized();
-    if (!SUPPORT_KEYS.has(who)) return HttpResponse.json({ detail: "Support only" }, { status: 403 });
+    if (!SUPPORT_KEYS.has(who))
+      return HttpResponse.json({ detail: "Support only" }, { status: 403 });
     const owner = Object.keys(BUYER_IDS).find((k) => BUYER_IDS[k] === Number(params.id));
     if (!owner) return notFound("Buyer");
     const orders = db.orders.filter((o) => o.owner === owner).reverse();

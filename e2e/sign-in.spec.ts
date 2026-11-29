@@ -70,7 +70,9 @@ test("create an account, then buy with it", async ({ page, newEvent }, testInfo)
   const event = await newEvent(2);
   await page.goto(`/signup?next=/events/${event.id}`);
   await page.getByLabel("Name").fill("New Buyer");
-  await page.getByLabel("Email").fill(`e2e.signup.${testInfo.project.name}.${Date.now()}@example.test`);
+  await page
+    .getByLabel("Email")
+    .fill(`e2e.signup.${testInfo.project.name}.${Date.now()}@example.test`);
   await page.getByLabel("Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("alert")).toHaveText("Use at least 12 characters");

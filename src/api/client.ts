@@ -161,7 +161,8 @@ export const api = {
     request<Account>("/auth/me", { credential, signal }),
   listEvents: (limit: number, offset: number, signal?: AbortSignal) =>
     request<EventPage>(`/events?limit=${limit}&offset=${offset}`, { signal }),
-  getEvent: (id: number, signal?: AbortSignal) => request<EventSummary>(`/events/${id}`, { signal }),
+  getEvent: (id: number, signal?: AbortSignal) =>
+    request<EventSummary>(`/events/${id}`, { signal }),
   /** Available seats by default; "sold" lists the taken ones, so the map can show them. */
   listSeats: (
     id: number,
@@ -175,7 +176,11 @@ export const api = {
       { signal },
     ),
   /** Your hold on this event's seats, or null if you hold none. */
-  getHold: async (eventId: number, credential: AuthCredential, signal?: AbortSignal): Promise<Hold | null> => {
+  getHold: async (
+    eventId: number,
+    credential: AuthCredential,
+    signal?: AbortSignal,
+  ): Promise<Hold | null> => {
     try {
       return await request<Hold>(`/events/${eventId}/hold`, { credential, signal });
     } catch (error) {
@@ -185,7 +190,11 @@ export const api = {
   },
   /** Hold these seats (replacing any you hold for the event) and restart the timer. */
   holdSeats: (eventId: number, seatIds: number[], credential: AuthCredential) =>
-    request<Hold>(`/events/${eventId}/hold`, { method: "PUT", body: { seat_ids: seatIds }, credential }),
+    request<Hold>(`/events/${eventId}/hold`, {
+      method: "PUT",
+      body: { seat_ids: seatIds },
+      credential,
+    }),
   releaseHold: (eventId: number, credential: AuthCredential) =>
     request<void>(`/events/${eventId}/hold`, { method: "DELETE", credential }),
   getStats: (id: number, signal?: AbortSignal) =>
@@ -222,7 +231,10 @@ export const api = {
     }),
   /** Support staff only: any buyer's order, by the reference on their receipt. */
   supportOrder: (reference: string, credential: AuthCredential, signal?: AbortSignal) =>
-    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, { credential, signal }),
+    request<SupportOrder>(`/support/orders/${encodeURIComponent(reference)}`, {
+      credential,
+      signal,
+    }),
   /** Support staff only: a buyer's recent orders and the seats they hold now. */
   supportBuyer: (buyerId: number, credential: AuthCredential, signal?: AbortSignal) =>
     request<SupportBuyer>(`/support/buyers/${buyerId}`, { credential, signal }),

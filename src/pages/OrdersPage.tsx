@@ -40,7 +40,9 @@ export function OrdersPage() {
                 <Link to={`/orders/${order.id}`} className="stretched order-link">
                   Order #{order.id}
                 </Link>
-                {order.status === "cancelled" && <span className="chip cancelled-chip">Cancelled</span>}
+                {order.status === "cancelled" && (
+                  <span className="chip cancelled-chip">Cancelled</span>
+                )}
                 <p className="muted small">
                   Reference <span className="reference">{order.reference}</span>
                 </p>
@@ -123,44 +125,44 @@ export function OrderPage() {
             </strong>
             <span className="muted small"> Quote this if you contact support.</span>
           </p>
-      <table className="order-table">
-        <caption className="visually-hidden">What's in this order</caption>
-        <thead>
-          <tr>
-            {/* "Seat" only when every row is a seat. */}
-            <th scope="col">{(order.data.products ?? []).length > 0 ? "Item" : "Seat"}</th>
-            <th scope="col">Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {order.data.items.map((item) => (
-            <tr key={item.seat_id}>
-              <td>{item.label}</td>
-              <td>{formatCents(item.price_cents)}</td>
-            </tr>
-          ))}
-          {(order.data.products ?? []).map((line) => (
-            <tr key={`product-${line.product_id}`}>
-              <td>
-                {line.name} × {line.quantity}
-              </td>
-              <td>{formatCents(line.price_cents * line.quantity)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          {order.data.discount_cents > 0 && (
-            <tr className="discount-row">
-              <th scope="row">Discount ({order.data.promo_code})</th>
-              <td>−{formatCents(order.data.discount_cents)}</td>
-            </tr>
-          )}
-          <tr>
-            <th scope="row">Total</th>
-            <td data-testid="order-detail-total">{formatCents(order.data.total_cents)}</td>
-          </tr>
-        </tfoot>
-      </table>
+          <table className="order-table">
+            <caption className="visually-hidden">What's in this order</caption>
+            <thead>
+              <tr>
+                {/* "Seat" only when every row is a seat. */}
+                <th scope="col">{(order.data.products ?? []).length > 0 ? "Item" : "Seat"}</th>
+                <th scope="col">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {order.data.items.map((item) => (
+                <tr key={item.seat_id}>
+                  <td>{item.label}</td>
+                  <td>{formatCents(item.price_cents)}</td>
+                </tr>
+              ))}
+              {(order.data.products ?? []).map((line) => (
+                <tr key={`product-${line.product_id}`}>
+                  <td>
+                    {line.name} × {line.quantity}
+                  </td>
+                  <td>{formatCents(line.price_cents * line.quantity)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              {order.data.discount_cents > 0 && (
+                <tr className="discount-row">
+                  <th scope="row">Discount ({order.data.promo_code})</th>
+                  <td>−{formatCents(order.data.discount_cents)}</td>
+                </tr>
+              )}
+              <tr>
+                <th scope="row">Total</th>
+                <td data-testid="order-detail-total">{formatCents(order.data.total_cents)}</td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
         <div className="ticket-foot">
           <CancelOrder order={order.data} credential={credential} />

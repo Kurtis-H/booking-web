@@ -78,50 +78,50 @@ export function SeatMap({ seats, sold = [], heldByOthers = [], selected, onToggl
             )}
             <div className="seat-rows">
               <div className="seat-rows-inner">
-            {[...groupByRow(sectionSeats)].map(([row, rowSeats]) => (
-              <fieldset key={row} className="seat-row">
-                <legend>Row {row.replace(/^R/, "")}</legend>
-                {rowSeats.map((seat) => {
-                  const number = seat.number ?? seat.label.split("-")[1] ?? seat.label;
-                  if (heldIds.has(seat.id) && !soldIds.has(seat.id)) {
-                    return (
-                      <span
-                        key={seat.id}
-                        role="img"
-                        className="seat held"
-                        aria-label={`Seat ${seat.label}, held by someone else`}
-                        data-testid={`seat-${seat.label}`}
-                      >
-                        {number}
-                      </span>
-                    );
-                  }
-                  return soldIds.has(seat.id) ? (
-                    <span
-                      key={seat.id}
-                      role="img"
-                      className="seat sold"
-                      aria-label={`Seat ${seat.label}, sold`}
-                      data-testid={`seat-${seat.label}`}
-                    >
-                      ✕
-                    </span>
-                  ) : (
-                    <button
-                      key={seat.id}
-                      type="button"
-                      className="seat"
-                      aria-pressed={chosen.has(seat.id)}
-                      aria-label={`Seat ${seat.label}, ${formatCents(seat.price_cents)}`}
-                      data-testid={`seat-${seat.label}`}
-                      onClick={() => onToggle(seat.id)}
-                    >
-                      {number}
-                    </button>
-                  );
-                })}
-              </fieldset>
-            ))}
+                {[...groupByRow(sectionSeats)].map(([row, rowSeats]) => (
+                  <fieldset key={row} className="seat-row">
+                    <legend>Row {row.replace(/^R/, "")}</legend>
+                    {rowSeats.map((seat) => {
+                      const number = seat.number ?? seat.label.split("-")[1] ?? seat.label;
+                      if (heldIds.has(seat.id) && !soldIds.has(seat.id)) {
+                        return (
+                          <span
+                            key={seat.id}
+                            role="img"
+                            className="seat held"
+                            aria-label={`Seat ${seat.label}, held by someone else`}
+                            data-testid={`seat-${seat.label}`}
+                          >
+                            {number}
+                          </span>
+                        );
+                      }
+                      return soldIds.has(seat.id) ? (
+                        <span
+                          key={seat.id}
+                          role="img"
+                          className="seat sold"
+                          aria-label={`Seat ${seat.label}, sold`}
+                          data-testid={`seat-${seat.label}`}
+                        >
+                          ✕
+                        </span>
+                      ) : (
+                        <button
+                          key={seat.id}
+                          type="button"
+                          className="seat"
+                          aria-pressed={chosen.has(seat.id)}
+                          aria-label={`Seat ${seat.label}, ${formatCents(seat.price_cents)}`}
+                          data-testid={`seat-${seat.label}`}
+                          onClick={() => onToggle(seat.id)}
+                        >
+                          {number}
+                        </button>
+                      );
+                    })}
+                  </fieldset>
+                ))}
               </div>
             </div>
           </section>

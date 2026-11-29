@@ -32,7 +32,9 @@ export function EventsPage() {
     <>
       <section className="intro">
         <h1>Upcoming events</h1>
-        <p className="muted">Pick a show, choose your seats on the map, and you're done in under a minute.</p>
+        <p className="muted">
+          Pick a show, choose your seats on the map, and you're done in under a minute.
+        </p>
       </section>
       {items.length === 0 ? (
         <p>No events on this page.</p>

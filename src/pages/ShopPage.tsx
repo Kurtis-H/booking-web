@@ -103,7 +103,11 @@ export function ShopPage() {
           />
         </section>
 
-        <aside className="card summary" aria-labelledby="basket-heading" data-testid="order-summary">
+        <aside
+          className="card summary"
+          aria-labelledby="basket-heading"
+          data-testid="order-summary"
+        >
           <h2 id="basket-heading">Your order</h2>
           {items === 0 ? (
             <p className="muted">Nothing added yet.</p>

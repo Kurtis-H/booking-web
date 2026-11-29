@@ -9,7 +9,11 @@ export function maxQuantity(product: Product): number {
 }
 
 /** Set a product's quantity, kept between 0 and what can be bought. Returns a new map. */
-export function setQuantity(quantities: Quantities, product: Product, quantity: number): Quantities {
+export function setQuantity(
+  quantities: Quantities,
+  product: Product,
+  quantity: number,
+): Quantities {
   const next = new Map(quantities);
   const clamped = Math.max(0, Math.min(quantity, maxQuantity(product)));
   if (clamped === 0) next.delete(product.id);
@@ -33,7 +37,13 @@ export function itemCount(quantities: Quantities): number {
 }
 
 /** "Buy 2 seats", "Buy 2 seats and 3 items", "Buy 1 item". */
-export function buyLabel(seats: number, items: number, plural: (n: number, word: string) => string) {
-  const parts = [seats > 0 && plural(seats, "seat"), items > 0 && plural(items, "item")].filter(Boolean);
+export function buyLabel(
+  seats: number,
+  items: number,
+  plural: (n: number, word: string) => string,
+) {
+  const parts = [seats > 0 && plural(seats, "seat"), items > 0 && plural(items, "item")].filter(
+    Boolean,
+  );
   return `Buy ${parts.join(" and ")}`;
 }

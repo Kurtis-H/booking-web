@@ -27,7 +27,11 @@ export function ProductList({ products, quantities, onChange, label }: Props) {
         const soldOut = product.stock_left === 0;
         return (
           <li key={product.id} className="product" data-testid={`product-${product.id}`}>
-            <svg className={`product-icon ${product.category}`} viewBox="0 0 24 24" aria-hidden="true">
+            <svg
+              className={`product-icon ${product.category}`}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
               <path d={ICONS[product.category] ?? ICONS.merch} />
             </svg>
             <div className="product-text">

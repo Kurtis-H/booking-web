@@ -92,7 +92,7 @@ Sign in as `user1@example.test` ... `user200@example.test` with the password `bo
 
 Every push and pull request runs:
 
-* **Lint, types and unit tests:** ESLint, `tsc`, Vitest with coverage, the Pact consumer contract (and a check that the committed contract is current), build, `npm audit`
+* **Lint, types and unit tests:** ESLint, Prettier, `tsc`, Vitest with coverage, the Pact consumer contract (and a check that the committed contract is current), build, `npm audit`
 * **Contract holds against the current API:** this branch's Pact contract, verified by api-performance-lab's provider test
 * **End-to-end against the real API:** installs api-performance-lab, starts Postgres and the API, runs Playwright on desktop and mobile
 * **Visual regression:** compares every screen with its approved screenshot, then plants four small styling changes one at a time and requires the suite to catch each

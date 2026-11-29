@@ -65,12 +65,66 @@ const seats: Seat[] = (() => {
 })();
 
 const products: Product[] = [
-  { id: 1, event_id: 1, name: "Parking", description: "One car, in the venue lot", category: "parking", price_cents: 1500, stock_left: 6, max_per_order: 2 },
-  { id: 2, event_id: 1, name: "Drink voucher", description: "Any drink at the bar", category: "food", price_cents: 800, stock_left: null, max_per_order: 10 },
-  { id: 3, event_id: 1, name: "Program", description: "The printed program", category: "merch", price_cents: 500, stock_left: 100, max_per_order: 4 },
-  { id: 4, event_id: null, name: "Tour T-shirt", description: "Soft cotton, one size", category: "merch", price_cents: 2500, stock_left: 8, max_per_order: 4 },
-  { id: 5, event_id: null, name: "Poster", description: "A2, signed by the house band", category: "merch", price_cents: 1200, stock_left: 0, max_per_order: 4 },
-  { id: 6, event_id: null, name: "Tote bag", description: "Canvas, with the season line-up", category: "merch", price_cents: 1800, stock_left: null, max_per_order: 4 },
+  {
+    id: 1,
+    event_id: 1,
+    name: "Parking",
+    description: "One car, in the venue lot",
+    category: "parking",
+    price_cents: 1500,
+    stock_left: 6,
+    max_per_order: 2,
+  },
+  {
+    id: 2,
+    event_id: 1,
+    name: "Drink voucher",
+    description: "Any drink at the bar",
+    category: "food",
+    price_cents: 800,
+    stock_left: null,
+    max_per_order: 10,
+  },
+  {
+    id: 3,
+    event_id: 1,
+    name: "Program",
+    description: "The printed program",
+    category: "merch",
+    price_cents: 500,
+    stock_left: 100,
+    max_per_order: 4,
+  },
+  {
+    id: 4,
+    event_id: null,
+    name: "Tour T-shirt",
+    description: "Soft cotton, one size",
+    category: "merch",
+    price_cents: 2500,
+    stock_left: 8,
+    max_per_order: 4,
+  },
+  {
+    id: 5,
+    event_id: null,
+    name: "Poster",
+    description: "A2, signed by the house band",
+    category: "merch",
+    price_cents: 1200,
+    stock_left: 0,
+    max_per_order: 4,
+  },
+  {
+    id: 6,
+    event_id: null,
+    name: "Tote bag",
+    description: "Canvas, with the season line-up",
+    category: "merch",
+    price_cents: 1800,
+    stock_left: null,
+    max_per_order: 4,
+  },
 ];
 
 const order: Order = {
@@ -116,13 +170,52 @@ const supportBuyer: SupportBuyer = {
   name: "User 57",
   order_count: 3,
   orders: [
-    { id: 1187, reference: "BK-H6RT-W3KP", total_cents: 17550, created_at: "2026-11-26T20:41:00Z", seat_count: 2, product_count: 1, promo_code: "WELCOME10", status: "paid" },
-    { id: 1093, reference: "BK-2NXF-8QDM", total_cents: 2500, created_at: "2026-11-21T15:12:00Z", seat_count: 0, product_count: 1, promo_code: null, status: "cancelled" },
-    { id: 977, reference: "BK-VC7J-K4ZB", total_cents: 13000, created_at: "2026-11-09T02:30:00Z", seat_count: 2, product_count: 0, promo_code: null, status: "paid" },
+    {
+      id: 1187,
+      reference: "BK-H6RT-W3KP",
+      total_cents: 17550,
+      created_at: "2026-11-26T20:41:00Z",
+      seat_count: 2,
+      product_count: 1,
+      promo_code: "WELCOME10",
+      status: "paid",
+    },
+    {
+      id: 1093,
+      reference: "BK-2NXF-8QDM",
+      total_cents: 2500,
+      created_at: "2026-11-21T15:12:00Z",
+      seat_count: 0,
+      product_count: 1,
+      promo_code: null,
+      status: "cancelled",
+    },
+    {
+      id: 977,
+      reference: "BK-VC7J-K4ZB",
+      total_cents: 13000,
+      created_at: "2026-11-09T02:30:00Z",
+      seat_count: 2,
+      product_count: 0,
+      promo_code: null,
+      status: "paid",
+    },
   ],
   holds: [
-    { event_id: 3, event_name: "Comedy Night", seat_id: 212, label: "B-9", expires_at: "2026-11-27T17:06:30Z" },
-    { event_id: 3, event_name: "Comedy Night", seat_id: 213, label: "B-10", expires_at: "2026-11-27T17:06:30Z" },
+    {
+      event_id: 3,
+      event_name: "Comedy Night",
+      seat_id: 212,
+      label: "B-9",
+      expires_at: "2026-11-27T17:06:30Z",
+    },
+    {
+      event_id: 3,
+      event_name: "Comedy Night",
+      seat_id: 213,
+      label: "B-10",
+      expires_at: "2026-11-27T17:06:30Z",
+    },
   ],
 };
 
@@ -201,9 +294,16 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
       return json(route, { items: items.slice(offset, offset + limit), limit, offset });
     }
     if (/^\/events\/\d+\/products$/.test(path)) {
-      return json(route, products.filter((p) => p.event_id === 1));
+      return json(
+        route,
+        products.filter((p) => p.event_id === 1),
+      );
     }
-    if (path === "/products") return json(route, products.filter((p) => p.event_id === null));
+    if (path === "/products")
+      return json(
+        route,
+        products.filter((p) => p.event_id === null),
+      );
     if (path === "/quote") {
       // WELCOME10, the only code the visual tests apply: 10% off everything.
       const body = route.request().postDataJSON() as {
@@ -215,7 +315,8 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
         0,
       );
       const productsCents = (body.products ?? []).reduce(
-        (sum, l) => sum + (products.find((p) => p.id === l.product_id)?.price_cents ?? 0) * l.quantity,
+        (sum, l) =>
+          sum + (products.find((p) => p.id === l.product_id)?.price_cents ?? 0) * l.quantity,
         0,
       );
       const subtotal = seatsCents + productsCents;
@@ -244,7 +345,12 @@ export async function fakeApi(page: Page, options: Options = {}): Promise<void> 
       return json(route, order, 201);
     }
     const shown: Order = options.cancelled
-      ? { ...order, status: "cancelled", cancelled_at: "2026-11-27T16:42:00Z", refund_cents: order.total_cents }
+      ? {
+          ...order,
+          status: "cancelled",
+          cancelled_at: "2026-11-27T16:42:00Z",
+          refund_cents: order.total_cents,
+        }
       : order;
     if (path === "/orders") return json(route, { items: [shown], limit, offset });
     if (path.startsWith("/support/orders/")) {

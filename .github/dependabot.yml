@@ -16,7 +16,16 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       testing:
-        patterns: ["vitest", "@vitest/*", "@testing-library/*", "@playwright/test", "@axe-core/*", "msw", "jsdom"]
+        patterns:
+          [
+            "vitest",
+            "@vitest/*",
+            "@testing-library/*",
+            "@playwright/test",
+            "@axe-core/*",
+            "msw",
+            "jsdom",
+          ]
       lint:
         patterns: ["eslint", "@eslint/*", "eslint-plugin-*", "typescript-eslint", "globals"]
   - package-ecosystem: github-actions

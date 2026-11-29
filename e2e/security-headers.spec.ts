@@ -40,5 +40,7 @@ test("a whole purchase runs with no CSP violations", async ({ signedInPage: page
     document.body.append(script);
   });
   await expect.poll(() => page.evaluate(() => window.cspViolations.length)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => (window as unknown as { inlineRan?: boolean }).inlineRan)).toBeUndefined();
+  expect(
+    await page.evaluate(() => (window as unknown as { inlineRan?: boolean }).inlineRan),
+  ).toBeUndefined();
 });
