@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatCents } from "../lib/format";
 import { PromoField } from "./PromoField";
@@ -17,8 +16,11 @@ type Props = {
   notice: string | null;
   pending: boolean;
   onBuy: () => void;
-  /** Card checkout's fields, and whether they're filled in; leave out when it's off. */
-  card?: { fields: ReactNode; ready: boolean };
+  /**
+   * Card checkout: whether its fields (shown in the page, not here) are filled
+   * in. Leave out when card checkout is off.
+   */
+  card?: { ready: boolean };
   /** The promo code field, when promo codes are on and there's something to discount. */
   promo: {
     enabled: boolean;
@@ -59,7 +61,6 @@ export function Checkout({
           discountCents={promo.discountCents}
         />
       )}
-      {signedIn && hasItems && card?.fields}
       <p className="total">
         Total: <strong data-testid="order-total">{formatCents(totalCents)}</strong>
       </p>
@@ -84,7 +85,7 @@ export function Checkout({
       )}
       {waitingForCard && (
         <p className="muted checkout-hint" data-testid="card-needed">
-          Fill in your card{card?.fields ? " details" : ""} to buy.
+          Fill in your card details to buy.
         </p>
       )}
     </>

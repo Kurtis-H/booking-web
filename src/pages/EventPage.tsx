@@ -311,6 +311,14 @@ export function EventPage() {
               />
             </section>
           )}
+
+          {/* In the page, not the summary: on phones the summary is a bar
+              pinned to the bottom of the screen, too small for a form. */}
+          {credential && hasItems && card.fields && (
+            <section className="card payment-section" aria-label="Payment">
+              {card.fields}
+            </section>
+          )}
         </div>
 
         <aside
@@ -352,7 +360,7 @@ export function EventPage() {
             notice={notice}
             pending={order.isPending}
             onBuy={() => order.mutate({ bought: basket, payment: card.payment })}
-            card={card.fields ? card : undefined}
+            card={card.fields ? { ready: card.ready } : undefined}
             promo={{
               enabled: flags.promo_codes,
               applied: promoCode,

@@ -95,18 +95,27 @@ export function ShopPage() {
       <h1>Shop</h1>
       <p className="muted page-intro">Take something home from the season. No ticket needed.</p>
       <div className="event-layout">
-        <section className="card add-ons" aria-labelledby="merch-heading">
-          <h2 id="merch-heading">Merch</h2>
-          <ProductList
-            products={products}
-            quantities={quantities}
-            label="Merch"
-            onChange={(product, quantity) => {
-              setNotice(null);
-              setQuantities((current) => setQuantity(current, product, quantity));
-            }}
-          />
-        </section>
+        <div className="event-main">
+          <section className="card add-ons" aria-labelledby="merch-heading">
+            <h2 id="merch-heading">Merch</h2>
+            <ProductList
+              products={products}
+              quantities={quantities}
+              label="Merch"
+              onChange={(product, quantity) => {
+                setNotice(null);
+                setQuantities((current) => setQuantity(current, product, quantity));
+              }}
+            />
+          </section>
+          {/* In the page, not the summary: on phones the summary is a bar
+            pinned to the bottom of the screen, too small for a form. */}
+          {credential && items > 0 && card.fields && (
+            <section className="card payment-section" aria-label="Payment">
+              {card.fields}
+            </section>
+          )}
+        </div>
 
         <aside
           className="card summary"
@@ -138,7 +147,7 @@ export function ShopPage() {
             notice={notice}
             pending={order.isPending}
             onBuy={() => order.mutate({ bought: basket, payment: card.payment })}
-            card={card.fields ? card : undefined}
+            card={card.fields ? { ready: card.ready } : undefined}
             promo={{
               enabled: flags.promo_codes,
               applied: promoCode,
