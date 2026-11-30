@@ -17,7 +17,9 @@ test("says it's a demo, on every page", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Jazz at the Grand" })).toBeVisible();
 });
 
-test("a buyer can pick seats, add parking, use a promo code and buy", async ({ page }) => {
+test("a buyer can pick seats, add parking, use a promo code and pay by test card", async ({
+  page,
+}) => {
   await signInAsBuyer(page);
   await page.getByRole("link", { name: "Spring Symphony" }).click();
   const seats = page.getByRole("button", { name: /^Seat [A-Z]-\d+, \$/ });
@@ -28,11 +30,17 @@ test("a buyer can pick seats, add parking, use a promo code and buy", async ({ p
   await page.getByLabel("Promo code").fill("welcome10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByTestId("order-discount")).toContainText("WELCOME10");
+  // The demo has card checkout on: the test card it suggests is the one to use.
+  await expect(page.getByText(/Test cards only: use 4242 4242 4242 4242/)).toBeVisible();
+  await page.getByLabel("Card number").fill("4242 4242 4242 4242");
+  await page.getByLabel("Expiry (MM/YY)").fill("12/34");
+  await page.getByLabel("Security code").fill("123");
   await page.getByRole("button", { name: /^Buy 2 seats/ }).click();
 
   await expect(page.getByTestId("order-confirmation")).toBeVisible();
   await expect(page.getByTestId("order-reference")).toHaveText(/^BK-/);
   await expect(page.getByRole("cell", { name: "Parking × 1" })).toBeVisible();
+  await expect(page.getByTestId("order-payment")).toHaveText("Visa ending 4242");
 });
 
 test("a link to a page inside the demo opens that page", async ({ page }) => {
