@@ -18,6 +18,9 @@ const SupportPage = lazy(() =>
   import("./pages/SupportPage").then((m) => ({ default: m.SupportPage })),
 );
 
+// The help chat is used by few visitors, so it loads on first visit too.
+const HelpPage = lazy(() => import("./pages/HelpPage").then((m) => ({ default: m.HelpPage })));
+
 export function App() {
   return (
     <Routes>
@@ -27,6 +30,7 @@ export function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/:orderId" element={<OrderPage />} />
         <Route path="shop" element={<ShopPage />} />
+        <Route path="help" element={<HelpPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route path="signup" element={<SignUpPage />} />
         <Route path="support" element={<SupportPage />} />

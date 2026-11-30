@@ -444,3 +444,20 @@ button.seat:hover { border-color: var(--accent); }
 .order-extras dt { font-weight: 600; color: var(--muted); }
 .order-extras dd { margin: 0; }
 .order-extras address { font-style: normal; }
+
+/* Help chat */
+.help { max-width: 720px; display: grid; gap: 14px; }
+.chat { padding: 18px; display: grid; gap: 14px; }
+.chat-empty { display: grid; gap: 8px; }
+.chat-suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-log { max-height: 60vh; overflow-y: auto; }
+.chat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.chat-turn { max-width: 85%; padding: 10px 14px; border-radius: 14px; }
+.chat-you { justify-self: end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+.chat-assistant { justify-self: start; background: var(--accent-soft); border-bottom-left-radius: 4px; }
+.chat-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-sources { margin: 6px 0 0; }
+.chat-end { padding: 0; }
+.chat-error { margin: 0; }
+.chat-form { display: flex; gap: 8px; }
+.chat-form input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }

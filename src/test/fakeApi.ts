@@ -1,6 +1,8 @@
 import { http, HttpResponse } from "msw";
 import type { EventSummary, Order, Product, Seat, ShippingAddress } from "../api/client";
 import { cardProblem, DECLINES, digitsOf, TEST_CARDS, US_STATES, type CardIn } from "./fakeCards";
+import { isLineBreakOrControl } from "../lib/text";
+import { fakeChat } from "./fakeChat";
 
 /**
  * An in-memory stand-in for the booking API, used by component tests.
@@ -717,6 +719,26 @@ export const handlers = [
       if (hold.owner === owner && hold.eventId === Number(params.id)) db.holds.delete(seatId);
     }
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post("*/api/chat", async ({ request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const { message } = (await request.json()) as { message?: unknown };
+    if (
+      typeof message !== "string" ||
+      message.length > 500 ||
+      !message.trim() ||
+      Array.from(message).some((ch) => isLineBreakOrControl(ch.codePointAt(0) ?? 0))
+    ) {
+      return HttpResponse.json({ detail: "Invalid message" }, { status: 422 });
+    }
+    const mine = db.orders
+      .filter((o) => o.owner === owner)
+      .reverse()
+      .slice(0, 5)
+      .map(publicOrder);
+    return HttpResponse.json(fakeChat(message, mine));
   }),
 
   http.get("*/api/orders", ({ request }) => {

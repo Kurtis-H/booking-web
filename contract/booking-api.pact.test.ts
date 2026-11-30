@@ -1001,4 +1001,28 @@ describe("booking-web needs from the booking API", () => {
       expect(failure.status).toBe(401);
     });
   });
+
+  it("asking the support assistant", () => {
+    provider
+      .given("the buyer has an order")
+      .uponReceiving("a question for the support assistant")
+      .withRequest({
+        method: "POST",
+        path: "/chat",
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
+        body: { message: "How long can I hold seats?" },
+      })
+      .willRespondWith({
+        status: 200,
+        body: {
+          reply: string("Holding seats: You can hold seats for 10 minutes while you decide."),
+          sources: eachLike({ id: string("holds"), title: string("Holding seats") }),
+          guarded: boolean(false),
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const answer = await asApp(() => api.chat("How long can I hold seats?", BUYER), mock.url);
+      expect(answer.sources?.[0]?.title).toBe("Holding seats");
+    });
+  });
 });

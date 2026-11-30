@@ -106,3 +106,25 @@ export function loadErrorMessage(error: unknown): string {
   }
   return "We couldn't load this right now. Please refresh to try again.";
 }
+
+/** What went wrong asking the support assistant. */
+export function chatErrorMessage(error: unknown): string {
+  if (error instanceof RequestTimeoutError) {
+    return "The assistant took too long to answer. Please try again.";
+  }
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 401:
+        return "Your session has ended. Please sign in again.";
+      case 422:
+        return "Ask one question of up to 500 characters, on one line.";
+      case 429:
+        return error.retryAfterSeconds
+          ? `You've sent a lot of messages. Please wait ${error.retryAfterSeconds} seconds.`
+          : "You've sent a lot of messages. Please wait a moment.";
+      case 503:
+        return "The assistant isn't available right now. Please try again in a minute.";
+    }
+  }
+  return "Something went wrong sending your message. Please try again.";
+}

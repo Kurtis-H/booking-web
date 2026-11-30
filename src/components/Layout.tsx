@@ -65,6 +65,9 @@ export function Layout() {
           sold.
         </p>
         <p>
+          Questions? <Link to="/help">Ask the help assistant</Link>
+        </p>
+        <p>
           <Link to="/support">Support console</Link> (for support staff)
         </p>
       </footer>
