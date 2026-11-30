@@ -109,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         start(await api.login(email, password));
       } catch (error) {
-        throw new Error(authErrorMessage(error));
+        throw new Error(authErrorMessage(error), { cause: error });
       }
     },
     [start],
@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         start(await api.register(name.trim(), email, password));
       } catch (error) {
-        throw new Error(authErrorMessage(error));
+        throw new Error(authErrorMessage(error), { cause: error });
       }
     },
     [start],
@@ -136,9 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.listOrders({ apiKey: trimmed }); // a cheap call that needs a valid key
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        throw new Error("That API key wasn't recognized.");
+        throw new Error("That API key wasn't recognized.", { cause: error });
       }
-      throw new Error("We couldn't reach the booking service. Please try again.");
+      throw new Error("We couldn't reach the booking service. Please try again.", { cause: error });
     }
     write(SESSION_KEY, null);
     write(API_KEY, trimmed);
