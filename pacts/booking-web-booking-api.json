@@ -124,6 +124,200 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a merch order paid by card and shipped",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the shop has products"
+        },
+        {
+          "name": "card checkout is on"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "payment": {
+              "cvc": "123",
+              "exp_month": 12,
+              "exp_year": 2034,
+              "number": "4242424242424242"
+            },
+            "products": [
+              {
+                "product_id": 9,
+                "quantity": 1
+              }
+            ],
+            "shipping_address": {
+              "city": "Eagle Mountain",
+              "country": "US",
+              "line1": "1 Main St",
+              "line2": "Apt 2",
+              "name": "Ada Lovelace",
+              "postal_code": "84005",
+              "state": "UT"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.products[0].product_id": {
+              "expression": "${merchId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "X-API-Key": [
+            "key-user-98"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.products[0].product_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/orders"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": 1,
+            "payment": {
+              "brand": "visa",
+              "last4": "4242"
+            },
+            "reference": "BK-7Q4M-2X9C",
+            "shipping_address": {
+              "city": "Eagle Mountain",
+              "line1": "1 Main St",
+              "line2": "Apt 2",
+              "name": "Ada Lovelace",
+              "postal_code": "84005",
+              "state": "UT"
+            },
+            "total_cents": 1200
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.payment.brand": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.payment.last4": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^BK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$"
+                }
+              ]
+            },
+            "$.shipping_address.city": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.shipping_address.line1": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.shipping_address.line2": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.shipping_address.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.shipping_address.postal_code": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.shipping_address.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.total_cents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a quote for merch with a promo code",
       "pending": false,
       "providerStates": [
@@ -1153,7 +1347,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -1433,7 +1627,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -1771,6 +1965,7 @@
       "response": {
         "body": {
           "content": {
+            "card_checkout": false,
             "promo_codes": true,
             "shop": true
           },
@@ -1784,6 +1979,14 @@
         },
         "matchingRules": {
           "body": {
+            "$.card_checkout": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.promo_codes": {
               "combine": "AND",
               "matchers": [
@@ -1821,6 +2024,7 @@
       "response": {
         "body": {
           "content": {
+            "card_checkout": false,
             "promo_codes": true,
             "shop": true
           },
@@ -1834,6 +2038,14 @@
         },
         "matchingRules": {
           "body": {
+            "$.card_checkout": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.promo_codes": {
               "combine": "AND",
               "matchers": [
@@ -2119,7 +2331,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -2709,7 +2921,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -3164,7 +3376,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -3331,6 +3543,182 @@
           }
         },
         "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "an order for a seat paid by card",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an event with available seats exists"
+        },
+        {
+          "name": "card checkout is on"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "payment": {
+              "cvc": "123",
+              "exp_month": 12,
+              "exp_year": 2034,
+              "number": "4242424242424242"
+            },
+            "seat_ids": [
+              1
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.seat_ids[0]": {
+              "expression": "${seatId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "X-API-Key": [
+            "key-user-98"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.seat_ids[0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/orders"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "created_at": "2026-11-27T16:00:00.000000+00:00",
+            "id": 1,
+            "items": [
+              {
+                "label": "R1-1",
+                "price_cents": 3500,
+                "seat_id": 1
+              }
+            ],
+            "payment": {
+              "brand": "visa",
+              "last4": "4242"
+            },
+            "reference": "BK-7Q4M-2X9C",
+            "total_cents": 3500
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.created_at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "format": "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+                  "match": "datetime"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.items[*].label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.items[*].price_cents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items[*].seat_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.payment.brand": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.payment.last4": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reference": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^BK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$"
+                }
+              ]
+            },
+            "$.total_cents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
       },
       "type": "Synchronous/HTTP"
     },
@@ -3545,7 +3933,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -3741,7 +4129,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "min": 1
+                  "min": 0
                 }
               ]
             },
@@ -3789,6 +4177,93 @@
           }
         },
         "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "an order with a declined card",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an event with available seats exists"
+        },
+        {
+          "name": "card checkout is on"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "payment": {
+              "cvc": "123",
+              "exp_month": 12,
+              "exp_year": 2034,
+              "number": "4000000000000002"
+            },
+            "seat_ids": [
+              1
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.seat_ids[0]": {
+              "expression": "${seatId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "X-API-Key": [
+            "key-user-98"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.seat_ids[0]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/orders"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "Something went wrong"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 402
       },
       "type": "Synchronous/HTTP"
     }

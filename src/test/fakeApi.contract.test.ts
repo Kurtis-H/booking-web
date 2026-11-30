@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { holdBehindTheScenes, sellBehindTheScenes } from "./fakeApi";
+import { holdBehindTheScenes, sellBehindTheScenes, setFlag } from "./fakeApi";
 
 /**
  * The component tests run against a fake API (fakeApi.ts). The contract in
@@ -14,7 +14,7 @@ import { holdBehindTheScenes, sellBehindTheScenes } from "./fakeApi";
 
 type Interaction = {
   description: string;
-  providerStates?: { name: string }[];
+  providerStates?: { name?: string }[];
   request: {
     method: string;
     path: string;
@@ -114,6 +114,9 @@ async function given(state: string | undefined): Promise<Record<string, string |
     case "a buyer has an account":
       await signUp();
       return { email: EMAIL };
+    case "card checkout is on":
+      setFlag("card_checkout", true);
+      return {};
     case "no account uses an email":
       return { email: "new@example.test" };
     case "a buyer is signed in":
@@ -175,7 +178,11 @@ describe("the fake API keeps the contract", () => {
     "%s",
     async (_, interaction) => {
       const { request, response } = interaction;
-      const values = await given(interaction.providerStates?.[0]?.name);
+      // Every state the interaction names, in order; their values together.
+      let values: Record<string, string | number> = {};
+      for (const state of interaction.providerStates ?? [{ name: undefined }]) {
+        values = { ...values, ...(await given(state.name)) };
+      }
       const gen = request.generators ?? {};
 
       const path = gen.path ? fill(gen.path.expression, values) : request.path;

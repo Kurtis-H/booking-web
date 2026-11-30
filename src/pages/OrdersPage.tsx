@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import { api } from "../api/client";
+import { api, type Order } from "../api/client";
 import { required, useAuth } from "../auth";
 import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
@@ -163,6 +163,26 @@ export function OrderPage() {
               </tr>
             </tfoot>
           </table>
+          {(order.data.payment || order.data.shipping_address) && (
+            <dl className="order-extras">
+              {order.data.payment && (
+                <>
+                  <dt>Paid with</dt>
+                  <dd data-testid="order-payment">
+                    {cardBrand(order.data.payment.brand)} ending {order.data.payment.last4}
+                  </dd>
+                </>
+              )}
+              {order.data.shipping_address && (
+                <>
+                  <dt>Ships to</dt>
+                  <dd data-testid="order-shipping">
+                    <Address address={order.data.shipping_address} />
+                  </dd>
+                </>
+              )}
+            </dl>
+          )}
         </div>
         <div className="ticket-foot">
           <CancelOrder order={order.data} credential={credential} />
@@ -172,5 +192,35 @@ export function OrderPage() {
         <Link to="/orders">All my orders</Link> <Link to="/">Find another event</Link>
       </p>
     </>
+  );
+}
+
+const BRANDS: Record<string, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  discover: "Discover",
+};
+
+/** "Visa", from the API's "visa". */
+function cardBrand(brand: string): string {
+  return BRANDS[brand] ?? brand;
+}
+
+function Address({ address }: { address: NonNullable<Order["shipping_address"]> }) {
+  return (
+    <address>
+      {address.name}
+      <br />
+      {address.line1}
+      {address.line2 && (
+        <>
+          <br />
+          {address.line2}
+        </>
+      )}
+      <br />
+      {address.city}, {address.state} {address.postal_code}
+    </address>
   );
 }

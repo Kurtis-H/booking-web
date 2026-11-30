@@ -9,10 +9,20 @@ export function orderErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 409) return conflictMessage(error);
     switch (error.status) {
+      // Card checkout: a card or address that can't be used (400), a decline
+      // (402) or the processor failing (502). The API's words are written for
+      // buyers, say what to do, and never repeat the card number.
+      case 400:
+      case 402:
+      case 502:
+        return error.message;
       case 403:
         // A feature was switched off after the page loaded (app/flags.py).
         if (error.message.includes("promo codes")) {
           return "Promo codes can't be used right now. Remove the code to place your order.";
+        }
+        if (error.message.includes("Paying by card")) {
+          return "Card payment isn't available right now. The page has been refreshed: please try again.";
         }
         if (error.message.includes("Buying products")) {
           return "The shop has closed for now, so products can't be bought. Remove them to buy your seats.";
@@ -26,6 +36,10 @@ export function orderErrorMessage(error: unknown): string {
         return "The booking service is unavailable right now. Check My orders before trying again, in case your order went through.";
       case 429:
         // Too many promo codes tried (pentest BP-10): the API's words, in minutes.
+        if (error.message.includes("cards were refused")) {
+          const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
+          return `Too many cards were refused. Please wait ${minutes} ${minutes === 1 ? "minute" : "minutes"} before trying again.`;
+        }
         if (error.message.includes("promo codes tried")) {
           const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
           return `Too many promo codes tried. Please wait ${minutes} ${minutes === 1 ? "minute" : "minutes"} before trying another.`;

@@ -140,6 +140,11 @@ export interface paths {
          * Create Order
          * @description Buy seats, products or both, with an optional promo code.
          *
+         *     With card checkout on for you (the card_checkout flag), pay with a test
+         *     card, and give a shipping address when the order has merch. Only test
+         *     cards are taken (docs/payments.md); the card's number, expiry and
+         *     security code are never stored.
+         *
          *     Rows are locked in one order everywhere (seats, the buyer, products,
          *     then the promo code), so orders and holds can't deadlock.
          */
@@ -630,6 +635,28 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /**
+         * CardIn
+         * @description A card to pay with. Required when card checkout is on for you (the card_checkout flag).
+         */
+        CardIn: {
+            /**
+             * Number
+             * @description Test cards only, such as 4242 4242 4242 4242 (docs/payments.md lists them all). Never stored: the order keeps only the brand and last four digits. Spaces and dashes are ignored.
+             * @example 4242 4242 4242 4242
+             */
+            number: string;
+            /** Exp Month */
+            exp_month: number;
+            /** Exp Year */
+            exp_year: number;
+            /**
+             * Cvc
+             * @description The security code: 3 digits, or 4 for American Express.
+             * @example 123
+             */
+            cvc: string;
+        };
         /** EventCreated */
         EventCreated: {
             /** Id */
@@ -818,6 +845,10 @@ export interface components {
              * @default 0
              */
             refund_cents: number;
+            /** @description The card paid with; null for orders placed without card checkout. */
+            payment?: components["schemas"]["PaymentOut"] | null;
+            /** @description Where the merch goes; null when nothing is shipped. */
+            shipping_address?: components["schemas"]["ShippingAddressOut"] | null;
         };
         /** OrderPage */
         OrderPage: {
@@ -851,6 +882,22 @@ export interface components {
              * @description 12 to 128 characters; not a common password and not your email.
              */
             new_password: string;
+        };
+        /**
+         * PaymentOut
+         * @description How an order was paid. Only these two details of a card are ever kept.
+         */
+        PaymentOut: {
+            /**
+             * Brand
+             * @example visa
+             */
+            brand: string;
+            /**
+             * Last4
+             * @example 4242
+             */
+            last4: string;
         };
         /** PercentPromoIn */
         PercentPromoIn: {
@@ -977,6 +1024,8 @@ export interface components {
             products?: components["schemas"]["ProductLineIn"][];
             /** Promo Code */
             promo_code?: string | null;
+            payment?: components["schemas"]["CardIn"] | null;
+            shipping_address?: components["schemas"]["ShippingAddressIn"] | null;
         };
         /** SeatOut */
         SeatOut: {
@@ -1014,6 +1063,18 @@ export interface components {
             offset: number;
         };
         /**
+         * SeatQuoteIn
+         * @description Seats, with any products alongside.
+         */
+        SeatQuoteIn: {
+            /** Seat Ids */
+            seat_ids: number[];
+            /** Products */
+            products?: components["schemas"]["ProductLineIn"][];
+            /** Promo Code */
+            promo_code?: string | null;
+        };
+        /**
          * SectionIn
          * @description One price tier of a venue: a block of rows, all at one price.
          */
@@ -1039,10 +1100,78 @@ export interface components {
             user: components["schemas"]["AccountOut"];
         };
         /**
+         * ShippingAddressIn
+         * @description Where merch is sent. Required for an order with merch when card checkout is on.
+         */
+        ShippingAddressIn: {
+            /** Name */
+            name: string;
+            /**
+             * Line1
+             * @description Street address.
+             */
+            line1: string;
+            /**
+             * Line2
+             * @description Apartment, suite and so on.
+             */
+            line2?: string | null;
+            /** City */
+            city: string;
+            /**
+             * State
+             * @description Two-letter US state code, such as UT.
+             */
+            state: string;
+            /**
+             * Postal Code
+             * @description ZIP code: 12345 or 12345-6789.
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @description US addresses only, for now.
+             * @default US
+             * @constant
+             */
+            country: "US";
+        };
+        /** ShippingAddressOut */
+        ShippingAddressOut: {
+            /** Name */
+            name: string;
+            /** Line1 */
+            line1: string;
+            /** Line2 */
+            line2?: string | null;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /** Postal Code */
+            postal_code: string;
+            /** Country */
+            country: string;
+        };
+        /**
          * ShopOrderIn
          * @description Products only, such as merch, with no seats.
          */
         ShopOrderIn: {
+            /** Seat Ids */
+            seat_ids?: number[];
+            /** Products */
+            products: components["schemas"]["ProductLineIn"][];
+            /** Promo Code */
+            promo_code?: string | null;
+            payment?: components["schemas"]["CardIn"] | null;
+            shipping_address?: components["schemas"]["ShippingAddressIn"] | null;
+        };
+        /**
+         * ShopQuoteIn
+         * @description Products only, such as merch, with no seats.
+         */
+        ShopQuoteIn: {
             /** Seat Ids */
             seat_ids?: number[];
             /** Products */
@@ -1175,6 +1304,10 @@ export interface components {
              * @default 0
              */
             refund_cents: number;
+            /** @description The card paid with; null for orders placed without card checkout. */
+            payment?: components["schemas"]["PaymentOut"] | null;
+            /** @description Where the merch goes; null when nothing is shipped. */
+            shipping_address?: components["schemas"]["ShippingAddressOut"] | null;
             buyer: components["schemas"]["SupportBuyer"];
         };
         /** SupportOrderSummary */
@@ -1584,7 +1717,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderOut"];
                 };
             };
-            /** @description Body is not valid JSON */
+            /** @description Body is not valid JSON, or the card or shipping address can't be used (the reason is given) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1602,7 +1735,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The shop or promo codes are off for you */
+            /** @description The card was declined */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The shop, promo codes or card checkout are off for you */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1638,8 +1780,17 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit exceeded */
+            /** @description Too many cards or promo codes refused */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The payment service failed; nothing was charged */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1658,7 +1809,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SeatOrderIn"] | components["schemas"]["ShopOrderIn"];
+                "application/json": components["schemas"]["SeatQuoteIn"] | components["schemas"]["ShopQuoteIn"];
             };
         };
         responses: {

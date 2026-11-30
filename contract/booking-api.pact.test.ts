@@ -17,7 +17,8 @@ import { api, ApiError } from "../src/api/client";
 import { EVENTS_PER_PAGE } from "../src/pages/EventsPage";
 import { SEATS_PER_PAGE } from "../src/pages/EventPage";
 
-const { boolean, eachLike, integer, string, datetime, fromProviderState, regex } = MatchersV3;
+const { atLeastLike, boolean, eachLike, integer, string, datetime, fromProviderState, regex } =
+  MatchersV3;
 
 const BUYER_KEY = "key-user-98";
 const BUYER = { apiKey: BUYER_KEY };
@@ -50,7 +51,12 @@ const order = {
   reference: regex(REFERENCE, "BK-7Q4M-2X9C"),
   total_cents: integer(3500),
   created_at: datetime("yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", "2026-11-27T16:00:00.000000+00:00"),
-  items: eachLike({ seat_id: integer(1), label: string("R1-1"), price_cents: integer(3500) }),
+  // Zero or more: a merch-only order has no seats. The example still shows one.
+  items: atLeastLike(
+    { seat_id: integer(1), label: string("R1-1"), price_cents: integer(3500) },
+    0,
+    1,
+  ),
 };
 const hold = {
   event_id: integer(1),
@@ -478,6 +484,108 @@ describe("booking-web needs from the booking API", () => {
     });
   });
 
+  // Card checkout: the provider turns it on for these ("card checkout is on").
+  const VISA = { number: "4242424242424242", exp_month: 12, exp_year: 2034, cvc: "123" };
+  const paidByCard = { brand: string("visa"), last4: string("4242") };
+
+  it("paying for a seat by card", () => {
+    provider
+      .given("an event with available seats exists")
+      .given("card checkout is on")
+      .uponReceiving("an order for a seat paid by card")
+      .withRequest({
+        method: "POST",
+        path: "/orders",
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
+        body: { seat_ids: [fromProviderState("${seatId}", 1)], payment: VISA },
+      })
+      .willRespondWith({ status: 201, body: { ...order, payment: paidByCard } });
+    return provider.executeTest(async (mock) => {
+      const placed = await asApp(
+        () => api.createOrder({ seatIds: [1] }, BUYER, { card: VISA }),
+        mock.url,
+      );
+      expect(placed.payment).toEqual({ brand: "visa", last4: "4242" });
+    });
+  });
+
+  it("paying for merch by card, shipped to an address", () => {
+    const shipTo = {
+      name: "Ada Lovelace",
+      line1: "1 Main St",
+      line2: "Apt 2",
+      city: "Eagle Mountain",
+      state: "UT",
+      postal_code: "84005",
+      country: "US" as const,
+    };
+    provider
+      .given("the shop has products")
+      .given("card checkout is on")
+      .uponReceiving("a merch order paid by card and shipped")
+      .withRequest({
+        method: "POST",
+        path: "/orders",
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
+        body: {
+          products: [{ product_id: fromProviderState("${merchId}", 9), quantity: 1 }],
+          payment: VISA,
+          shipping_address: shipTo,
+        },
+      })
+      .willRespondWith({
+        status: 201,
+        body: {
+          id: integer(1),
+          reference: regex(REFERENCE, "BK-7Q4M-2X9C"),
+          total_cents: integer(1200),
+          payment: paidByCard,
+          shipping_address: {
+            name: string("Ada Lovelace"),
+            line1: string("1 Main St"),
+            line2: string("Apt 2"),
+            city: string("Eagle Mountain"),
+            state: string("UT"),
+            postal_code: string("84005"),
+          },
+        },
+      });
+    return provider.executeTest(async (mock) => {
+      const placed = await asApp(
+        () =>
+          api.createOrder({ seatIds: [], products: [{ product_id: 9, quantity: 1 }] }, BUYER, {
+            card: VISA,
+            shipTo,
+          }),
+        mock.url,
+      );
+      expect(placed.shipping_address?.state).toBe("UT");
+    });
+  });
+
+  it("a 402 with a reason for a declined card", () => {
+    const declined = { ...VISA, number: "4000000000000002" };
+    provider
+      .given("an event with available seats exists")
+      .given("card checkout is on")
+      .uponReceiving("an order with a declined card")
+      .withRequest({
+        method: "POST",
+        path: "/orders",
+        headers: { "X-API-Key": BUYER_KEY, "Content-Type": "application/json" },
+        body: { seat_ids: [fromProviderState("${seatId}", 1)], payment: declined },
+      })
+      .willRespondWith({ status: 402, body: errorBody });
+    return provider.executeTest(async (mock) => {
+      const refused = await asApp(
+        () => api.createOrder({ seatIds: [1] }, BUYER, { card: declined }).catch((e: unknown) => e),
+        mock.url,
+      );
+      expect(refused).toBeInstanceOf(ApiError);
+      expect((refused as ApiError).status).toBe(402);
+    });
+  });
+
   it("the buyer's orders", () => {
     provider
       .given("the buyer has an order")
@@ -689,7 +797,7 @@ describe("booking-web needs from the booking API", () => {
   });
 
   // Flags are matched by type: on or off, the app reads a boolean for each.
-  const flags = { shop: boolean(true), promo_codes: boolean(true) };
+  const flags = { shop: boolean(true), promo_codes: boolean(true), card_checkout: boolean(false) };
 
   it("which features are on for a visitor", () => {
     provider
@@ -698,7 +806,7 @@ describe("booking-web needs from the booking API", () => {
       .willRespondWith({ status: 200, body: flags });
     return provider.executeTest(async (mock) => {
       const answer = await asApp(() => api.flags(null), mock.url);
-      expect(answer).toEqual({ shop: true, promo_codes: true });
+      expect(answer).toEqual({ shop: true, promo_codes: true, card_checkout: false });
     });
   });
 

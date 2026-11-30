@@ -16,6 +16,11 @@ type Props = {
   notice: string | null;
   pending: boolean;
   onBuy: () => void;
+  /**
+   * Card checkout: whether its fields (shown in the page, not here) are filled
+   * in. Leave out when card checkout is off.
+   */
+  card?: { ready: boolean };
   /** The promo code field, when promo codes are on and there's something to discount. */
   promo: {
     enabled: boolean;
@@ -41,8 +46,10 @@ export function Checkout({
   notice,
   pending,
   onBuy,
+  card,
   promo,
 }: Props) {
+  const waitingForCard = Boolean(signedIn && hasItems && card && !card.ready);
   return (
     <>
       {signedIn && hasItems && promo.enabled && (
@@ -66,7 +73,7 @@ export function Checkout({
         <button
           type="button"
           className="primary"
-          disabled={!hasItems || pending || Boolean(promo.problem)}
+          disabled={!hasItems || pending || Boolean(promo.problem) || waitingForCard}
           onClick={onBuy}
         >
           {pending ? "Placing order…" : hasItems ? buyLabel : emptyLabel}
@@ -75,6 +82,11 @@ export function Checkout({
         <Link className="button primary" to={`/signin?next=${signInNext}`}>
           Sign in to buy
         </Link>
+      )}
+      {waitingForCard && (
+        <p className="muted checkout-hint" data-testid="card-needed">
+          Fill in your card details to buy.
+        </p>
       )}
     </>
   );
