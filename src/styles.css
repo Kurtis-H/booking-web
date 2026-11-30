@@ -427,3 +427,20 @@ button.seat:hover { border-color: var(--accent); }
 .support-cancel textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; resize: vertical; }
 .refund-row th, .refund-row td { color: var(--bad); }
 .support-orders .cancelled-chip { margin-left: 0; }
+
+/* Card checkout */
+.payment { display: grid; gap: 12px; margin: 4px 0 8px; }
+.payment-fields { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.payment-fields legend { font-weight: 700; padding: 0; margin-bottom: 2px; }
+.payment-fields label { font-weight: 600; font-size: .875rem; color: var(--muted); }
+.payment-fields input, .payment-fields select { font: inherit; width: 100%; min-width: 0; padding: 8px 10px;
+  border: 1.5px solid var(--seat-line); border-radius: 10px; background: #fff; }
+.payment-fields input:focus-visible, .payment-fields select:focus-visible { border-color: var(--accent); }
+.payment-fields .hint { margin: 0 0 4px; font-size: .85rem; color: var(--muted); }
+.payment-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.payment-row > div { display: grid; gap: 6px; min-width: 0; }
+.checkout-hint { margin: 6px 0 0; font-size: .85rem; }
+.order-extras { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0 0; }
+.order-extras dt { font-weight: 600; color: var(--muted); }
+.order-extras dd { margin: 0; }
+.order-extras address { font-style: normal; }

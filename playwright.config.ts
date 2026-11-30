@@ -20,12 +20,12 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "flags.spec.ts",
+      testIgnore: ["flags.spec.ts", "checkout.spec.ts"],
       use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL },
     },
     {
       name: "mobile",
-      testIgnore: "flags.spec.ts",
+      testIgnore: ["flags.spec.ts", "checkout.spec.ts"],
       use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL },
     },
     {
@@ -34,6 +34,15 @@ export default defineConfig({
       name: "flags",
       testMatch: "flags.spec.ts",
       dependencies: ["chromium", "mobile"],
+      fullyParallel: false,
+      use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL },
+    },
+    {
+      // Turns card checkout on in the shared API, which makes a card part of
+      // every order: it runs alone, after everything else.
+      name: "checkout",
+      testMatch: "checkout.spec.ts",
+      dependencies: ["flags"],
       fullyParallel: false,
       use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL },
     },

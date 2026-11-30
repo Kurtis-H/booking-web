@@ -15,6 +15,9 @@ export type SupportOrder = Schemas["SupportOrderOut"];
 export type SupportBuyer = Schemas["SupportBuyerOut"];
 export type Account = Schemas["AccountOut"];
 export type Session = Schemas["SessionOut"];
+/** A card to pay with. Test cards only; only its brand and last four are ever kept. */
+export type Card = Schemas["CardIn"];
+export type ShippingAddress = Schemas["ShippingAddressIn"];
 /**
  * Who is calling: a session from signing in with an email and password, or an
  * API key. Keys are for test tools and scripts; people sign in.
@@ -29,7 +32,10 @@ export function onSessionEnded(listener: () => void): () => void {
 }
 
 /** Which features are on for the caller (GET /flags). */
-export type Flags = { shop: boolean; promo_codes: boolean };
+export type Flags = { shop: boolean; promo_codes: boolean; card_checkout: boolean };
+
+/** How an order is paid, when card checkout is on: a card, and an address for merch. */
+export type Payment = { card: Card; shipTo?: ShippingAddress };
 
 /** What to buy: seats, products, a promo code. Empty parts are left out of the request. */
 export type Basket = {
@@ -199,11 +205,19 @@ export const api = {
     request<void>(`/events/${eventId}/hold`, { method: "DELETE", credential }),
   getStats: (id: number, signal?: AbortSignal) =>
     request<EventStats>(`/events/${id}/stats`, { signal }),
-  /** Buy seats, or a whole basket (seats, products and a promo code). */
-  createOrder: (basket: number[] | Basket, credential: AuthCredential) =>
+  /**
+   * Buy seats, or a whole basket (seats, products and a promo code), paid by
+   * card when card checkout is on. The card goes in this request only: it's
+   * kept out of the basket, so it never reaches a quote or the query cache.
+   */
+  createOrder: (basket: number[] | Basket, credential: AuthCredential, payment?: Payment) =>
     request<Order>("/orders", {
       method: "POST",
-      body: orderBody(Array.isArray(basket) ? { seatIds: basket } : basket),
+      body: {
+        ...orderBody(Array.isArray(basket) ? { seatIds: basket } : basket),
+        ...(payment ? { payment: payment.card } : {}),
+        ...(payment?.shipTo ? { shipping_address: payment.shipTo } : {}),
+      },
       credential,
     }),
   /** What a basket would cost, promo code applied, without buying it. */

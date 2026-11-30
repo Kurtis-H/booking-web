@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { api, ApiError, type Basket } from "../api/client";
+import { api, ApiError, type Basket, type Payment } from "../api/client";
 import { required, useAuth } from "../auth";
 import { ProductList } from "../components/ProductList";
 import { Checkout } from "../components/Checkout";
+import { useCardCheckout } from "../components/PaymentFields";
 import { LoadError, Loading } from "../components/Status";
 import {
   buyLabel,
@@ -46,8 +47,12 @@ export function ShopPage() {
     retry: false,
   });
 
+  // Card checkout: merch is shipped, so it asks for an address as well as a card.
+  const card = useCardCheckout(Boolean(credential) && flags.card_checkout, true);
+
   const order = useMutation({
-    mutationFn: (bought: Basket) => api.createOrder(bought, required(credential)),
+    mutationFn: ({ bought, payment }: { bought: Basket; payment?: Payment }) =>
+      api.createOrder(bought, required(credential), payment),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["merch"] });
@@ -132,7 +137,8 @@ export function ShopPage() {
             totalCents={total}
             notice={notice}
             pending={order.isPending}
-            onBuy={() => order.mutate(basket)}
+            onBuy={() => order.mutate({ bought: basket, payment: card.payment })}
+            card={card.fields ? card : undefined}
             promo={{
               enabled: flags.promo_codes,
               applied: promoCode,

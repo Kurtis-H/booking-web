@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatCents } from "../lib/format";
 import { PromoField } from "./PromoField";
@@ -16,6 +17,8 @@ type Props = {
   notice: string | null;
   pending: boolean;
   onBuy: () => void;
+  /** Card checkout's fields, and whether they're filled in; leave out when it's off. */
+  card?: { fields: ReactNode; ready: boolean };
   /** The promo code field, when promo codes are on and there's something to discount. */
   promo: {
     enabled: boolean;
@@ -41,8 +44,10 @@ export function Checkout({
   notice,
   pending,
   onBuy,
+  card,
   promo,
 }: Props) {
+  const waitingForCard = Boolean(signedIn && hasItems && card && !card.ready);
   return (
     <>
       {signedIn && hasItems && promo.enabled && (
@@ -54,6 +59,7 @@ export function Checkout({
           discountCents={promo.discountCents}
         />
       )}
+      {signedIn && hasItems && card?.fields}
       <p className="total">
         Total: <strong data-testid="order-total">{formatCents(totalCents)}</strong>
       </p>
@@ -66,7 +72,7 @@ export function Checkout({
         <button
           type="button"
           className="primary"
-          disabled={!hasItems || pending || Boolean(promo.problem)}
+          disabled={!hasItems || pending || Boolean(promo.problem) || waitingForCard}
           onClick={onBuy}
         >
           {pending ? "Placing order…" : hasItems ? buyLabel : emptyLabel}
@@ -75,6 +81,11 @@ export function Checkout({
         <Link className="button primary" to={`/signin?next=${signInNext}`}>
           Sign in to buy
         </Link>
+      )}
+      {waitingForCard && (
+        <p className="muted checkout-hint" data-testid="card-needed">
+          Fill in your card{card?.fields ? " details" : ""} to buy.
+        </p>
       )}
     </>
   );

@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
-import type { EventSummary, Order, Product, Seat } from "../api/client";
+import type { EventSummary, Order, Product, Seat, ShippingAddress } from "../api/client";
+import { cardProblem, DECLINES, digitsOf, TEST_CARDS, US_STATES, type CardIn } from "./fakeCards";
 
 /**
  * An in-memory stand-in for the booking API, used by component tests.
@@ -26,6 +27,8 @@ type State = {
   products: Product[];
   promos: Map<string, Promo>;
   flags: Record<FlagName, FakeFlag>;
+  /** Refused cards per buyer, for the card-testing limit. */
+  cardFailures: Map<string, number>;
   /** Email (lower case) -> account. Seeded accounts sign in as a demo key's buyer. */
   accounts: Map<string, Account>;
   /** Session token -> whose it is. Signing out revokes it. */
@@ -36,16 +39,18 @@ type State = {
 
 type Account = { owner: string; name: string; password: string };
 
-type FlagName = "shop" | "promo_codes";
+type FlagName = "shop" | "promo_codes" | "card_checkout";
 /**
  * A flag as the fake API holds it. `onlyFor` stands in for a partial
  * rollout: those buyers have it, and so does no one else (visitors included).
  */
 type FakeFlag = { enabled: boolean; onlyFor?: string[] };
 
-const ALL_ON = (): Record<FlagName, FakeFlag> => ({
+/** As the API starts: everything on, except card checkout. */
+const DEFAULT_FLAGS = (): Record<FlagName, FakeFlag> => ({
   shop: { enabled: true },
   promo_codes: { enabled: true },
+  card_checkout: { enabled: false },
 });
 
 /** Whether a flag is on for this caller (null: a visitor), by the API's rules. */
@@ -78,7 +83,8 @@ export const db: State = {
   holds: new Map(),
   products: [],
   promos: new Map(),
-  flags: ALL_ON(),
+  flags: DEFAULT_FLAGS(),
+  cardFailures: new Map(),
   accounts: new Map(),
   sessions: new Map(),
   loginFailures: new Map(),
@@ -185,7 +191,8 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
       max_per_order: 4,
     },
   );
-  db.flags = ALL_ON();
+  db.flags = DEFAULT_FLAGS();
+  db.cardFailures = new Map();
   db.promos = new Map<string, Promo>([
     ["WELCOME10", { percent_off: 10, applies_to: "all", uses: 0 }],
     [
@@ -208,7 +215,66 @@ type Body = {
   seat_ids?: number[];
   products?: { product_id: number; quantity: number }[];
   promo_code?: string;
+  payment?: CardIn;
+  shipping_address?: ShippingAddress;
 };
+
+const CARD_FAILURES_ALLOWED = 5;
+const badRequest = (detail: string) => HttpResponse.json({ detail }, { status: 400 });
+
+/**
+ * The card and address to use, checked the way the API does (app/routes/orders.py):
+ * required with card checkout on, refused (403) with it off.
+ */
+function checkout(owner: string, body: Body) {
+  if (!flagOn("card_checkout", owner)) {
+    if (body.payment || body.shipping_address) {
+      return {
+        error: forbidden(
+          "Paying by card at checkout, with a shipping address for merch isn't available to you yet",
+        ),
+      };
+    }
+    return { card: null, address: null };
+  }
+  if (!body.payment) return { error: badRequest("Add a card to pay with.") };
+  if ((db.cardFailures.get(owner) ?? 0) >= CARD_FAILURES_ALLOWED) {
+    return {
+      error: HttpResponse.json(
+        { detail: "Too many cards were refused. Please wait before trying another." },
+        { status: 429, headers: { "Retry-After": "900" } },
+      ),
+    };
+  }
+  const problem = cardProblem(body.payment);
+  if (problem) return { error: refuseCard(owner, 400, problem) };
+  let address: ShippingAddress | null = null;
+  if (body.shipping_address) {
+    const a = body.shipping_address;
+    const state = a.state.trim().toUpperCase();
+    if (!US_STATES.has(state)) {
+      return { error: badRequest("Enter a two-letter US state code, such as UT.") };
+    }
+    if (!/^\d{5}(-\d{4})?$/.test(a.postal_code.trim())) {
+      return { error: badRequest("Enter a ZIP code: 12345 or 12345-6789.") };
+    }
+    address = {
+      name: a.name.trim(),
+      line1: a.line1.trim(),
+      line2: a.line2?.trim() || null,
+      city: a.city.trim(),
+      state,
+      postal_code: a.postal_code.trim(),
+      country: "US",
+    };
+  }
+  return { card: body.payment, address };
+}
+
+function refuseCard(owner: string, status: number, detail: string) {
+  db.cardFailures.set(owner, (db.cardFailures.get(owner) ?? 0) + 1);
+  return HttpResponse.json({ detail }, { status });
+}
 
 /** Price a basket the way the API does. Returns a 4xx response if it can't be bought. */
 function price(owner: string, body: Body) {
@@ -442,6 +508,7 @@ export const handlers = [
     return HttpResponse.json({
       shop: flagOn("shop", key),
       promo_codes: flagOn("promo_codes", key),
+      card_checkout: flagOn("card_checkout", key),
     });
   }),
 
@@ -481,7 +548,10 @@ export const handlers = [
   http.post("*/api/orders", async ({ request }) => {
     const owner = caller(request);
     if (!owner) return unauthorized();
-    const priced = price(owner, (await request.json()) as Body);
+    const body = (await request.json()) as Body;
+    const paying = checkout(owner, body);
+    if ("error" in paying) return paying.error;
+    const priced = price(owner, body);
     if ("error" in priced) return priced.error;
     const { seats, lines } = priced;
     if (seats.some((s) => s!.status !== "available")) {
@@ -489,6 +559,24 @@ export const handlers = [
     }
     if (seats.some((s) => ![null, owner].includes(heldBy(s!.id)))) {
       return conflict("One or more seats are held by another buyer");
+    }
+    let payment: { brand: string; last4: string } | null = null;
+    if (paying.card) {
+      // Merch is shipped; tickets and add-ons aren't.
+      const ships = lines.some((l) => l.product!.event_id === null);
+      if (ships && !paying.address) return badRequest("Add a shipping address for the merch.");
+      if (!ships && paying.address) {
+        return badRequest("Only merch is shipped: leave out the shipping address for this order.");
+      }
+      const digits = digitsOf(paying.card.number);
+      const [brand, outcome] = TEST_CARDS[digits]!;
+      if (outcome !== "approved") {
+        const [status, detail] = DECLINES[outcome];
+        return status === 402
+          ? refuseCard(owner, status, detail)
+          : HttpResponse.json({ detail }, { status });
+      }
+      payment = { brand, last4: digits.slice(-4) };
     }
     seats.forEach((s) => (s!.status = "sold"));
     for (const { product, quantity } of lines) {
@@ -522,6 +610,8 @@ export const handlers = [
       cancel_by: cancelBy([...eventIds]),
       cancelled_at: null,
       refund_cents: 0,
+      payment,
+      shipping_address: paying.address,
     };
     db.orders.push(order);
     return HttpResponse.json(publicOrder(order), { status: 201 });
@@ -530,7 +620,23 @@ export const handlers = [
   http.post("*/api/quote", async ({ request }) => {
     const owner = caller(request);
     if (!owner) return unauthorized();
-    const priced = price(owner, (await request.json()) as Body);
+    const body = (await request.json()) as Body;
+    // A quote is only a price: its schema has no card or address.
+    if (body.payment || body.shipping_address) {
+      return HttpResponse.json(
+        {
+          detail: [
+            {
+              type: "extra_forbidden",
+              loc: ["body", "payment"],
+              msg: "Extra inputs are not permitted",
+            },
+          ],
+        },
+        { status: 422 },
+      );
+    }
+    const priced = price(owner, body);
     if ("error" in priced) return priced.error;
     return HttpResponse.json({
       seats_cents: priced.seatsCents,

@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError, type Basket, type Hold } from "../api/client";
+import { api, ApiError, type Basket, type Payment, type Hold } from "../api/client";
 import { required, useAuth } from "../auth";
 import { DateBadge } from "../components/DateBadge";
 import { HoldTimer } from "../components/HoldTimer";
 import { ProductList } from "../components/ProductList";
 import { Checkout } from "../components/Checkout";
+import { useCardCheckout } from "../components/PaymentFields";
 import {
   buyLabel,
   itemCount,
@@ -154,8 +155,12 @@ export function EventPage() {
     retry: false,
   });
 
+  // Card checkout: seats and add-ons aren't shipped, so only a card is asked for.
+  const card = useCardCheckout(Boolean(credential) && flags.card_checkout, false);
+
   const order = useMutation({
-    mutationFn: (bought: Basket) => api.createOrder(bought, required(credential)),
+    mutationFn: ({ bought, payment }: { bought: Basket; payment?: Payment }) =>
+      api.createOrder(bought, required(credential), payment),
     onSuccess: async (created) => {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
       setQuantities(new Map());
@@ -346,7 +351,8 @@ export function EventPage() {
             totalCents={total}
             notice={notice}
             pending={order.isPending}
-            onBuy={() => order.mutate(basket)}
+            onBuy={() => order.mutate({ bought: basket, payment: card.payment })}
+            card={card.fields ? card : undefined}
             promo={{
               enabled: flags.promo_codes,
               applied: promoCode,
