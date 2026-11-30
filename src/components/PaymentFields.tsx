@@ -2,8 +2,8 @@ import { useId, useState, type ReactNode } from "react";
 import type { Card, Payment, ShippingAddress } from "../api/client";
 
 /** The card as typed. Only ever in this page's memory: never stored, never in the URL. */
-export type CardForm = { number: string; expiry: string; cvc: string };
-export type AddressForm = {
+type CardForm = { number: string; expiry: string; cvc: string };
+type AddressForm = {
   name: string;
   line1: string;
   line2: string;
@@ -12,8 +12,8 @@ export type AddressForm = {
   postalCode: string;
 };
 
-export const EMPTY_CARD: CardForm = { number: "", expiry: "", cvc: "" };
-export const EMPTY_ADDRESS: AddressForm = {
+const EMPTY_CARD: CardForm = { number: "", expiry: "", cvc: "" };
+const EMPTY_ADDRESS: AddressForm = {
   name: "",
   line1: "",
   line2: "",
@@ -23,7 +23,7 @@ export const EMPTY_ADDRESS: AddressForm = {
 };
 
 /** US states, DC and the territories, as the API takes them. */
-export const US_STATES = [
+const US_STATES = [
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN",
   "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
   "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT",
@@ -35,7 +35,7 @@ export const US_STATES = [
  * checked here; the API checks the rest (the checksum, that it's a test
  * card, the expiry) and says what's wrong.
  */
-export function cardFromForm(form: CardForm): Card | null {
+function cardFromForm(form: CardForm): Card | null {
   const digits = form.number.replace(/[\s-]/g, "");
   const expiry = /^\s*(\d{1,2})\s*\/\s*(\d{2}|\d{4})\s*$/.exec(form.expiry);
   const cvc = form.cvc.trim();
@@ -47,7 +47,7 @@ export function cardFromForm(form: CardForm): Card | null {
 }
 
 /** The address to send, or null while a required part is missing. */
-export function addressFromForm(form: AddressForm): ShippingAddress | null {
+function addressFromForm(form: AddressForm): ShippingAddress | null {
   const name = form.name.trim();
   const line1 = form.line1.trim();
   const city = form.city.trim();
@@ -77,7 +77,7 @@ type Props = {
  * Card and shipping fields for checkout. The demo's card processor takes test
  * cards only, so the fields say so, and which one to use.
  */
-export function PaymentFields({ card, onCard, address, onAddress }: Props) {
+function PaymentFields({ card, onCard, address, onAddress }: Props) {
   const id = useId();
   const field = (name: string) => `${id}-${name}`;
   return (

@@ -35,6 +35,36 @@ function useAttempt(fallback = "/") {
   return { error, busy, attempt, next: params.get("next") };
 }
 
+/** The email field, the same on sign-in and sign-up. */
+function EmailField({
+  value,
+  onChange,
+  invalid,
+}: {
+  value: string;
+  onChange: (email: string) => void;
+  invalid: boolean;
+}) {
+  return (
+    <Field id="email" label="Email" invalid={invalid}>
+      {(describedBy) => (
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          inputMode="email"
+          spellCheck={false}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+        />
+      )}
+    </Field>
+  );
+}
+
 function Field({
   id,
   label,
@@ -98,22 +128,7 @@ export function SignInPage() {
           <p className="muted">Sign in to buy seats and see your orders.</p>
         )}
         <form onSubmit={onSubmit} className="form" noValidate>
-          <Field id="email" label="Email" invalid={invalid}>
-            {(describedBy) => (
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                spellCheck={false}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={invalid || undefined}
-                aria-describedby={describedBy}
-              />
-            )}
-          </Field>
+          <EmailField value={email} onChange={setEmail} invalid={invalid} />
           <Field id="password" label="Password" invalid={invalid}>
             {(describedBy) => (
               <input
@@ -221,22 +236,7 @@ export function SignUpPage() {
               />
             )}
           </Field>
-          <Field id="email" label="Email" invalid={invalid}>
-            {(describedBy) => (
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                spellCheck={false}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={invalid || undefined}
-                aria-describedby={describedBy}
-              />
-            )}
-          </Field>
+          <EmailField value={email} onChange={setEmail} invalid={invalid} />
           <Field
             id="new-password"
             label="Password"

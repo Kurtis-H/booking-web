@@ -59,7 +59,7 @@ const ARTICLES = [
 
 export const NOT_YOURS =
   "I can only help with your own orders, and I couldn't find that one on your account. Check the reference on your order page.";
-export const OFF_TOPIC =
+const OFF_TOPIC =
   "I can help with tickets, orders, payments and your account. For anything else, contact support and include your order reference.";
 
 const REFERENCE = /\bBK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}\b/gi;

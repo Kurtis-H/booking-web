@@ -94,7 +94,7 @@ export const db: State = {
 
 /** The real API's seed data uses this password for every demo account. */
 export const DEMO_PASSWORD = "booking-demo-password";
-export const DEMO_ACCOUNTS: Record<string, string> = {
+const DEMO_ACCOUNTS: Record<string, string> = {
   "user1@example.test": "key-user-1",
   "user2@example.test": "key-user-2",
   "support@example.test": "key-support",
