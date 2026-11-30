@@ -7,7 +7,7 @@ import { chatErrorMessage } from "../lib/errors";
 import { oneLine } from "../lib/text";
 import { usePageTitle } from "../lib/page";
 
-export const MAX_MESSAGE = 500;
+const MAX_MESSAGE = 500;
 const SUGGESTIONS = [
   "How long can I hold seats?",
   "How do I get a refund?",

@@ -34,7 +34,7 @@ export const DECLINES: Record<Exclude<Outcome, "approved">, [status: number, det
   ],
 };
 
-export const TEST_CARDS_ONLY =
+const TEST_CARDS_ONLY =
   "This demo only takes test cards, such as 4242 4242 4242 4242. Never enter a real card.";
 
 export type CardIn = { number: string; exp_month: number; exp_year: number; cvc: string };

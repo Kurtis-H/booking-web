@@ -29,6 +29,8 @@ jobs:
       - name: Formatting (Prettier)
         run: npm run format:check
       - run: npm run typecheck
+      - name: No unused files, exports or dependencies (knip)
+        run: npm run knip
       - name: Unit and component tests (80% coverage required)
         run: npm run test:coverage
       - name: Consumer contract (Pact) against a mock of the booking API
