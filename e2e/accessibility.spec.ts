@@ -225,3 +225,11 @@ test("every control shows where keyboard focus is", async ({ signedInPage: page,
   }
   expect(missing).toEqual([]);
 });
+
+test("help chat, with a conversation", async ({ signedInPage: page }) => {
+  await page.goto("/help");
+  await expectNoViolations(page);
+  await page.getByRole("button", { name: "How do I get a refund?" }).click();
+  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("24 hours");
+  await expectNoViolations(page);
+});

@@ -318,6 +318,102 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a question for the support assistant",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the buyer has an order"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "message": "How long can I hold seats?"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "X-API-Key": [
+            "key-user-98"
+          ]
+        },
+        "method": "POST",
+        "path": "/chat"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "guarded": false,
+            "reply": "Holding seats: You can hold seats for 10 minutes while you decide.",
+            "sources": [
+              {
+                "id": "holds",
+                "title": "Holding seats"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.guarded": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reply": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.sources": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.sources[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.sources[*].title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a quote for merch with a promo code",
       "pending": false,
       "providerStates": [

@@ -559,6 +559,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Ask the support assistant. It answers from the help center and your own
+         *     orders only, and every reply is checked before it's sent.
+         */
+        post: operations["ask_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -656,6 +677,47 @@ export interface components {
              * @example 123
              */
             cvc: string;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /**
+             * Message
+             * @description One question, on one line.
+             * @example How long is a hold?
+             */
+            message: string;
+        };
+        /**
+         * ChatOut
+         * @description The assistant's reply, already checked by the guardrails.
+         */
+        ChatOut: {
+            /** Reply */
+            reply: string;
+            /**
+             * Sources
+             * @description The help articles the reply could draw on.
+             */
+            sources?: components["schemas"]["ChatSource"][];
+            /**
+             * Guarded
+             * @description True when a guardrail changed or replaced the reply.
+             * @default false
+             */
+            guarded: boolean;
+        };
+        /** ChatSource */
+        ChatSource: {
+            /**
+             * Id
+             * @example holds
+             */
+            id: string;
+            /**
+             * Title
+             * @example Holding seats
+             */
+            title: string;
         };
         /** EventCreated */
         EventCreated: {
@@ -3068,6 +3130,75 @@ export interface operations {
             };
             /** @description Rate limit exceeded */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ask_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, an ended session, or an unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded, or too many messages */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The assistant can't be reached */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

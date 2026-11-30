@@ -18,6 +18,8 @@ export type Session = Schemas["SessionOut"];
 /** A card to pay with. Test cards only; only its brand and last four are ever kept. */
 export type Card = Schemas["CardIn"];
 export type ShippingAddress = Schemas["ShippingAddressIn"];
+/** The support assistant's reply, already checked by the API's guardrails. */
+export type ChatReply = Schemas["ChatOut"];
 /**
  * Who is calling: a session from signing in with an email and password, or an
  * API key. Keys are for test tools and scripts; people sign in.
@@ -252,4 +254,7 @@ export const api = {
   /** Support staff only: a buyer's recent orders and the seats they hold now. */
   supportBuyer: (buyerId: number, credential: AuthCredential, signal?: AbortSignal) =>
     request<SupportBuyer>(`/support/buyers/${buyerId}`, { credential, signal }),
+  /** Ask the support assistant; it answers from the help center and your own orders. */
+  chat: (message: string, credential: AuthCredential) =>
+    request<ChatReply>("/chat", { method: "POST", body: { message }, credential }),
 };

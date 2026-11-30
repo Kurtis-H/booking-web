@@ -44,6 +44,7 @@ export function Layout() {
           </NavLink>
           {flags.shop && <NavLink to="/shop">Shop</NavLink>}
           {credential && <NavLink to="/orders">My orders</NavLink>}
+          <NavLink to="/help">Help</NavLink>
           {credential ? (
             <button type="button" className="link-button" onClick={signOut}>
               Sign out
