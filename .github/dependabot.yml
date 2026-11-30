@@ -5,15 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # eslint-plugin-jsx-a11y's peer range stops at ESLint 9 and openapi-typescript's
+    # at TypeScript 5, though both work with the newer ones (lint, types, tests and
+    # the build all pass): package.json's "overrides" lets them share ours. Remove
+    # each override once the package widens its range.
     ignore:
-      # eslint-plugin-jsx-a11y supports ESLint 9 at most; ESLint 10 breaks npm ci.
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@eslint/js"
-        update-types: ["version-update:semver-major"]
-      # openapi-typescript and typescript-eslint support TypeScript 5 only.
+      # TypeScript 7 is the Go rewrite; typescript-eslint supports below 6.1.
       - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+        versions: [">=6.1.0"]
     groups:
       testing:
         patterns:
