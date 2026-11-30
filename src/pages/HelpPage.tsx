@@ -35,7 +35,11 @@ export function HelpPage() {
     },
   });
 
-  useEffect(() => end.current?.scrollIntoView?.({ block: "nearest" }), [turns]);
+  // Braces matter: Chrome's scrollIntoView returns a value, and an effect may
+  // only return a cleanup function. Returning it crashed the page.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "nearest" });
+  }, [turns]);
 
   if (!credential) {
     return (
@@ -89,27 +93,29 @@ export function HelpPage() {
             </ul>
           </div>
         ) : (
-          <ol className="chat-log" role="log" aria-label="Conversation" aria-live="polite">
-            {turns.map((turn) => (
-              <li key={turn.id} className={`chat-turn chat-${turn.from}`}>
-                <span className="visually-hidden">
-                  {turn.from === "you" ? "You said:" : "Assistant:"}
-                </span>
-                <p className="chat-text">{turn.text}</p>
-                {turn.reply && turn.reply.sources && turn.reply.sources.length > 0 && (
-                  <p className="small muted chat-sources">
-                    From the help center: {turn.reply.sources.map((s) => s.title).join(", ")}
-                  </p>
-                )}
-              </li>
-            ))}
-            {ask.isPending && (
-              <li className="chat-turn chat-assistant muted" aria-label="The assistant is typing">
-                …
-              </li>
-            )}
-            <li ref={end} aria-hidden="true" className="chat-end" />
-          </ol>
+          <div className="chat-log" role="log" aria-label="Conversation" aria-live="polite">
+            <ol className="chat-list">
+              {turns.map((turn) => (
+                <li key={turn.id} className={`chat-turn chat-${turn.from}`}>
+                  <span className="visually-hidden">
+                    {turn.from === "you" ? "You said:" : "Assistant:"}
+                  </span>
+                  <p className="chat-text">{turn.text}</p>
+                  {turn.reply && turn.reply.sources && turn.reply.sources.length > 0 && (
+                    <p className="small muted chat-sources">
+                      From the help center: {turn.reply.sources.map((s) => s.title).join(", ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+              {ask.isPending && (
+                <li className="chat-turn chat-assistant muted" aria-label="The assistant is typing">
+                  …
+                </li>
+              )}
+              <li ref={end} aria-hidden="true" className="chat-end" />
+            </ol>
+          </div>
         )}
 
         {ask.isError && (

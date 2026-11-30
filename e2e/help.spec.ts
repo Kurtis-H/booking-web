@@ -12,10 +12,11 @@ test("a buyer asks the assistant about holds and about their own order", async (
     headers: { "X-API-Key": buyerKey },
     data: { seat_ids: [event.seatIds[0]] },
   });
+  expect(placed.status()).toBe(201);
   const { reference } = (await placed.json()) as { reference: string };
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Help" }).click();
+  await page.getByRole("link", { name: "Ask the help assistant" }).click();
   await page.getByRole("button", { name: "How long can I hold seats?" }).click();
   const log = page.getByRole("log", { name: "Conversation" });
   await expect(log).toContainText("hold seats for 10 minutes");
@@ -34,9 +35,10 @@ test("the assistant won't describe another buyer's order", async ({
 }) => {
   const event = await newEvent(1);
   const placed = await bookingApi.post("/orders", {
-    headers: { "X-API-Key": "key-user-77" },
+    headers: { "X-API-Key": "key-user-59" },
     data: { seat_ids: event.seatIds },
   });
+  expect(placed.status()).toBe(201);
   const { reference } = (await placed.json()) as { reference: string };
 
   await page.goto("/help");

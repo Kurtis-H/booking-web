@@ -44,7 +44,6 @@ export function Layout() {
           </NavLink>
           {flags.shop && <NavLink to="/shop">Shop</NavLink>}
           {credential && <NavLink to="/orders">My orders</NavLink>}
-          <NavLink to="/help">Help</NavLink>
           {credential ? (
             <button type="button" className="link-button" onClick={signOut}>
               Sign out
@@ -64,6 +63,9 @@ export function Layout() {
         <p>
           A demo ticketing app, built and tested as part of a QA portfolio. No real tickets are
           sold.
+        </p>
+        <p>
+          Questions? <Link to="/help">Ask the help assistant</Link>
         </p>
         <p>
           <Link to="/support">Support console</Link> (for support staff)

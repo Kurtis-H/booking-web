@@ -450,7 +450,8 @@ button.seat:hover { border-color: var(--accent); }
 .chat { padding: 18px; display: grid; gap: 14px; }
 .chat-empty { display: grid; gap: 8px; }
 .chat-suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.chat-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
+.chat-log { max-height: 60vh; overflow-y: auto; }
+.chat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .chat-turn { max-width: 85%; padding: 10px 14px; border-radius: 14px; }
 .chat-you { justify-self: end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
 .chat-assistant { justify-self: start; background: var(--accent-soft); border-bottom-left-radius: 4px; }
