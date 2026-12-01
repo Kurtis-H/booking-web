@@ -1,7 +1,15 @@
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "../test/setup";
-import { api, ApiError, REQUEST_TIMEOUT_MS, RequestTimeoutError, request } from "./client";
+import {
+  api,
+  ApiError,
+  MAX_MERCH_PAGES,
+  nextMerchCursor,
+  REQUEST_TIMEOUT_MS,
+  RequestTimeoutError,
+  request,
+} from "./client";
 
 describe("request", () => {
   it("sends the API key and JSON body", async () => {
@@ -92,5 +100,62 @@ describe("api", () => {
     const page = await api.listEvents(5, 10);
     expect(page.items.map((e) => e.id)).toEqual([11, 12, 13, 14, 15]);
     expect(page.total).toBe(30);
+  });
+});
+
+describe("merch paging", () => {
+  const item = (id: number) => ({
+    id,
+    event_id: null,
+    name: `Item ${id}`,
+    description: "",
+    category: "merch",
+    price_cents: 100,
+    stock_left: null,
+    max_per_order: 5,
+  });
+
+  it("follows the Link header until the last page", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/products", ({ request: r }) => {
+        const after = Number(new URL(r.url).searchParams.get("after"));
+        asked.push(new URL(r.url).search);
+        const page = [after + 1, after + 2].filter((id) => id <= 5).map(item);
+        const headers: Record<string, string> =
+          after + 2 < 5 ? { Link: `</products?limit=100&after=${after + 2}>; rel="next"` } : {};
+        return HttpResponse.json(page, { headers });
+      }),
+    );
+    expect((await api.merch()).map((p) => p.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(asked).toEqual(["?limit=100&after=0", "?limit=100&after=2", "?limit=100&after=4"]);
+  });
+
+  it("takes only the cursor from the link, never its host", () => {
+    expect(nextMerchCursor('<https://evil.example/products?after=9>; rel="next"', 0)).toBe(9);
+    expect(nextMerchCursor('</products?limit=100&after=42>; rel="next"', 0)).toBe(42);
+    expect(nextMerchCursor('</products?after=42>; rel="prev"', 0)).toBeNull();
+    expect(nextMerchCursor(null, 0)).toBeNull();
+  });
+
+  it("stops if the cursor doesn't move forward, so a bad server can't loop it", () => {
+    expect(nextMerchCursor('</products?after=7>; rel="next"', 7)).toBeNull();
+    expect(nextMerchCursor('</products?after=3>; rel="next"', 7)).toBeNull();
+    expect(nextMerchCursor('</products?after=1e400>; rel="next"', 7)).toBeNull();
+  });
+
+  it("gives up after too many pages instead of loading forever", async () => {
+    let calls = 0;
+    server.use(
+      http.get("*/api/products", ({ request: r }) => {
+        calls++;
+        const after = Number(new URL(r.url).searchParams.get("after"));
+        return HttpResponse.json([item(after + 1)], {
+          headers: { Link: `</products?after=${after + 1}>; rel="next"` },
+        });
+      }),
+    );
+    await expect(api.merch()).rejects.toThrow("more merch than this app can show");
+    expect(calls).toBe(MAX_MERCH_PAGES);
   });
 });

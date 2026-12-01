@@ -656,9 +656,28 @@ export const handlers = [
     return HttpResponse.json(db.products.filter((p) => p.event_id === id));
   }),
 
-  http.get("*/api/products", () =>
-    HttpResponse.json(db.products.filter((p) => p.event_id === null)),
-  ),
+  // Paged by id like the real API: up to `limit`, and a Link header while there's more.
+  http.get("*/api/products", ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const limit = Number(params.get("limit") ?? 50);
+    const after = Number(params.get("after") ?? 0);
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100 ||
+      !Number.isInteger(after) ||
+      after < 0
+    ) {
+      return HttpResponse.json({ detail: [{ msg: "invalid paging" }] }, { status: 422 });
+    }
+    const merch = db.products.filter((p) => p.event_id === null && p.id > after);
+    const page = merch.slice(0, limit);
+    const headers: Record<string, string> =
+      merch.length > limit
+        ? { Link: `</products?limit=${limit}&after=${page[page.length - 1]!.id}>; rel="next"` }
+        : {};
+    return HttpResponse.json(page, { headers });
+  }),
 
   http.put("*/api/events/:id/hold", async ({ params, request }) => {
     const owner = caller(request);
