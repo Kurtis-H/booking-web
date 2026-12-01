@@ -396,7 +396,11 @@ export interface paths {
         };
         /**
          * Merch
-         * @description Merch, sold on its own or with seats.
+         * @description Merch, sold on its own or with seats, in pages of up to 100 by id.
+         *
+         *     The list shape stays the same as before paging; the `Link` header says
+         *     where the next page is. Paging by id (not offset) means merch added while
+         *     a client pages through is never skipped or repeated.
          */
         get: operations["merch_products_get"];
         put?: never;
@@ -2486,7 +2490,11 @@ export interface operations {
     };
     merch_products_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                /** @description Merch after this id */
+                after?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2496,10 +2504,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description The next page, as `</products?limit=N&after=ID>; rel="next"`. Absent on the last page. */
+                    Link?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
