@@ -361,8 +361,13 @@ describe("booking-web needs from the booking API", () => {
   it("the merch", () => {
     provider
       .given("the shop has products")
-      .uponReceiving("a request for the merch")
-      .withRequest({ method: "GET", path: "/products", headers: { Accept: "application/json" } })
+      .uponReceiving("a request for the first page of merch")
+      .withRequest({
+        method: "GET",
+        path: "/products",
+        query: { limit: "100", after: "0" },
+        headers: { Accept: "application/json" },
+      })
       .willRespondWith({
         status: 200,
         body: eachLike({

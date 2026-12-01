@@ -95,6 +95,8 @@ type RequestOptions = {
    * already gone, which isn't news to someone signing out.
    */
   signingOut?: boolean;
+  /** Called with the response headers of a successful request, for paging. */
+  onHeaders?: (headers: Headers) => void;
 };
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -131,6 +133,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       }
       throw await toApiError(response);
     }
+    options.onHeaders?.(response.headers);
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   } catch (error) {
@@ -153,6 +156,22 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
   const retryAfter = Number(response.headers.get("Retry-After"));
   return new ApiError(response.status, message, retryAfter > 0 ? retryAfter : undefined);
+}
+
+export const MERCH_PAGE = 100;
+/** A guard against a server that keeps sending "next": 100 pages is 10,000 items. */
+export const MAX_MERCH_PAGES = 100;
+
+/**
+ * The `after` cursor from a `Link: </products?limit=100&after=42>; rel="next"`
+ * header, or null on the last page. Only the cursor is taken: the app builds
+ * the next URL itself rather than following a URL from a response. A cursor
+ * that doesn't move forward also ends paging, so a bad server can't loop us.
+ */
+export function nextMerchCursor(link: string | null, current: number): number | null {
+  const next = link?.split(",").find((part) => /;\s*rel="?next"?/.test(part));
+  const after = Number(next?.match(/[?&]after=(\d+)/)?.[1]);
+  return Number.isSafeInteger(after) && after > current ? after : null;
 }
 
 export const api = {
@@ -227,7 +246,24 @@ export const api = {
     request<Quote>("/quote", { method: "POST", body: orderBody(basket), credential, signal }),
   eventProducts: (eventId: number, signal?: AbortSignal) =>
     request<Product[]>(`/events/${eventId}/products`, { signal }),
-  merch: (signal?: AbortSignal) => request<Product[]>("/products", { signal }),
+  /** All merch, following the API's pages (see nextMerchCursor). */
+  merch: async (signal?: AbortSignal): Promise<Product[]> => {
+    const items: Product[] = [];
+    let after: number | null = 0;
+    for (let page = 0; after !== null; page++) {
+      if (page >= MAX_MERCH_PAGES)
+        throw new Error("The shop has more merch than this app can show.");
+      let link: string | null = null;
+      items.push(
+        ...(await request<Product[]>(`/products?limit=${MERCH_PAGE}&after=${after}`, {
+          signal,
+          onHeaders: (headers) => (link = headers.get("Link")),
+        })),
+      );
+      after = nextMerchCursor(link, after);
+    }
+    return items;
+  },
   /** Which features are on: for this buyer with a key, for any visitor without. */
   flags: (credential: AuthCredential | null, signal?: AbortSignal) =>
     request<Flags>("/flags", { credential, signal }),
