@@ -158,7 +158,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message, retryAfter > 0 ? retryAfter : undefined);
 }
 
-export const MERCH_PAGE = 100;
+const MERCH_PAGE = 100;
 /** A guard against a server that keeps sending "next": 100 pages is 10,000 items. */
 export const MAX_MERCH_PAGES = 100;
 
