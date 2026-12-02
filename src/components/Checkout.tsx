@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { formatCents } from "../lib/format";
 import { PromoField } from "./PromoField";
@@ -50,6 +51,21 @@ export function Checkout({
   promo,
 }: Props) {
   const waitingForCard = Boolean(signedIn && hasItems && card && !card.ready);
+  // One order per click, even a double click. `disabled={pending}` only takes
+  // effect when React re-renders, and both clicks of a double click can land
+  // before that, sending two orders: in the shop, two charges (booking-bdd's
+  // WireMock scenario found it). The ref changes at once, and is released by
+  // the next render in which no order is pending. (Not only when `pending`
+  // changes: an order that settles at once may never render as pending.)
+  const inFlight = useRef(false);
+  useEffect(() => {
+    if (!pending) inFlight.current = false;
+  });
+  const buyOnce = () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    onBuy();
+  };
   return (
     <>
       {signedIn && hasItems && promo.enabled && (
@@ -74,7 +90,7 @@ export function Checkout({
           type="button"
           className="primary"
           disabled={!hasItems || pending || Boolean(promo.problem) || waitingForCard}
-          onClick={onBuy}
+          onClick={buyOnce}
         >
           {pending ? "Placing order…" : hasItems ? buyLabel : emptyLabel}
         </button>
