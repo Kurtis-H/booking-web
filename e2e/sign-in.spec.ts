@@ -77,16 +77,19 @@ test("Enter submits the form", async ({ page, bookingApi }, testInfo) => {
 
 test("create an account, then buy with it", async ({ page, newEvent }, testInfo) => {
   const event = await newEvent(2);
-  await page.goto(`/signup?next=/events/${event.id}`);
+  const email = `e2e.buyer.${testInfo.project.name}.${Date.now()}@example.test`;
+  await page.goto("/signup");
   await page.getByLabel("Name").fill("New Buyer");
-  await page
-    .getByLabel("Email")
-    .fill(`e2e.signup.${testInfo.project.name}.${Date.now()}@example.test`);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("alert")).toHaveText("Use at least 12 characters");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.goto(confirmLink(await latestEmail(email, CONFIRM_SUBJECT)));
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.goto(`/events/${event.id}`);
   await page.getByRole("button", { name: /^Seat S-1,/ }).click();
   await page.getByRole("button", { name: "Buy 1 seat" }).click();
   await expect(page.getByTestId("order-confirmation")).toBeVisible();
