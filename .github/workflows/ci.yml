@@ -115,7 +115,7 @@ jobs:
       - name: Start the booking API (api-performance-lab, every fix on)
         run: |
           pip install "git+https://github.com/Kurtis-H/api-performance-lab"
-          python -m app.seed --events 30 --seats 40 --users 60
+          python -m app.seed --events 30 --seats 40 --users 60 --demo-keys
           # Every test that signs in makes its own account (so a wrong-password
           # test can't lock one another test uses), more than the default
           # 20 sign-ups an hour from one address. The limit has its own tests in
@@ -234,7 +234,7 @@ jobs:
       - name: Start the booking API
         run: |
           pip install "git+https://github.com/Kurtis-H/api-performance-lab"
-          python -m app.seed --events 30 --seats 40 --users 60
+          python -m app.seed --events 30 --seats 40 --users 60 --demo-keys
           RATE_LIMIT_PER_MINUTE=0 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8000/health && exit 0; sleep 1; done
           cat api.log; exit 1
