@@ -37,7 +37,14 @@ type State = {
   sessions: Map<string, { owner: string; revoked: boolean; expiresAt: number }>;
   /** Email -> failed sign-ins in the current window, for the lock. */
   loginFailures: Map<string, number>;
+  /** Sign-up token -> the sign-up waiting on it (one use). */
+  signups: Map<string, { email: string; name: string; password: string }>;
+  /** Every email the fake API "sent", newest last. */
+  mail: SentMail[];
 };
+
+/** An email the fake API sent: a sign-up link (with its token), or a note. */
+type SentMail = { to: string; subject: string; token?: string };
 
 type Account = { owner: string; name: string; password: string };
 
@@ -90,6 +97,8 @@ export const db: State = {
   accounts: new Map(),
   sessions: new Map(),
   loginFailures: new Map(),
+  signups: new Map(),
+  mail: [],
 };
 
 /** The real API's seed data uses this password for every demo account. */
@@ -147,6 +156,8 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
   );
   db.sessions = new Map();
   db.loginFailures = new Map();
+  db.signups = new Map();
+  db.mail = [];
   // The same catalog and demo codes as the real API's seed data.
   let productId = 1;
   db.products = db.events.flatMap((e) => [
@@ -408,6 +419,17 @@ function passwordProblem(password: string, email: string): string | null {
   return null;
 }
 
+/** The real API's sign-up answers (app/routes/auth.py). */
+const CHECK_EMAIL = "Check your email to finish signing up. The link works for 24 hours.";
+export const BAD_LINK = "That sign-up link is wrong, used or expired. Sign up again for a new one.";
+
+/** A sign-up waiting on its email, as /auth/signup leaves it; returns the emailed token. */
+export function pendingSignUp(email: string, name: string, password: string): string {
+  const token = `fake-signup-${crypto.randomUUID()}`;
+  db.signups.set(token, { email: normalizeEmail(email), name, password });
+  return token;
+}
+
 function startSession(account: Account, email: string) {
   const token = `fake-session-${crypto.randomUUID()}`;
   const expiresAt = Date.now() + SESSION_MS;
@@ -464,7 +486,7 @@ export const handlers = [
     return HttpResponse.json(startSession(account, email));
   }),
 
-  http.post("*/api/auth/register", async ({ request }) => {
+  http.post("*/api/auth/signup", async ({ request }) => {
     const body = (await request.json()) as { email?: unknown; password?: unknown; name?: unknown };
     const email = normalizeEmail(body.email);
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -473,15 +495,34 @@ export const handlers = [
     }
     const problem = passwordProblem(body.password, email);
     if (problem) return HttpResponse.json({ detail: problem }, { status: 400 });
+    // The same answer either way; only the email differs (pentest BP-13).
     if (db.accounts.has(email)) {
+      db.mail.push({ to: email, subject: "You already have an account" });
+    } else {
+      const token = pendingSignUp(email, name, body.password);
+      db.mail.push({ to: email, subject: "Confirm your email to finish signing up", token });
+    }
+    return HttpResponse.json({ detail: CHECK_EMAIL }, { status: 202 });
+  }),
+
+  http.post("*/api/auth/signup/confirm", async ({ request }) => {
+    const body = (await request.json()) as { token?: unknown };
+    const pending = typeof body.token === "string" ? db.signups.get(body.token) : undefined;
+    if (!pending) return HttpResponse.json({ detail: BAD_LINK }, { status: 400 });
+    db.signups.delete(body.token as string);
+    if (db.accounts.has(pending.email)) {
       return HttpResponse.json(
-        { detail: "An account with that email already exists. Sign in instead." },
+        { detail: "That email has an account now. Sign in instead." },
         { status: 409 },
       );
     }
-    const account = { owner: `account:${email}`, name, password: body.password };
-    db.accounts.set(email, account);
-    return HttpResponse.json(startSession(account, email), { status: 201 });
+    const account = {
+      owner: `account:${pending.email}`,
+      name: pending.name,
+      password: pending.password,
+    };
+    db.accounts.set(pending.email, account);
+    return HttpResponse.json(startSession(account, pending.email), { status: 201 });
   }),
 
   http.post("*/api/auth/logout", ({ request }) => {

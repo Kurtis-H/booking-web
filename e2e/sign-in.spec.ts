@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import type { APIRequestContext, Page } from "@playwright/test";
+import { confirmLink, latestEmail, tokenOf } from "./mailbox";
 
 // Signing in against the real API: the forms, the session, and what happens
 // to it. Each test that needs an account makes its own, so a wrong-password
@@ -11,12 +12,20 @@ let accounts = 0;
 async function newAccount(api: APIRequestContext, project: string): Promise<string> {
   accounts += 1;
   const email = `e2e.${project}.${accounts}.${Date.now()}@example.test`;
-  const created = await api.post("/auth/register", {
+  // As a buyer does it: sign up, then use the link from the email.
+  const started = await api.post("/auth/signup", {
     data: { email, password: PASSWORD, name: "E2E Buyer" },
   });
-  expect(created.status(), await created.text()).toBe(201);
+  expect(started.status(), await started.text()).toBe(202);
+  const text = await latestEmail(email, CONFIRM_SUBJECT);
+  const confirmed = await api.post("/auth/signup/confirm", {
+    data: { token: tokenOf(confirmLink(text)) },
+  });
+  expect(confirmed.status(), await confirmed.text()).toBe(201);
   return email;
 }
+
+const CONFIRM_SUBJECT = "Confirm your email to finish signing up";
 
 async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
@@ -68,16 +77,19 @@ test("Enter submits the form", async ({ page, bookingApi }, testInfo) => {
 
 test("create an account, then buy with it", async ({ page, newEvent }, testInfo) => {
   const event = await newEvent(2);
-  await page.goto(`/signup?next=/events/${event.id}`);
+  const email = `e2e.buyer.${testInfo.project.name}.${Date.now()}@example.test`;
+  await page.goto("/signup");
   await page.getByLabel("Name").fill("New Buyer");
-  await page
-    .getByLabel("Email")
-    .fill(`e2e.signup.${testInfo.project.name}.${Date.now()}@example.test`);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("alert")).toHaveText("Use at least 12 characters");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.goto(confirmLink(await latestEmail(email, CONFIRM_SUBJECT)));
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.goto(`/events/${event.id}`);
   await page.getByRole("button", { name: /^Seat S-1,/ }).click();
   await page.getByRole("button", { name: "Buy 1 seat" }).click();
   await expect(page.getByTestId("order-confirmation")).toBeVisible();
@@ -133,4 +145,44 @@ test("testers can still sign in with an API key", async ({ page, buyerKey }) => 
   await page.getByLabel("API key").fill(buyerKey);
   await page.getByRole("button", { name: "Sign in with the key" }).click();
   await expect(page.getByRole("heading", { name: "My orders" })).toBeVisible();
+});
+
+test("sign up, confirm from the email, and land signed in", async ({ page }, testInfo) => {
+  const email = `e2e.signup.${testInfo.project.name}.${Date.now()}@example.test`;
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+  const link = confirmLink(await latestEmail(email, CONFIRM_SUBJECT));
+  await page.goto(link);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // The token is gone from the address bar once used.
+  expect(page.url()).not.toContain("token=");
+
+  // A link works once.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.goto(link);
+  await expect(page.getByRole("alert")).toContainText(
+    "That sign-up link is wrong, used or expired",
+  );
+});
+
+test("a taken email gets the same page, and the inbox says why", async ({
+  page,
+  bookingApi,
+}, testInfo) => {
+  // Pentest BP-13: the page mustn't say which emails have accounts.
+  const email = await newAccount(bookingApi, testInfo.project.name);
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Someone Else");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  const note = await latestEmail(email, "You already have an account");
+  expect(note).not.toContain("token=");
 });

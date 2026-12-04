@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { holdBehindTheScenes, sellBehindTheScenes, setFlag } from "./fakeApi";
+import { holdBehindTheScenes, pendingSignUp, sellBehindTheScenes, setFlag } from "./fakeApi";
 
 /**
  * The component tests run against a fake API (fakeApi.ts). The contract in
@@ -66,9 +66,10 @@ async function json<T>(res: Promise<Response>): Promise<T> {
   return (await r.json()) as T;
 }
 
+/** An account made as a buyer makes one: sign-up, then the emailed link. */
 const signUp = () =>
   json<{ token: string }>(
-    call("POST", "/auth/register", {}, { email: EMAIL, name: "Ada", password: PASSWORD }),
+    call("POST", "/auth/signup/confirm", {}, { token: pendingSignUp(EMAIL, "Ada", PASSWORD) }),
   );
 
 /** Put the fake into a provider state; returns the values the contract fills in. */
@@ -119,6 +120,8 @@ async function given(state: string | undefined): Promise<Record<string, string |
       return {};
     case "no account uses an email":
       return { email: "new@example.test" };
+    case "a sign-up is waiting on its email":
+      return { token: pendingSignUp("new@example.test", "Ada", PASSWORD) };
     case "a buyer is signed in":
       return { token: (await signUp()).token };
     case "a buyer has signed out": {

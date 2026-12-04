@@ -218,6 +218,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signup
+         * @description Start a sign-up: the account is made when the emailed link is used.
+         *
+         *     The answer is the same whether or not the email already has an account
+         *     (pentest BP-13). A new address gets a confirmation link; one with an
+         *     account gets a note saying so. Passwords: 12 to 128 characters, not a
+         *     common one, and not the email address; a refused one is a 400.
+         */
+        post: operations["signup_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Signup
+         * @description Finish a sign-up with the token from its email: makes the account and signs in.
+         *
+         *     A token works once. A wrong, used or expired one gets 400.
+         */
+        post: operations["confirm_signup_auth_signup_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -229,8 +276,12 @@ export interface paths {
         put?: never;
         /**
          * Register
-         * @description Create an account and sign in. Passwords: 12 to 128 characters, not a
-         *     common one, and not the email address.
+         * @deprecated
+         * @description Deprecated: use /auth/signup. Create an account and sign in at once.
+         *
+         *     Says when an email already has an account (pentest BP-13), so it goes
+         *     away once the apps sign up through /auth/signup. Passwords: 12 to 128
+         *     characters, not a common one, and not the email address.
          */
         post: operations["register_auth_register_post"];
         delete?: never;
@@ -1245,6 +1296,16 @@ export interface components {
             /** Promo Code */
             promo_code?: string | null;
         };
+        /** SignupConfirmIn */
+        SignupConfirmIn: {
+            /** Token */
+            token: string;
+        };
+        /** SignupOut */
+        SignupOut: {
+            /** Detail */
+            detail: string;
+        };
         /**
          * SimpleEventIn
          * @description An event with one block of seats at one price, in row "S".
@@ -2074,6 +2135,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    signup_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many attempts; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_signup_auth_signup_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Body is not valid JSON */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The email got an account meanwhile */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

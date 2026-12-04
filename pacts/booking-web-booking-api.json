@@ -2791,13 +2791,12 @@
           }
         },
         "method": "POST",
-        "path": "/auth/register"
+        "path": "/auth/signup"
       },
       "response": {
         "body": {
           "content": {
-            "expires_at": "2026-11-30T04:00:00.000000+00:00",
-            "token": "a-session-token"
+            "detail": "Check your email to finish signing up. The link works for 24 hours."
           },
           "contentType": "application/json",
           "encoded": false
@@ -2807,28 +2806,7 @@
             "application/json"
           ]
         },
-        "matchingRules": {
-          "body": {
-            "$.expires_at": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "format": "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
-                  "match": "datetime"
-                }
-              ]
-            },
-            "$.token": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          }
-        },
-        "status": 201
+        "status": 202
       },
       "type": "Synchronous/HTTP"
     },
@@ -2879,12 +2857,12 @@
           }
         },
         "method": "POST",
-        "path": "/auth/register"
+        "path": "/auth/signup"
       },
       "response": {
         "body": {
           "content": {
-            "detail": "Something went wrong"
+            "detail": "Check your email to finish signing up. The link works for 24 hours."
           },
           "contentType": "application/json",
           "encoded": false
@@ -2894,19 +2872,7 @@
             "application/json"
           ]
         },
-        "matchingRules": {
-          "body": {
-            "$.detail": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          }
-        },
-        "status": 409
+        "status": 202
       },
       "type": "Synchronous/HTTP"
     },
@@ -4368,6 +4334,143 @@
           }
         },
         "status": 402
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "confirming a sign-up with a token that was never issued",
+      "pending": false,
+      "request": {
+        "body": {
+          "content": {
+            "token": "not-a-real-sign-up-token-at-all"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/auth/signup/confirm"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "Something went wrong"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 400
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "confirming a sign-up with its token",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a sign-up is waiting on its email"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "token": "a-signup-token-from-the-email"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.token": {
+              "expression": "${token}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.token": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/auth/signup/confirm"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "expires_at": "2026-11-30T04:00:00.000000+00:00",
+            "token": "a-session-token"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.expires_at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "format": "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+                  "match": "datetime"
+                }
+              ]
+            },
+            "$.token": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
       },
       "type": "Synchronous/HTTP"
     }

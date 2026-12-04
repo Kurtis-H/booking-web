@@ -92,6 +92,22 @@ test("create an account, with a password rule broken", async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test("create an account: check your email", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("A11y Buyer");
+  await page.getByLabel("Email").fill(`a11y.${Date.now()}@example.test`);
+  await page.getByLabel("Password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test("a sign-up link that's no good", async ({ page }) => {
+  await page.goto("/confirm-email#token=not-a-real-sign-up-token");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("sign in, with the API key option open", async ({ page }) => {
   await page.goto("/signin");
   await page.getByText("Use an API key instead (for testers)").click();

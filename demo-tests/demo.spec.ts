@@ -67,6 +67,9 @@ test("a visitor can create an account, and sign out and back in", async ({ page 
   await page.getByLabel("Email").fill("visitor@example.test");
   await page.getByLabel("Password").fill("correct horse battery staple");
   await page.getByRole("button", { name: "Create account" }).click();
+  // No real email in the demo: the page shows what the in-browser API sent.
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByRole("link", { name: "Confirm your email" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill("visitor@example.test");

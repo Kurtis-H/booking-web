@@ -15,6 +15,7 @@ export type SupportOrder = Schemas["SupportOrderOut"];
 export type SupportBuyer = Schemas["SupportBuyerOut"];
 export type Account = Schemas["AccountOut"];
 export type Session = Schemas["SessionOut"];
+export type SignupStarted = Schemas["SignupOut"];
 /** A card to pay with. Test cards only; only its brand and last four are ever kept. */
 export type Card = Schemas["CardIn"];
 export type ShippingAddress = Schemas["ShippingAddressIn"];
@@ -178,9 +179,15 @@ export const api = {
   /** Sign in with an email and password; starts a session. */
   login: (email: string, password: string) =>
     request<Session>("/auth/login", { method: "POST", body: { email, password } }),
-  /** Make an account and sign in to it. */
-  register: (name: string, email: string, password: string) =>
-    request<Session>("/auth/register", { method: "POST", body: { name, email, password } }),
+  /**
+   * Start a sign-up. The API answers the same whether or not the email has an
+   * account; the account is made when the emailed link is used.
+   */
+  signUp: (name: string, email: string, password: string) =>
+    request<SignupStarted>("/auth/signup", { method: "POST", body: { name, email, password } }),
+  /** Finish a sign-up with the token from its email; signs in to the new account. */
+  confirmSignUp: (token: string) =>
+    request<Session>("/auth/signup/confirm", { method: "POST", body: { token } }),
   /** End the session on the server, so the token stops working everywhere. */
   logout: (token: string) =>
     request<void>("/auth/logout", { method: "POST", credential: { token }, signingOut: true }),
