@@ -145,7 +145,7 @@ test("create an account, with a password rule broken", async ({ page }) => {
   await page.getByLabel("Name").fill("Ada Lovelace");
   await page.getByLabel("Email").fill("ada@example.test");
   await page.getByLabel("Password").fill("short");
-  await page.route("**/api/auth/register", (route) =>
+  await page.route("**/api/auth/signup", (route) =>
     route.fulfill({ status: 400, json: { detail: "Use at least 12 characters" } }),
   );
   await page.getByRole("button", { name: "Create account" }).click();

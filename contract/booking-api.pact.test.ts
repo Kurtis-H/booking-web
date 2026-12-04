@@ -898,19 +898,64 @@ describe("booking-web needs from the booking API", () => {
     });
   });
 
-  it("creating an account signs you in", () => {
+  // Sign-up answers the same whether or not the email has an account (pentest
+  // BP-13), so both interactions expect this exact body.
+  const CHECK_EMAIL = "Check your email to finish signing up. The link works for 24 hours.";
+
+  it("starting a sign-up says to check your email", () => {
     provider
       .given("no account uses an email")
       .uponReceiving("a sign-up with a new email")
       .withRequest({
         method: "POST",
-        path: "/auth/register",
+        path: "/auth/signup",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: {
           name: "Ada",
           email: fromProviderState("${email}", "new@example.test"),
           password: PASSWORD,
         },
+      })
+      .willRespondWith({ status: 202, body: { detail: CHECK_EMAIL } });
+    return provider.executeTest(async (mock) => {
+      const started = await asApp(() => api.signUp("Ada", "new@example.test", PASSWORD), mock.url);
+      expect(started.detail).toBe(CHECK_EMAIL);
+    });
+  });
+
+  it("a taken email gets the same answer", () => {
+    provider
+      .given("a buyer has an account")
+      .uponReceiving("a sign-up with an email that has an account")
+      .withRequest({
+        method: "POST",
+        path: "/auth/signup",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: {
+          name: "Ada",
+          email: fromProviderState("${email}", "buyer@example.test"),
+          password: PASSWORD,
+        },
+      })
+      .willRespondWith({ status: 202, body: { detail: CHECK_EMAIL } });
+    return provider.executeTest(async (mock) => {
+      const started = await asApp(
+        () => api.signUp("Ada", "buyer@example.test", PASSWORD),
+        mock.url,
+      );
+      expect(started.detail).toBe(CHECK_EMAIL);
+    });
+  });
+
+  it("the emailed link makes the account and signs you in", () => {
+    provider
+      .given("a sign-up is waiting on its email")
+      .uponReceiving("confirming a sign-up with its token")
+      .withRequest({
+        method: "POST",
+        path: "/auth/signup/confirm",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: { token: fromProviderState("${token}", "a-signup-token-from-the-email") },
       })
       .willRespondWith({
         status: 201,
@@ -924,34 +969,29 @@ describe("booking-web needs from the booking API", () => {
       });
     return provider.executeTest(async (mock) => {
       const session = await asApp(
-        () => api.register("Ada", "new@example.test", PASSWORD),
+        () => api.confirmSignUp("a-signup-token-from-the-email"),
         mock.url,
       );
       expect(session.token).toBe("a-session-token");
     });
   });
 
-  it("a 409 when the email already has an account", () => {
+  it("a wrong or used link gets a 400", () => {
     provider
-      .given("a buyer has an account")
-      .uponReceiving("a sign-up with an email that has an account")
+      .uponReceiving("confirming a sign-up with a token that was never issued")
       .withRequest({
         method: "POST",
-        path: "/auth/register",
+        path: "/auth/signup/confirm",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: {
-          name: "Ada",
-          email: fromProviderState("${email}", "buyer@example.test"),
-          password: PASSWORD,
-        },
+        body: { token: "not-a-real-sign-up-token-at-all" },
       })
-      .willRespondWith({ status: 409, body: errorBody });
+      .willRespondWith({ status: 400, body: errorBody });
     return provider.executeTest(async (mock) => {
       const failure = await asApp(
-        () => api.register("Ada", "buyer@example.test", PASSWORD),
+        () => api.confirmSignUp("not-a-real-sign-up-token-at-all"),
         mock.url,
       ).catch((e) => e);
-      expect(failure.status).toBe(409);
+      expect(failure.status).toBe(400);
     });
   });
 

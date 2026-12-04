@@ -104,9 +104,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 2s --health-timeout 5s --health-retries 30
+      # A throwaway inbox: the API's sign-up emails go here, and the tests read
+      # the confirmation links back through Mailpit's API.
+      mailpit:
+        image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+        ports: ["1025:1025", "8025:8025"]
     env:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
       API_URL: http://localhost:8000
+      MAILPIT_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -120,6 +126,9 @@ jobs:
           # test can't lock one another test uses), more than the default
           # 20 sign-ups an hour from one address. The limit has its own tests in
           # the API's suite.
+          # Sign-up emails go to Mailpit, quickly, linking to the built app.
+          export SMTP_HOST=localhost SMTP_PORT=1025 MAIL_INTERVAL_SECONDS=0.2
+          export SIGNUP_CONFIRM_URL='http://localhost:4173/confirm-email#token={token}'
           RATE_LIMIT_PER_MINUTE=600 SIGNUPS_PER_HOUR=0 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8000/health && exit 0; sleep 1; done
           cat api.log; exit 1

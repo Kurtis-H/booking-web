@@ -34,7 +34,10 @@ type Auth = {
   /** Why you were signed out, when it wasn't by choice. */
   notice: string | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  /** Start a sign-up; resolves to what to tell the person (check your email). */
+  signUp: (name: string, email: string, password: string) => Promise<string>;
+  /** Finish a sign-up with the emailed token, and sign in. */
+  confirmSignUp: (token: string) => Promise<void>;
   signInWithKey: (key: string) => Promise<void>;
   signOut: () => void;
 };
@@ -85,7 +88,8 @@ function authErrorMessage(error: unknown): string {
         : "Too many attempts. Please try again later.";
     }
     // 400, 401 and 409 are written for people: a password rule, "Email or
-    // password is incorrect", "An account with that email already exists".
+    // password is incorrect", a sign-up link that's no good, "That email has
+    // an account now".
     if ([400, 401, 409].includes(error.status)) return error.message;
     if (error.status === 422) return "Check the email address and try again.";
   }
@@ -115,13 +119,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [start],
   );
 
-  const signUp = useCallback(
-    async (name: string, email: string, password: string) => {
-      if (!name.trim() || !email.trim() || !password) {
-        throw new Error("Enter your name, email and a password.");
-      }
+  const signUp = useCallback(async (name: string, email: string, password: string) => {
+    if (!name.trim() || !email.trim() || !password) {
+      throw new Error("Enter your name, email and a password.");
+    }
+    try {
+      return (await api.signUp(name.trim(), email, password)).detail;
+    } catch (error) {
+      throw new Error(authErrorMessage(error), { cause: error });
+    }
+  }, []);
+
+  const confirmSignUp = useCallback(
+    async (token: string) => {
       try {
-        start(await api.register(name.trim(), email, password));
+        start(await api.confirmSignUp(token));
       } catch (error) {
         throw new Error(authErrorMessage(error), { cause: error });
       }
@@ -174,8 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ credential, notice, signIn, signUp, signInWithKey, signOut }),
-    [credential, notice, signIn, signUp, signInWithKey, signOut],
+    () => ({ credential, notice, signIn, signUp, confirmSignUp, signInWithKey, signOut }),
+    [credential, notice, signIn, signUp, confirmSignUp, signInWithKey, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

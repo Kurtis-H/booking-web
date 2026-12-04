@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { api } from "../api/client";
 import { SESSION_ENDED } from "../auth";
-import { db, DEMO_PASSWORD, LOGIN_FAILED } from "../test/fakeApi";
+import { BAD_LINK, db, DEMO_PASSWORD, LOGIN_FAILED, pendingSignUp } from "../test/fakeApi";
 import { renderApp } from "../test/render";
 import { server } from "../test/setup";
 import { safeNext } from "./SignInPage";
@@ -114,15 +114,41 @@ describe("Creating an account", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
   }
 
-  it("creates the account and signs you in", async () => {
+  it("sends a confirmation link, and the link makes the account and signs you in", async () => {
     const { user } = renderApp("/signin");
     await user.click(await screen.findByRole("link", { name: "Create an account" }));
     // After a navigation the app moves focus to the new page's heading.
     const heading = await screen.findByRole("heading", { name: "Create an account" });
     await waitFor(() => expect(heading).toHaveFocus());
     await fill(user, "ada@example.test", "correct horse battery staple");
+
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("We sent an email to ada@example.test.");
+    expect(db.accounts.has("ada@example.test")).toBe(false); // not until the link is used
+    const sent = db.mail.at(-1);
+    expect(sent).toMatchObject({
+      to: "ada@example.test",
+      subject: "Confirm your email to finish signing up",
+    });
+  });
+
+  it("opening the link signs you in to the new account", async () => {
+    const token = pendingSignUp("ada@example.test", "Ada", "correct horse battery staple");
+    renderApp(`/confirm-email#token=${token}`);
     expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(db.accounts.get("ada@example.test")?.name).toBe("Ada");
+    expect(storedSession()).not.toBeNull();
+  });
+
+  it("a used or wrong link says to sign up again", async () => {
+    renderApp("/confirm-email#token=not-a-real-token");
+    expect(await screen.findByRole("alert")).toHaveTextContent(BAD_LINK);
+    expect(screen.getByRole("link", { name: "Sign up again" })).toHaveAttribute("href", "/signup");
+  });
+
+  it("a link with no code says to open it again", async () => {
+    renderApp("/confirm-email");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This link is missing its code");
   });
 
   it("states the password rule before you type, and the API's reason after", async () => {
@@ -134,12 +160,16 @@ describe("Creating an account", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Use at least 12 characters");
   });
 
-  it("points an existing account to sign in", async () => {
+  it("answers a taken email the same way, and only the inbox says why", async () => {
+    // Pentest BP-13: the page mustn't tell anyone which emails have accounts.
     const { user } = renderApp("/signup");
     await fill(user, "user1@example.test", "correct horse battery staple");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "An account with that email already exists. Sign in instead.",
-    );
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(db.mail.at(-1)).toEqual({
+      to: "user1@example.test",
+      subject: "You already have an account",
+    });
   });
 });
 

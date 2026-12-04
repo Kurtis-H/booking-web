@@ -1,7 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../auth";
 import { usePageTitle } from "../lib/page";
+
+// The demo build's stand-in for an inbox; other builds leave it out entirely.
+const DemoInbox = import.meta.env.VITE_DEMO === "1" ? lazy(() => import("../demo/Inbox")) : null;
 
 /** The real API's seed data uses this password for every demo account. */
 const DEMO_PASSWORD = "booking-demo-password";
@@ -205,24 +208,68 @@ export function SignInPage() {
 }
 
 export function SignUpPage() {
-  usePageTitle("Create an account");
   const { signUp } = useAuth();
-  const { error, busy, attempt, next } = useAttempt();
+  const [params] = useSearchParams();
+  const next = params.get("next");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const invalid = error !== null;
+  usePageTitle(sent ? "Check your email" : "Create an account");
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    void attempt(() => signUp(name, email, password));
+    setBusy(true);
+    setError(null);
+    try {
+      await signUp(name, email, password);
+      setSent(email.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-up failed.");
+    } finally {
+      setBusy(false);
+    }
   };
+
+  if (sent) {
+    // The same screen whether or not the email already has an account: the
+    // inbox says which (pentest BP-13).
+    return (
+      <section className="signin">
+        <div className="card signin-card">
+          <h1>Check your email</h1>
+          <p role="status">
+            We sent an email to <strong>{sent}</strong>. Open the link in it to finish signing up.
+          </p>
+          {DemoInbox && (
+            <Suspense fallback={null}>
+              <DemoInbox to={sent} />
+            </Suspense>
+          )}
+          <p className="muted">
+            No email? Check your spam folder, or{" "}
+            <button type="button" className="link-button" onClick={() => setSent(null)}>
+              try again
+            </button>
+            .
+          </p>
+          <p className="muted">
+            Have an account?{" "}
+            <Link to={next ? `/signin?next=${encodeURIComponent(next)}` : "/signin"}>Sign in</Link>
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="signin">
       <div className="card signin-card">
         <h1>Create an account</h1>
-        <form onSubmit={onSubmit} className="form" noValidate>
+        <form onSubmit={(e) => void onSubmit(e)} className="form" noValidate>
           <Field id="name" label="Name" invalid={invalid}>
             {(describedBy) => (
               <input
@@ -258,13 +305,58 @@ export function SignUpPage() {
           </Field>
           <ErrorText error={error} />
           <button type="submit" className="primary" disabled={busy}>
-            {busy ? "Creating your account…" : "Create account"}
+            {busy ? "Sending…" : "Create account"}
           </button>
         </form>
         <p className="muted">
           Have an account?{" "}
           <Link to={next ? `/signin?next=${encodeURIComponent(next)}` : "/signin"}>Sign in</Link>
         </p>
+      </div>
+    </section>
+  );
+}
+
+/** The page the sign-up email links to: /confirm-email#token=... */
+export function ConfirmEmailPage() {
+  usePageTitle("Confirm your email");
+  const { confirmSignUp } = useAuth();
+  const navigate = useNavigate();
+  const { hash, pathname } = useLocation();
+  // Read once: the address loses it below. In the fragment, so it's never sent
+  // to a server or written to its logs.
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get("token") ?? "");
+  const [failure, setFailure] = useState<string | null>(null);
+  const error = token
+    ? failure
+    : "This link is missing its code. Open the link from the email again.";
+  const tried = useRef(false);
+
+  useEffect(() => {
+    // Once, even in React's development double-run: a token works once.
+    if (tried.current || !token) return;
+    tried.current = true;
+    // Keep the token out of the history and any address the person shares.
+    navigate(pathname, { replace: true });
+    confirmSignUp(token)
+      .then(() => navigate("/", { replace: true }))
+      .catch((e: unknown) => setFailure(e instanceof Error ? e.message : "Sign-up failed."));
+  }, [confirmSignUp, navigate, token, pathname]);
+
+  return (
+    <section className="signin">
+      <div className="card signin-card">
+        <h1>Confirm your email</h1>
+        {error ? (
+          <>
+            <ErrorText error={error} />
+            <p className="muted">
+              <Link to="/signup">Sign up again</Link> or <Link to="/signin">sign in</Link>.
+            </p>
+          </>
+        ) : (
+          <p role="status">Finishing your sign-up…</p>
+        )}
       </div>
     </section>
   );
