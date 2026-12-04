@@ -44,7 +44,7 @@ type State = {
 };
 
 /** An email the fake API sent: a sign-up link (with its token), or a note. */
-export type SentMail = { to: string; subject: string; token?: string };
+type SentMail = { to: string; subject: string; token?: string };
 
 type Account = { owner: string; name: string; password: string };
 
@@ -420,7 +420,7 @@ function passwordProblem(password: string, email: string): string | null {
 }
 
 /** The real API's sign-up answers (app/routes/auth.py). */
-export const CHECK_EMAIL = "Check your email to finish signing up. The link works for 24 hours.";
+const CHECK_EMAIL = "Check your email to finish signing up. The link works for 24 hours.";
 export const BAD_LINK = "That sign-up link is wrong, used or expired. Sign up again for a new one.";
 
 /** A sign-up waiting on its email, as /auth/signup leaves it; returns the emailed token. */
