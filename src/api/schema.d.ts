@@ -769,6 +769,8 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+            /** Time Zone */
+            time_zone: string;
             /** Available Seats */
             available_seats: number;
         };
@@ -862,6 +864,12 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+            /**
+             * Time Zone
+             * @default America/Denver
+             * @enum {string}
+             */
+            time_zone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu";
             /** Sections */
             sections: components["schemas"]["SectionIn"][];
         };
@@ -1295,6 +1303,12 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+            /**
+             * Time Zone
+             * @default America/Denver
+             * @enum {string}
+             */
+            time_zone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu";
             /** Seats */
             seats: number;
             /** Price Cents */

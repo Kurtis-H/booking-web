@@ -18,6 +18,25 @@ export function formatDateTime(iso: string, timeZone?: string): string {
   }).format(new Date(iso));
 }
 
+/**
+ * When an event starts, in its venue's time zone, with the zone named:
+ * "Thu, Jan 14, 2027, 7:00 PM MST". A buyer in another zone sees the time on
+ * the ticket, not their own clock's. An event from an API without time zones
+ * is shown in the viewer's zone, still named, so the reader knows which it is.
+ */
+export function formatEventTime(iso: string, timeZone?: string | null): string {
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: timeZone ?? undefined,
+    timeZoneName: "short",
+  }).format(new Date(iso));
+}
+
 /** "1 seat", "3 seats". */
 export function pluralize(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
