@@ -18,12 +18,13 @@ import {
 } from "../lib/basket";
 import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
-import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
+import { holdErrorMessage, isCheckoutKeyConflict, orderErrorMessage } from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatDateTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
 import { usePageTitle } from "../lib/page";
 import { useFlags } from "../lib/flags";
+import { useCheckoutKey } from "../lib/checkoutKey";
 
 export const SEATS_PER_PAGE = 100;
 const NOTHING: Quantities = new Map();
@@ -158,9 +159,12 @@ export function EventPage() {
   // Card checkout: seats and add-ons aren't shipped, so only a card is asked for.
   const card = useCardCheckout(Boolean(credential) && flags.card_checkout, false);
 
+  // Every try of this basket is one purchase to the API: a retry can't buy twice.
+  const checkoutKey = useCheckoutKey(basket);
+
   const order = useMutation({
     mutationFn: ({ bought, payment }: { bought: Basket; payment?: Payment }) =>
-      api.createOrder(bought, required(credential), payment),
+      api.createOrder(bought, required(credential), payment, checkoutKey),
     onSuccess: async (created) => {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
       setQuantities(new Map());
@@ -187,7 +191,11 @@ export function EventPage() {
         void queryClient.invalidateQueries({ queryKey: ["flags"] });
       }
       setNotice(orderErrorMessage(error));
-      if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 409 || error.status === 404) &&
+        !isCheckoutKeyConflict(error)
+      ) {
         setSelected([]);
         void queryClient.invalidateQueries({ queryKey: ["seats", eventId] });
         void queryClient.invalidateQueries({ queryKey: ["event", eventId] });

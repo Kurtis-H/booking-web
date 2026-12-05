@@ -1,10 +1,18 @@
-import { ApiError, RequestTimeoutError } from "../api/client";
+import { ApiError, isStillBeingPlaced, RequestTimeoutError } from "../api/client";
+
+/** A 409 about the checkout's idempotency key, not about seats or stock. */
+export function isCheckoutKeyConflict(error: ApiError): boolean {
+  return (
+    error.status === 409 &&
+    (isStillBeingPlaced(error) || error.message.includes("used for a different order"))
+  );
+}
 
 /** Turn an order failure into something a buyer can act on. */
 export function orderErrorMessage(error: unknown): string {
   // No answer, or the service failed partway: the order may have been saved.
   if (error instanceof RequestTimeoutError) {
-    return "We didn't hear back from the booking service, so we can't tell whether your order went through. Check My orders before trying again.";
+    return "We didn't hear back from the booking service, so we can't tell whether your order went through. Trying again is safe: you won't be charged twice.";
   }
   if (error instanceof ApiError) {
     if (error.status === 409) return conflictMessage(error);
@@ -58,6 +66,13 @@ export function orderErrorMessage(error: unknown): string {
  * hunting for seats they can never buy.
  */
 function conflictMessage(error: ApiError): string {
+  // The same checkout sent again (idempotency key): never a seat problem.
+  if (isStillBeingPlaced(error)) {
+    return "Your order is still being placed. Check My orders in a moment before trying again.";
+  }
+  if (error.message.includes("used for a different order")) {
+    return "Your basket changed while an order was being placed. Check My orders, then try again.";
+  }
   if (error.message.includes("held by another buyer")) {
     return "Someone is holding one of those seats right now. The seat map has been refreshed, so please pick again.";
   }
