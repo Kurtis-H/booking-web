@@ -20,7 +20,7 @@ import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
 import { holdErrorMessage, orderErrorMessage } from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
-import { formatCents, formatDateTime, pluralize } from "../lib/format";
+import { formatCents, formatEventTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
 import { usePageTitle } from "../lib/page";
 import { useFlags } from "../lib/flags";
@@ -177,6 +177,7 @@ export function EventPage() {
             name: bought.name,
             venue: bought.venue,
             starts_at: bought.starts_at,
+            time_zone: bought.time_zone,
           },
         },
       });
@@ -238,11 +239,11 @@ export function EventPage() {
         <Link to="/">← All events</Link>
       </p>
       <header className={`event-hero ${hueClass(event.data.id)}`}>
-        <DateBadge iso={event.data.starts_at} />
+        <DateBadge iso={event.data.starts_at} timeZone={event.data.time_zone} />
         <div className="event-hero-text">
           <h1>{event.data.name}</h1>
           <p className="event-hero-meta">
-            {event.data.venue} · {formatDateTime(event.data.starts_at)}
+            {event.data.venue} · {formatEventTime(event.data.starts_at, event.data.time_zone)}
           </p>
           <div className="event-hero-stats">
             <p>{pluralize(event.data.available_seats, "seat")} available</p>

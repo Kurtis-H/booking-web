@@ -34,3 +34,10 @@ describe("percentLeft", () => {
     expect(percentLeft(available, total)).toBe(expected);
   });
 });
+
+describe("the date badge's day is the venue's day", () => {
+  it("a 9 PM show in Utah is on the 14th, though it's the 15th in UTC", () => {
+    expect(dateParts("2027-01-15T04:00:00Z", "America/Denver").day).toBe("14");
+    expect(dateParts("2027-01-15T04:00:00Z", "UTC").day).toBe("15");
+  });
+});
