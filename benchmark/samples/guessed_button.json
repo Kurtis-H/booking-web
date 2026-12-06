@@ -1,0 +1,8 @@
+{
+  "title": "Clicking Checkout twice",
+  "severity": "high",
+  "charter": "C5 input",
+  "steps": ["Click Checkout twice"],
+  "expected": "One order",
+  "actual": "Two orders"
+}

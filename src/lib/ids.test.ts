@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseId } from "./ids";
 
 describe("parseId", () => {
@@ -26,5 +26,17 @@ describe("parseId", () => {
     "99999999999",
   ])("refuses %j", (raw) => {
     expect(parseId(raw)).toBeNull();
+  });
+});
+
+describe("parseId with the loose-ids bug planted", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads ids the way Number() does, as the bug did", () => {
+    vi.stubEnv("VITE_PLANTED_BUG", "loose-ids");
+    expect(parseId("1e3")).toBe(1000);
+    expect(parseId("2147483648")).toBe(2147483648);
+    expect(parseId("abc")).toBeNull();
+    expect(parseId("1.5")).toBeNull();
   });
 });

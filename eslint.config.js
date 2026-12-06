@@ -8,6 +8,7 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
+      "benchmark/.builds",
       "coverage",
       "playwright-report",
       "test-results",
@@ -35,7 +36,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "benchmark/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   {

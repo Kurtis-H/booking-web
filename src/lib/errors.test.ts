@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, RequestTimeoutError } from "../api/client";
 import {
   cancelErrorMessage,
@@ -211,5 +211,14 @@ describe("shop conflicts pass the API's words through, and only those", () => {
     "Seat A1 sold out earlier today",
   ])("%s is a taken seat", (detail) => {
     expect(orderErrorMessage(new ApiError(409, detail))).toMatch(/someone just took/i);
+  });
+});
+
+describe("loadErrorMessage with the unknown-key bug planted", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("tells a buyer with an unknown key to refresh, as the bug did", () => {
+    vi.stubEnv("VITE_PLANTED_BUG", "unknown-key");
+    expect(loadErrorMessage(new ApiError(401, "Invalid API key"))).toMatch(/refresh/i);
   });
 });

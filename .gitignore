@@ -14,3 +14,6 @@ demo-results/
 # Stryker mutation testing
 .stryker-tmp/
 reports/
+
+# Exploration benchmark builds
+benchmark/.builds/

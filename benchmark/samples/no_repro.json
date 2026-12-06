@@ -1,0 +1,8 @@
+{
+  "title": "Something felt slow",
+  "severity": "low",
+  "charter": "C5 input",
+  "steps": ["Click around"],
+  "expected": "Fast",
+  "actual": "Slow"
+}

@@ -1,0 +1,8 @@
+{
+  "event_id_exponent": { "verdict": "reproducible", "bugs": ["loose-ids"] },
+  "cancel_in_two_tabs": { "verdict": "reproducible", "bugs": ["stale-cancel"] },
+  "wrong_title": { "verdict": "not a bug" },
+  "words_for_an_id": { "verdict": "not reproducible" },
+  "guessed_button": { "verdict": "broken repro" },
+  "no_repro": { "verdict": "incomplete" }
+}

@@ -1,0 +1,8 @@
+{
+  "title": "The shop is called the wrong thing",
+  "severity": "low",
+  "charter": "C2 shop",
+  "steps": ["Open /shop"],
+  "expected": "A heading \"Merch store\"",
+  "actual": "Something else"
+}

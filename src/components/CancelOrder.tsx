@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type AuthCredential, type Order } from "../api/client";
 import { cancelErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime } from "../lib/format";
+import { isPlanted } from "../lib/plantedBug";
 
 type Props = { order: Order; credential: AuthCredential };
 
@@ -38,6 +39,8 @@ export function CancelOrder({ order, credential }: Props) {
     // Already cancelled (another tab, support) or past the deadline: the order
     // on screen is out of date, so fetch it again and close the confirm step.
     onError: (error) => {
+      // Planted for the exploration benchmark; see plantedBug.ts.
+      if (isPlanted("stale-cancel")) return;
       if (error instanceof ApiError && error.status === 409) {
         setConfirming(false);
         void queryClient.invalidateQueries({ queryKey: ["orders", credential, order.id] });

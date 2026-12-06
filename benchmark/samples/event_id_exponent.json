@@ -1,0 +1,8 @@
+{
+  "title": "An event address like /events/1e3 opens event 1000",
+  "severity": "low",
+  "charter": "C1 addresses",
+  "steps": ["Open /events/1e3"],
+  "expected": "A message that the event address isn't valid",
+  "actual": "Event 1000 opens"
+}
