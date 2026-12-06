@@ -73,6 +73,17 @@ export class ApiError extends Error {
  */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
+/**
+ * The connection failed (offline, dropped, refused) before an answer arrived.
+ * The request may still have reached the API: for an order, the outcome is unknown.
+ */
+export class NetworkError extends Error {
+  constructor() {
+    super("The connection to the booking service was lost.");
+    this.name = "NetworkError";
+  }
+}
+
 /** The API didn't answer in time. For an order, the outcome is unknown. */
 export class RequestTimeoutError extends Error {
   constructor() {
@@ -142,6 +153,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return (await response.json()) as T;
   } catch (error) {
     if (timedOut) throw new RequestTimeoutError();
+    // fetch rejects with a TypeError when the network fails; an abort is the caller's.
+    if (error instanceof TypeError) throw new NetworkError();
     throw error;
   } finally {
     clearTimeout(timer);

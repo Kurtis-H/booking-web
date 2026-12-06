@@ -1,4 +1,4 @@
-import { ApiError, isStillBeingPlaced, RequestTimeoutError } from "../api/client";
+import { ApiError, isStillBeingPlaced, NetworkError, RequestTimeoutError } from "../api/client";
 
 /** A 409 about the checkout's idempotency key, not about seats or stock. */
 export function isCheckoutKeyConflict(error: ApiError): boolean {
@@ -13,6 +13,10 @@ export function orderErrorMessage(error: unknown): string {
   // No answer, or the service failed partway: the order may have been saved.
   if (error instanceof RequestTimeoutError) {
     return "We didn't hear back from the booking service, so we can't tell whether your order went through. Trying again is safe: you won't be charged twice.";
+  }
+  // The connection dropped: the order may have reached the API before it did.
+  if (error instanceof NetworkError) {
+    return "The connection dropped, so we can't tell whether your order went through. Check you're online, then try again: you won't be charged twice.";
   }
   if (error instanceof ApiError) {
     if (error.status === 409) return conflictMessage(error);

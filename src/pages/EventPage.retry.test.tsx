@@ -79,3 +79,19 @@ describe("retrying a checkout", () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 });
+
+describe("buying while the browser is offline", () => {
+  it("fails at once with a message, instead of waiting silently to buy later", async () => {
+    const { onlineManager } = await import("@tanstack/react-query");
+    server.use(http.post("*/api/orders", () => HttpResponse.error()));
+    const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
+    await user.click(await seatButton("R1-5"));
+    onlineManager.setOnline(false); // the connection goes as the buyer taps Buy
+    try {
+      await user.click(screen.getByRole("button", { name: "Buy 1 seat" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Check you're online");
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+});
