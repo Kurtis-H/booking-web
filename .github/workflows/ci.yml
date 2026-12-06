@@ -165,6 +165,48 @@ jobs:
             test-results/
             api.log
 
+  exploration-benchmark:
+    # The scorer for exploring agents (benchmark/README.md) has to give each
+    # sample report its known verdict, so a scored agent run can be trusted.
+    name: Exploration benchmark scores its samples
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: booking
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
+      API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Start the booking API
+        run: |
+          pip install "git+https://github.com/Kurtis-H/api-performance-lab"
+          python -m app.seed --events 30 --seats 40 --users 400 --demo-keys
+          RATE_LIMIT_PER_MINUTE=600 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8000/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build and serve the clean build and one build per planted bug
+        run: benchmark/serve.sh
+      - name: Score the sample reports
+        run: node benchmark/score.mjs benchmark/samples --expect benchmark/samples/expected.json
+
   e2e-report:
     # One report for both shards, and the check branch protection can require.
     name: End-to-end against the real API

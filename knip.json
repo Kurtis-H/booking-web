@@ -1,4 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["demo-public/mockServiceWorker.js"]
+  "entry": [
+    "benchmark/samples/*.repro.mjs"
+  ],
+  "ignore": [
+    "demo-public/mockServiceWorker.js"
+  ]
 }

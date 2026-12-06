@@ -1,0 +1,13 @@
+{
+  "title": "Cancelling an order already cancelled elsewhere still offers to cancel it",
+  "severity": "medium",
+  "charter": "C4 orders and cancellation",
+  "steps": [
+    "Buy a poster",
+    "Open the order",
+    "Cancel it from another tab",
+    "Confirm the cancel here"
+  ],
+  "expected": "The order shows as cancelled",
+  "actual": "An error under a confirm step that still offers \"Yes, cancel and refund\""
+}

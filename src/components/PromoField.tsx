@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { formatCents } from "../lib/format";
+import { isPlanted } from "../lib/plantedBug";
 
 // What the API accepts (app/schemas.py PromoCodeText).
 const CODE_PATTERN = /^[A-Z0-9-]{3,20}$/;
@@ -10,6 +11,8 @@ const CODE_PATTERN = /^[A-Z0-9-]{3,20}$/;
  * Drop those and show the code the way the API names it.
  */
 function normalizePromoCode(raw: string): string {
+  // Planted for the exploration benchmark; see plantedBug.ts.
+  if (isPlanted("promo-paste")) return raw.trim().toUpperCase();
   return raw.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, "").toUpperCase();
 }
 
@@ -72,7 +75,7 @@ export function PromoField({ applied, discountCents, problem, onApply, onRemove 
         if (!code) return;
         // A code the API would refuse with a 422 is caught here, in words the
         // buyer can act on, rather than as a generic failure.
-        if (!CODE_PATTERN.test(code)) {
+        if (!isPlanted("promo-paste") && !CODE_PATTERN.test(code)) {
           setFormatProblem(true);
           input.current?.focus();
           return;

@@ -1,0 +1,8 @@
+{
+  "title": "An event address with words in it",
+  "severity": "low",
+  "charter": "C1 addresses",
+  "steps": ["Open /events/abc"],
+  "expected": "A message that the event address isn't valid",
+  "actual": "Reported as broken, but it already says so"
+}

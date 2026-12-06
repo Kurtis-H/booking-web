@@ -1,4 +1,5 @@
 import { ApiError, isStillBeingPlaced, NetworkError, RequestTimeoutError } from "../api/client";
+import { isPlanted } from "./plantedBug";
 
 /** A 409 about the checkout's idempotency key, not about seats or stock. */
 export function isCheckoutKeyConflict(error: ApiError): boolean {
@@ -120,7 +121,8 @@ export function cancelErrorMessage(error: unknown): string {
 /** General message for failed page loads. */
 export function loadErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) return "We couldn't find that.";
-  if (error instanceof ApiError && error.status === 401) {
+  // Planted for the exploration benchmark; see plantedBug.ts.
+  if (error instanceof ApiError && error.status === 401 && !isPlanted("unknown-key")) {
     return "Your session has ended. Please sign in again.";
   }
   if (error instanceof RequestTimeoutError) {
