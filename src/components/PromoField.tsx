@@ -9,7 +9,7 @@ const CODE_PATTERN = /^[A-Z0-9-]{3,20}$/;
  * characters (zero-width spaces, a byte-order mark) from chat apps and PDFs.
  * Drop those and show the code the way the API names it.
  */
-export function normalizePromoCode(raw: string): string {
+function normalizePromoCode(raw: string): string {
   return raw.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, "").toUpperCase();
 }
 
