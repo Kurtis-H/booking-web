@@ -127,6 +127,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
     name: `Event ${i + 1}`,
     venue: `Venue ${(i % 3) + 1}`,
     starts_at: new Date(Date.UTC(2027, 0, i + 2, 19)).toISOString(),
+    time_zone: "America/Denver",
   }));
   db.seats = new Map();
   let seatId = 1;

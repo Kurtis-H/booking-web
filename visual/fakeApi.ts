@@ -30,6 +30,7 @@ const events: EventSummary[] = NAMES.map((name, i) => ({
   name,
   venue: VENUES[i % VENUES.length]!,
   starts_at: new Date(Date.UTC(2027, 2, 12 + i * 3, 2, 30)).toISOString(),
+  time_zone: "America/Denver",
   available_seats: [86, 40, 12, 0, 64, 3, 120, 25][i]!,
 }));
 
