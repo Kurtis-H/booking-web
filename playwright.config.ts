@@ -23,6 +23,24 @@ export default defineConfig({
     video: process.env.PW_VIDEO === "off" ? "off" : "retain-on-failure",
   },
   projects: [
+    // Firefox, desktop Safari's engine and an iPhone: the same tests as
+    // chromium, run by .github/workflows/browsers.yml (PW_BROWSERS=all).
+    ...(process.env.PW_BROWSERS === "all"
+      ? [
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"] },
+            // axe crashes headless Firefox's page on three of its scans ("Page
+            // crashed" in frame.evaluate, on every try). axe reads the DOM and
+            // computed styles, which don't depend on the engine; chromium and
+            // WebKit run those three, and Firefox runs the other scans.
+            grepInvert:
+              /event page with a hold, and a seat someone else holds|shop, with something added and a promo code applied|every event color passes contrast/,
+          },
+          { name: "webkit", use: { ...devices["Desktop Safari"] } },
+          { name: "iphone", use: { ...devices["iPhone 15"] } },
+        ].map((p) => ({ ...p, testIgnore: ["flags.spec.ts", "checkout.spec.ts"] }))
+      : []),
     {
       name: "chromium",
       testIgnore: ["flags.spec.ts", "checkout.spec.ts"],
