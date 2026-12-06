@@ -1,5 +1,17 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatCents } from "../lib/format";
+
+// What the API accepts (app/schemas.py PromoCodeText).
+const CODE_PATTERN = /^[A-Z0-9-]{3,20}$/;
+
+/**
+ * Codes are case-insensitive, and pasted ones often carry spaces or invisible
+ * characters (zero-width spaces, a byte-order mark) from chat apps and PDFs.
+ * Drop those and show the code the way the API names it.
+ */
+export function normalizePromoCode(raw: string): string {
+  return raw.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, "").toUpperCase();
+}
 
 type Props = {
   /** The code applied now, if any. */
@@ -19,7 +31,10 @@ type Props = {
 export function PromoField({ applied, discountCents, problem, onApply, onRemove }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [formatProblem, setFormatProblem] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const id = useId();
+  const hintId = `${id}-problem`;
 
   if (applied) {
     return (
@@ -53,9 +68,17 @@ export function PromoField({ applied, discountCents, problem, onApply, onRemove 
       className="promo-form"
       onSubmit={(e) => {
         e.preventDefault();
-        // Codes are case-insensitive; show them the way the API names them.
-        const code = draft.trim().toUpperCase();
-        if (code) onApply(code);
+        const code = normalizePromoCode(draft);
+        if (!code) return;
+        // A code the API would refuse with a 422 is caught here, in words the
+        // buyer can act on, rather than as a generic failure.
+        if (!CODE_PATTERN.test(code)) {
+          setFormatProblem(true);
+          input.current?.focus();
+          return;
+        }
+        setFormatProblem(false);
+        onApply(code);
       }}
     >
       <label htmlFor={id}>Promo code</label>
@@ -63,11 +86,18 @@ export function PromoField({ applied, discountCents, problem, onApply, onRemove 
         <input
           id={id}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          ref={input}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setFormatProblem(false);
+          }}
+          aria-invalid={formatProblem || undefined}
+          aria-describedby={formatProblem ? hintId : undefined}
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          maxLength={20}
+          // Room for a pasted code's stray spaces and invisible characters.
+          maxLength={40}
           // Opened on purpose by the buyer, so focus goes where they'll type.
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
@@ -76,6 +106,11 @@ export function PromoField({ applied, discountCents, problem, onApply, onRemove 
           Apply
         </button>
       </div>
+      {formatProblem && (
+        <p id={hintId} role="alert" className="error promo-problem">
+          Promo codes use only letters, numbers and dashes. Check the code and try again.
+        </p>
+      )}
     </form>
   );
 }

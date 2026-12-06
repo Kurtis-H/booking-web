@@ -23,6 +23,25 @@ test.describe("browsing", () => {
   });
 });
 
+// Exploratory finds: addresses with ids the API never gives out. A too-big id
+// read as an outage ("We couldn't load this right now"), "1e3" opened event
+// 1000, and a bad order id left "Loading order…" on screen for good.
+test.describe("addresses with ids that can't exist", () => {
+  for (const id of ["2147483648", "1e3", "0x1", "007", "-1"]) {
+    test(`event ${id} is refused as not valid`, async ({ page }) => {
+      await page.goto(`/events/${id}`);
+      await expect(page.getByRole("alert")).toHaveText("That isn't a valid event.");
+    });
+  }
+
+  for (const id of ["2147483648", "abc", "0", "-3", "1.5"]) {
+    test(`order ${id} is refused as not valid`, async ({ signedInPage: page }) => {
+      await page.goto(`/orders/${id}`);
+      await expect(page.getByRole("alert")).toHaveText("That isn't a valid order.");
+    });
+  }
+});
+
 test.describe("buying", () => {
   test("buys two seats and finds them under My orders", async ({
     signedInPage: page,
@@ -146,6 +165,40 @@ test.describe("buying", () => {
     await expect(page.getByRole("heading", { level: 1, name: /^Order #\d+$/ })).toBeVisible();
     await expect(page.getByRole("cell", { name: "Parking × 1" })).toBeVisible();
     await expect(page.getByTestId("order-detail-total")).toHaveText("$49.50");
+  });
+
+  // Exploratory find: a code pasted with a hidden character (a zero-width
+  // space from a chat app or a PDF) reached the API, which refused it with a
+  // 422, and the buyer was told "Something went wrong placing your order".
+  test("a promo code pasted with hidden characters still applies", async ({
+    signedInPage: page,
+  }) => {
+    await page.goto("/shop");
+    await page.getByRole("button", { name: "One more Tour T-shirt" }).click();
+    await page.getByRole("button", { name: "Add a promo code" }).click();
+    await page.getByLabel("Promo code").fill("\u200bshop5\u00a0\ufeff");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByTestId("order-discount")).toHaveText(
+      /^Discount \(SHOP5\)Remove code−\$5\.00$/,
+    );
+    await expect(page.getByTestId("order-total")).toHaveText("$20.00");
+  });
+
+  test("a promo code with characters no code uses is caught before it's sent", async ({
+    signedInPage: page,
+  }) => {
+    const quotes: string[] = [];
+    page.on("request", (r) => r.url().endsWith("/quote") && quotes.push(r.postData() ?? ""));
+    await page.goto("/shop");
+    await page.getByRole("button", { name: "One more Poster" }).click();
+    await page.getByRole("button", { name: "Add a promo code" }).click();
+    await page.getByLabel("Promo code").fill("SHOP_5!");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Promo codes use only letters, numbers and dashes. Check the code and try again.",
+    );
+    await expect(page.getByLabel("Promo code")).toBeFocused();
+    expect(quotes.some((body) => body.includes("SHOP_5"))).toBe(false);
   });
 
   test("merch from the shop, no ticket needed", async ({ signedInPage: page }) => {
