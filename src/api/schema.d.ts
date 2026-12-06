@@ -140,6 +140,10 @@ export interface paths {
          * Create Order
          * @description Buy seats, products or both, with an optional promo code.
          *
+         *     Send an Idempotency-Key (any unique string, up to 64 characters) to make
+         *     retrying safe: the same key with the same body gives back the first
+         *     order instead of placing and charging a second one (docs/idempotency.md).
+         *
          *     With card checkout on for you (the card_checkout flag), pay with a test
          *     card, and give a shipping address when the order has merch. Only test
          *     cards are taken (docs/payments.md); the card's number, expiry and
@@ -1814,7 +1818,10 @@ export interface operations {
     create_order_orders_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Any unique string per order, such as a UUID: 1 to 64 letters, digits, dashes or underscores. Makes retrying safe. */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1878,7 +1885,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A seat is taken, a product is out of stock, a limit is hit, or the promo code can't be used */
+            /** @description A seat is taken, a product is out of stock, a limit is hit, the promo code can't be used, or the Idempotency-Key is still being used or was used for a different order */
             409: {
                 headers: {
                     [name: string]: unknown;
