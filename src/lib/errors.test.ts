@@ -4,6 +4,7 @@ import {
   cancelErrorMessage,
   chatErrorMessage,
   holdErrorMessage,
+  isCheckoutKeyConflict,
   loadErrorMessage,
   orderErrorMessage,
 } from "./errors";
@@ -32,9 +33,23 @@ describe("orderErrorMessage", () => {
 });
 
 describe("an order that timed out", () => {
-  it("says the outcome is unknown and where to check", () => {
+  it("says the outcome is unknown, and that trying again is safe", () => {
     expect(orderErrorMessage(new RequestTimeoutError())).toMatch(
-      /can't tell whether your order went through. Check My orders/,
+      /can't tell whether your order went through. Trying again is safe/,
+    );
+  });
+
+  it("tells an idempotency-key conflict apart from a taken seat", () => {
+    const placing = new ApiError(409, "This order is still being placed. Check your orders.");
+    expect(orderErrorMessage(placing)).toMatch(/still being placed/);
+    expect(isCheckoutKeyConflict(placing)).toBe(true);
+    const reused = new ApiError(
+      409,
+      "This Idempotency-Key was already used for a different order.",
+    );
+    expect(orderErrorMessage(reused)).toMatch(/basket changed/);
+    expect(isCheckoutKeyConflict(new ApiError(409, "One or more seats are already taken"))).toBe(
+      false,
     );
   });
 });

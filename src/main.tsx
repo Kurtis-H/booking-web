@@ -1,4 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { newQueryClient } from "./lib/queryClient";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
@@ -7,9 +8,7 @@ import { AuthProvider } from "./auth";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
-});
+const queryClient = newQueryClient({ queries: { retry: 1, staleTime: 10_000 } });
 
 // Served from a sub-path on GitHub Pages ("/booking-web/"), from "/" elsewhere.
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");

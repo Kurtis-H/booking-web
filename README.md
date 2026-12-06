@@ -138,7 +138,9 @@ npm run test:contract     # regenerates pacts/; CI fails if the committed file d
 [resilience-lab](https://github.com/Kurtis-H/resilience-lab) found that a silent API left pages loading forever (RL-04). Every request now has a 10 second limit (`REQUEST_TIMEOUT_MS` in [`src/api/client.ts`](src/api/client.ts)), covering both the response and its body:
 
 - A page that times out shows its usual load error, after one retry.
-- An order that times out, or gets a `503`, may still have gone through, so the message says so and points to "My orders" before trying again. Orders are never retried automatically.
+- An order that times out may still have gone through, so the message says so. Trying again is safe: every try of the same basket carries the same `Idempotency-Key` ([`src/lib/checkoutKey.ts`](src/lib/checkoutKey.ts)), so the API returns the first order instead of charging twice ([api-performance-lab docs/idempotency.md](https://github.com/Kurtis-H/api-performance-lab/blob/main/docs/idempotency.md)). A new basket gets a new key.
+- A connection that drops mid-order (or a browser that's offline) gets its own message, since the order may still have reached the API: check you're online, then try again, safely. Orders used to pause silently while the browser was offline and go through by themselves when it came back; they now fail at once (`src/lib/queryClient.ts`). `e2e/network.spec.ts` cuts, drops and slows the browser's requests against the real API.
+- If the API answers that an earlier try is still being placed, the app waits as it asks and tries again, up to 4 times. Nothing else about an order is retried automatically, and an order without a key never is.
 
 ## Time zones
 

@@ -9,6 +9,7 @@ import {
   REQUEST_TIMEOUT_MS,
   RequestTimeoutError,
   request,
+  STILL_PLACING_TRIES,
 } from "./client";
 
 describe("request", () => {
@@ -157,6 +158,57 @@ describe("merch paging", () => {
     );
     await expect(api.merch()).rejects.toThrow("more merch than this app can show");
     expect(calls).toBe(MAX_MERCH_PAGES);
+  });
+});
+
+describe("an order with an idempotency key", () => {
+  it("waits and asks again while an earlier try is still being placed", async () => {
+    let tries = 0;
+    server.use(
+      http.post("*/api/orders", () => {
+        tries += 1;
+        if (tries < 3) {
+          return new HttpResponse(
+            JSON.stringify({ detail: "This order is still being placed. Check your orders." }),
+            { status: 409, headers: { "Retry-After": "0.01", "Content-Type": "application/json" } },
+          );
+        }
+        return HttpResponse.json({ id: 7 }, { status: 201 });
+      }),
+    );
+    const order = await api.createOrder([1], { apiKey: "k" }, undefined, "key-1");
+    expect(order.id).toBe(7);
+    expect(tries).toBe(3);
+  });
+
+  it("gives up after a few tries", async () => {
+    let tries = 0;
+    server.use(
+      http.post("*/api/orders", () => {
+        tries += 1;
+        return new HttpResponse(
+          JSON.stringify({ detail: "This order is still being placed. Check your orders." }),
+          { status: 409, headers: { "Retry-After": "0.01", "Content-Type": "application/json" } },
+        );
+      }),
+    );
+    const error = await api
+      .createOrder([1], { apiKey: "k" }, undefined, "key-2")
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(tries).toBe(STILL_PLACING_TRIES);
+  });
+
+  it("never asks again without a key: a second try could buy twice", async () => {
+    let tries = 0;
+    server.use(
+      http.post("*/api/orders", () => {
+        tries += 1;
+        return HttpResponse.json({ detail: "still being placed" }, { status: 409 });
+      }),
+    );
+    await api.createOrder([1], { apiKey: "k" }).catch(() => undefined);
+    expect(tries).toBe(1);
   });
 });
 
