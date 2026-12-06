@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, RequestTimeoutError } from "../api/client";
-import { holdErrorMessage, loadErrorMessage, orderErrorMessage } from "./errors";
+import {
+  cancelErrorMessage,
+  chatErrorMessage,
+  holdErrorMessage,
+  loadErrorMessage,
+  orderErrorMessage,
+} from "./errors";
 
 describe("orderErrorMessage", () => {
   it.each([
@@ -101,5 +107,94 @@ describe("the limits from pentest BP-09 and BP-10", () => {
     expect(orderErrorMessage(new ApiError(429, "Rate limit exceeded", 7))).toBe(
       "Too many requests. Please wait 7 seconds and try again.",
     );
+  });
+});
+
+// Found by mutation testing (Stryker): these messages had no test, so any of
+// them could be emptied or swapped without a failure.
+describe("cancelErrorMessage", () => {
+  it.each([
+    [
+      new ApiError(409, "Too late to cancel: the event is within 24 hours"),
+      "Too late to cancel: the event is within 24 hours",
+    ],
+    [new ApiError(401, "x"), "Your session has ended. Please sign in again."],
+    [new ApiError(404, "x"), "We couldn't find that order."],
+    [
+      new RequestTimeoutError(),
+      "We didn't hear back, so we can't tell whether the order was cancelled. Reload the page to check.",
+    ],
+    [new ApiError(500, "x"), "Something went wrong cancelling the order. Please try again."],
+    [
+      new TypeError("Failed to fetch"),
+      "Something went wrong cancelling the order. Please try again.",
+    ],
+  ])("%s", (error, message) => {
+    expect(cancelErrorMessage(error)).toBe(message);
+  });
+});
+
+describe("chatErrorMessage", () => {
+  it.each([
+    [new RequestTimeoutError(), "The assistant took too long to answer. Please try again."],
+    [new ApiError(401, "x"), "Your session has ended. Please sign in again."],
+    [new ApiError(422, "x"), "Ask one question of up to 500 characters, on one line."],
+    [new ApiError(429, "x", 9), "You've sent a lot of messages. Please wait 9 seconds."],
+    [new ApiError(429, "x"), "You've sent a lot of messages. Please wait a moment."],
+    [
+      new ApiError(503, "x"),
+      "The assistant isn't available right now. Please try again in a minute.",
+    ],
+    [new ApiError(500, "x"), "Something went wrong sending your message. Please try again."],
+  ])("%s", (error, message) => {
+    expect(chatErrorMessage(error)).toBe(message);
+  });
+});
+
+describe("a feature switched off after the page loaded (403, in the API's words)", () => {
+  it.each([
+    [
+      "Using promo codes isn't available to you yet",
+      "Promo codes can't be used right now. Remove the code to place your order.",
+    ],
+    [
+      "Paying by card at checkout, with a shipping address for merch isn't available to you yet",
+      "Card payment isn't available right now. The page has been refreshed: please try again.",
+    ],
+    [
+      "Buying products (merch and event add-ons) isn't available to you yet",
+      "The shop has closed for now, so products can't be bought. Remove them to buy your seats.",
+    ],
+    ["Something else isn't available to you yet", "That isn't available right now."],
+  ])("%s", (detail, message) => {
+    expect(orderErrorMessage(new ApiError(403, detail))).toBe(message);
+  });
+
+  it("says how many minutes to wait after too many refused cards", () => {
+    const refused = (seconds: number) =>
+      orderErrorMessage(new ApiError(429, "Too many cards were refused.", seconds));
+    expect(refused(60)).toBe(
+      "Too many cards were refused. Please wait 1 minute before trying again.",
+    );
+    expect(refused(600)).toBe(
+      "Too many cards were refused. Please wait 10 minutes before trying again.",
+    );
+  });
+});
+
+describe("shop conflicts pass the API's words through, and only those", () => {
+  it.each(["Only 2 of Parking left", "Parking is sold out", "You can buy at most 4 of Parking"])(
+    "%s",
+    (detail) => {
+      expect(orderErrorMessage(new ApiError(409, detail))).toBe(detail);
+    },
+  );
+
+  it.each([
+    // The anchors matter: "left" or "sold out" mid-sentence is a seat conflict.
+    "Seats left in the cart were taken",
+    "Seat A1 sold out earlier today",
+  ])("%s is a taken seat", (detail) => {
+    expect(orderErrorMessage(new ApiError(409, detail))).toMatch(/someone just took/i);
   });
 });
