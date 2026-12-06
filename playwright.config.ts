@@ -30,18 +30,16 @@ export default defineConfig({
           {
             name: "firefox",
             use: { ...devices["Desktop Firefox"] },
-            // axe crashes headless Firefox's page on these three scans ("Page
-            // crashed" in frame.evaluate, every run). axe reads the DOM and
+            // axe crashes headless Firefox's page on three of its scans ("Page
+            // crashed" in frame.evaluate, on every try). axe reads the DOM and
             // computed styles, which don't depend on the engine; chromium and
-            // WebKit run them.
-            extraIgnore: ["accessibility.spec.ts"],
+            // WebKit run those three, and Firefox runs the other scans.
+            grepInvert:
+              /event page with a hold, and a seat someone else holds|shop, with something added and a promo code applied|every event color passes contrast/,
           },
           { name: "webkit", use: { ...devices["Desktop Safari"] } },
           { name: "iphone", use: { ...devices["iPhone 15"] } },
-        ].map(({ extraIgnore = [], ...p }) => ({
-          ...p,
-          testIgnore: ["flags.spec.ts", "checkout.spec.ts", ...extraIgnore],
-        }))
+        ].map((p) => ({ ...p, testIgnore: ["flags.spec.ts", "checkout.spec.ts"] }))
       : []),
     {
       name: "chromium",
