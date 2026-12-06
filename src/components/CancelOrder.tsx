@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { api, type AuthCredential, type Order } from "../api/client";
+import { api, ApiError, type AuthCredential, type Order } from "../api/client";
 import { cancelErrorMessage } from "../lib/errors";
 import { formatCents, formatDateTime } from "../lib/format";
 
@@ -35,6 +35,14 @@ export function CancelOrder({ order, credential }: Props) {
       void queryClient.invalidateQueries({ queryKey: ["orders", credential], exact: true });
       setConfirming(false);
     },
+    // Already cancelled (another tab, support) or past the deadline: the order
+    // on screen is out of date, so fetch it again and close the confirm step.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setConfirming(false);
+        void queryClient.invalidateQueries({ queryKey: ["orders", credential, order.id] });
+      }
+    },
   });
 
   if (order.status === "cancelled") {
@@ -54,6 +62,7 @@ export function CancelOrder({ order, credential }: Props) {
           {order.cancelled_at && <> on {formatDateTime(order.cancelled_at)}</>}.{" "}
           {formatCents(order.refund_cents)} refunded to your card.
         </p>
+        {cancel.isError && <p role="status">{cancelErrorMessage(cancel.error)}</p>}
         {cancel.isSuccess && (
           <p role="status" className="visually-hidden">
             Order cancelled. {formatCents(order.refund_cents)} will be refunded.

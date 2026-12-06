@@ -120,6 +120,9 @@ export function cancelErrorMessage(error: unknown): string {
 /** General message for failed page loads. */
 export function loadErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) return "We couldn't find that.";
+  if (error instanceof ApiError && error.status === 401) {
+    return "Your session has ended. Please sign in again.";
+  }
   if (error instanceof RequestTimeoutError) {
     return "We couldn't load this: the booking service took too long to answer. Please refresh to try again.";
   }

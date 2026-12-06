@@ -1,3 +1,5 @@
+import { Link, useLocation } from "react-router";
+import { ApiError } from "../api/client";
 import { loadErrorMessage } from "../lib/errors";
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
@@ -9,6 +11,17 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
 }
 
 export function LoadError({ error }: { error: unknown }) {
+  const location = useLocation();
+  // The key was revoked or mistyped: refreshing can never fix that, so offer
+  // the way back in, to the page they were on.
+  if (error instanceof ApiError && error.status === 401) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return (
+      <p role="alert" className="error">
+        Your session has ended. Please <Link to={`/signin?next=${next}`}>sign in again</Link>.
+      </p>
+    );
+  }
   return (
     <p role="alert" className="error">
       {loadErrorMessage(error)}

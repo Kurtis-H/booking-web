@@ -186,3 +186,14 @@ test("a taken email gets the same page, and the inbox says why", async ({
   const note = await latestEmail(email, "You already have an account");
   expect(note).not.toContain("token=");
 });
+
+// Exploratory find: a key the API doesn't know (revoked, or mistyped on the
+// API key sign-in) gave "We couldn't load this right now. Please refresh",
+// and refreshing can never fix it.
+test("a key the API doesn't know asks the buyer to sign in again", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("booking.apiKey", "key-user-999999"));
+  await page.goto("/orders");
+  await expect(page.getByRole("alert")).toHaveText("Your session has ended. Please sign in again.");
+  await page.getByRole("link", { name: "sign in again" }).click();
+  await expect(page).toHaveURL(/\/signin\?next=%2Forders$|\/signin\?next=\/orders$/);
+});
