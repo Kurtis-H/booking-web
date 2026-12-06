@@ -23,6 +23,15 @@ export default defineConfig({
     video: process.env.PW_VIDEO === "off" ? "off" : "retain-on-failure",
   },
   projects: [
+    // Firefox, desktop Safari's engine and an iPhone: the same tests as
+    // chromium, run by .github/workflows/browsers.yml (PW_BROWSERS=all).
+    ...(process.env.PW_BROWSERS === "all"
+      ? [
+          { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+          { name: "webkit", use: { ...devices["Desktop Safari"] } },
+          { name: "iphone", use: { ...devices["iPhone 15"] } },
+        ].map((p) => ({ ...p, testIgnore: ["flags.spec.ts", "checkout.spec.ts"] }))
+      : []),
     {
       name: "chromium",
       testIgnore: ["flags.spec.ts", "checkout.spec.ts"],
