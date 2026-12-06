@@ -18,6 +18,7 @@ import {
 } from "../lib/basket";
 import { SeatMap } from "../components/SeatMap";
 import { LoadError, Loading } from "../components/Status";
+import { Waitlist } from "../components/Waitlist";
 import { holdErrorMessage, isCheckoutKeyConflict, orderErrorMessage } from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatEventTime, pluralize } from "../lib/format";
@@ -279,6 +280,13 @@ export function EventPage() {
 
       <div className="event-layout">
         <div className="event-main">
+          <Waitlist
+            eventId={eventId}
+            soldOut={event.data.available_seats === 0}
+            credential={credential}
+            timeZone={event.data.time_zone}
+            signInNext={`/events/${eventId}`}
+          />
           <section className="card seat-panel" aria-labelledby="seats-heading">
             <h2 id="seats-heading">Choose your seats</h2>
             <p className="muted">Up to {MAX_SEATS_PER_ORDER} seats per order.</p>

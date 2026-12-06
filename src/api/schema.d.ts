@@ -506,6 +506,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{event_id}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Waitlist
+         * @description Your place in line, your offer if you have one, or how your last place ended.
+         */
+        get: operations["get_waitlist_events__event_id__waitlist_get"];
+        /**
+         * Join Waitlist
+         * @description Join the line for a sold-out event. Safe to repeat: you keep your place.
+         *
+         *     When a seat comes back (a cancellation, a hold that runs out), it's held
+         *     for the buyer at the front of the line, who has a while to buy it.
+         */
+        put: operations["join_waitlist_events__event_id__waitlist_put"];
+        post?: never;
+        /**
+         * Leave Waitlist
+         * @description Leave the line, or turn down your offer, which goes to the next buyer. Safe to repeat.
+         */
+        delete: operations["leave_waitlist_events__event_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/support/orders/{reference}": {
         parameters: {
             query?: never;
@@ -1470,6 +1501,39 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WaitlistOffer */
+        WaitlistOffer: {
+            /** Seat Id */
+            seat_id: number;
+            /**
+             * Seat Label
+             * @description Such as R4-12.
+             */
+            seat_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Buy it with POST /orders before then.
+             */
+            expires_at: string;
+        };
+        /** WaitlistOut */
+        WaitlistOut: {
+            /** Event Id */
+            event_id: number;
+            /**
+             * Status
+             * @description waiting for a seat; offered one (held for you, see offer); or how your last place in line ended.
+             * @enum {string}
+             */
+            status: "waiting" | "offered" | "bought" | "expired" | "left";
+            /**
+             * Position
+             * @description While waiting: 1 means you're next. Null otherwise.
+             */
+            position?: number | null;
+            offer?: components["schemas"]["WaitlistOffer"] | null;
         };
     };
     responses: never;
@@ -2919,6 +2983,187 @@ export interface operations {
         };
     };
     release_hold_events__event_id__hold_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, an ended session, or an unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_waitlist_events__event_id__waitlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Not signed in, an ended session, or an unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not on the waitlist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    join_waitlist_events__event_id__waitlist_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistOut"];
+                };
+            };
+            /** @description Not signed in, an ended session, or an unknown API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Seats are still on sale */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    leave_waitlist_events__event_id__waitlist_delete: {
         parameters: {
             query?: never;
             header?: never;
