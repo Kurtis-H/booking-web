@@ -24,6 +24,8 @@ type State = {
   events: Omit<EventSummary, "available_seats">[];
   seats: Map<number, (Seat & { eventId: number })[]>;
   orders: (Order & { owner: string })[];
+  /** "owner key" -> the order placed with that Idempotency-Key, and its body. */
+  orderKeys: Map<string, { signature: string; orderId: number }>;
   /** Seat id -> who holds it and until when (ms since the epoch). */
   holds: Map<number, { owner: string; eventId: number; until: number }>;
   products: Product[];
@@ -89,6 +91,7 @@ export const db: State = {
   events: [],
   seats: new Map(),
   orders: [],
+  orderKeys: new Map(),
   holds: new Map(),
   products: [],
   promos: new Map(),
@@ -147,6 +150,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
     );
   }
   db.orders = [];
+  db.orderKeys = new Map();
   db.holds = new Map();
   db.accounts = new Map(
     Object.entries(DEMO_ACCOUNTS).map(([email, owner]) => [
@@ -592,6 +596,21 @@ export const handlers = [
     const owner = caller(request);
     if (!owner) return unauthorized();
     const body = (await request.json()) as Body;
+    // Idempotency-Key, as the API does it (docs/idempotency.md): the same key and
+    // body give back the first order; the same key with another body is refused.
+    const key = request.headers.get("Idempotency-Key");
+    const signature = JSON.stringify(body);
+    const earlier = key === null ? undefined : db.orderKeys.get(`${owner} ${key}`);
+    if (earlier) {
+      if (earlier.signature !== signature) {
+        return conflict("This Idempotency-Key was already used for a different order.");
+      }
+      const placed = db.orders.find((o) => o.id === earlier.orderId)!;
+      return HttpResponse.json(publicOrder(placed), {
+        status: 201,
+        headers: { "Idempotent-Replayed": "true" },
+      });
+    }
     const paying = checkout(owner, body);
     if ("error" in paying) return paying.error;
     const priced = price(owner, body);
@@ -657,6 +676,7 @@ export const handlers = [
       shipping_address: paying.address,
     };
     db.orders.push(order);
+    if (key !== null) db.orderKeys.set(`${owner} ${key}`, { signature, orderId: order.id });
     return HttpResponse.json(publicOrder(order), { status: 201 });
   }),
 

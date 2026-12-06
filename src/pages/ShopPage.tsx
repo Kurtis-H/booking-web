@@ -19,6 +19,7 @@ import { orderErrorMessage } from "../lib/errors";
 import { formatCents, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
 import { useFlags } from "../lib/flags";
+import { useCheckoutKey } from "../lib/checkoutKey";
 
 /** Merch, bought on its own: no seats needed. */
 export function ShopPage() {
@@ -50,9 +51,12 @@ export function ShopPage() {
   // Card checkout: merch is shipped, so it asks for an address as well as a card.
   const card = useCardCheckout(Boolean(credential) && flags.card_checkout, true);
 
+  // Every try of this basket is one purchase to the API: a retry can't buy twice.
+  const checkoutKey = useCheckoutKey(basket);
+
   const order = useMutation({
     mutationFn: ({ bought, payment }: { bought: Basket; payment?: Payment }) =>
-      api.createOrder(bought, required(credential), payment),
+      api.createOrder(bought, required(credential), payment, checkoutKey),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["merch"] });

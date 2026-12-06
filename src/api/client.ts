@@ -73,6 +73,17 @@ export class ApiError extends Error {
  */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
+/**
+ * The connection failed (offline, dropped, refused) before an answer arrived.
+ * The request may still have reached the API: for an order, the outcome is unknown.
+ */
+export class NetworkError extends Error {
+  constructor() {
+    super("The connection to the booking service was lost.");
+    this.name = "NetworkError";
+  }
+}
+
 /** The API didn't answer in time. For an order, the outcome is unknown. */
 export class RequestTimeoutError extends Error {
   constructor() {
@@ -98,6 +109,8 @@ type RequestOptions = {
   signingOut?: boolean;
   /** Called with the response headers of a successful request, for paging. */
   onHeaders?: (headers: Headers) => void;
+  /** Marks retries of one order as the same order (docs: api-performance-lab/docs/idempotency.md). */
+  idempotencyKey?: string;
 };
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -106,6 +119,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const credential = options.credential;
   if (credential && "token" in credential) headers.Authorization = `Bearer ${credential.token}`;
   else if (credential) headers["X-API-Key"] = credential.apiKey;
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   const url = new URL(base() + path, window.location.origin);
 
@@ -139,6 +153,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return (await response.json()) as T;
   } catch (error) {
     if (timedOut) throw new RequestTimeoutError();
+    // fetch rejects with a TypeError when the network fails; an abort is the caller's.
+    if (error instanceof TypeError) throw new NetworkError();
     throw error;
   } finally {
     clearTimeout(timer);
@@ -158,6 +174,16 @@ async function toApiError(response: Response): Promise<ApiError> {
   const retryAfter = Number(response.headers.get("Retry-After"));
   return new ApiError(response.status, message, retryAfter > 0 ? retryAfter : undefined);
 }
+
+/** How many times to ask again while an earlier try of the same order is still being placed. */
+export const STILL_PLACING_TRIES = 4;
+
+/** The API is still placing an earlier try of this order (same idempotency key). */
+export function isStillBeingPlaced(error: ApiError): boolean {
+  return error.status === 409 && error.message.includes("still being placed");
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const MERCH_PAGE = 100;
 /** A guard against a server that keeps sending "next": 100 pages is 10,000 items. */
@@ -237,9 +263,18 @@ export const api = {
    * Buy seats, or a whole basket (seats, products and a promo code), paid by
    * card when card checkout is on. The card goes in this request only: it's
    * kept out of the basket, so it never reaches a quote or the query cache.
+   *
+   * With an idempotency key (see useCheckoutKey), a retry of the same checkout
+   * can't place a second order. If the first try is still being placed, this
+   * waits as the API asks and tries again, a few times, before giving up.
    */
-  createOrder: (basket: number[] | Basket, credential: AuthCredential, payment?: Payment) =>
-    request<Order>("/orders", {
+  createOrder: async (
+    basket: number[] | Basket,
+    credential: AuthCredential,
+    payment?: Payment,
+    idempotencyKey?: string,
+  ): Promise<Order> => {
+    const options: RequestOptions = {
       method: "POST",
       body: {
         ...orderBody(Array.isArray(basket) ? { seatIds: basket } : basket),
@@ -247,7 +282,22 @@ export const api = {
         ...(payment?.shipTo ? { shipping_address: payment.shipTo } : {}),
       },
       credential,
-    }),
+      idempotencyKey,
+    };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await request<Order>("/orders", options);
+      } catch (error) {
+        const stillPlacing =
+          idempotencyKey !== undefined &&
+          error instanceof ApiError &&
+          isStillBeingPlaced(error) &&
+          attempt < STILL_PLACING_TRIES;
+        if (!stillPlacing) throw error;
+        await sleep(Math.min(error.retryAfterSeconds ?? 1, 5) * 1000);
+      }
+    }
+  },
   /** What a basket would cost, promo code applied, without buying it. */
   quote: (basket: Basket, credential: AuthCredential, signal?: AbortSignal) =>
     request<Quote>("/quote", { method: "POST", body: orderBody(basket), credential, signal }),
