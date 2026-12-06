@@ -1,0 +1,31 @@
+name: Visual triage accuracy
+
+# Plants changes of known kinds, runs the visual suite against baselines made
+# on the same runner, and requires the triage to name each one right
+# (scripts/visual-triage/evaluate.mjs). Slow (a build per change), so weekly,
+# on demand, and when the triage itself changes.
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/visual-triage/**"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    name: Triage names every planted change right
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/visual-triage/evaluate.mjs
