@@ -159,3 +159,56 @@ describe("merch paging", () => {
     expect(calls).toBe(MAX_MERCH_PAGES);
   });
 });
+
+// Found by mutation testing: these request shapes had no test of their own.
+describe("request shapes", () => {
+  it("an order leaves out what's empty: no seat_ids for merch, no products for seats", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("*/api/orders", async ({ request: r }) => {
+        bodies.push(await r.json());
+        return HttpResponse.json({ id: 1 }, { status: 201 });
+      }),
+    );
+    await api.createOrder(
+      { seatIds: [], products: [{ product_id: 9, quantity: 1 }] },
+      { apiKey: "k" },
+    );
+    await api.createOrder({ seatIds: [3], products: [] }, { apiKey: "k" });
+    expect(bodies).toEqual([{ products: [{ product_id: 9, quantity: 1 }] }, { seat_ids: [3] }]);
+  });
+
+  it("asks for sold or held seats by status, and available ones without it", async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get("*/api/events/:id/seats", ({ request: r }) => {
+        urls.push(new URL(r.url).search);
+        return HttpResponse.json({ items: [], limit: 10, offset: 0 });
+      }),
+    );
+    await api.listSeats(1, 10, 0);
+    await api.listSeats(1, 10, 0, undefined, "sold");
+    expect(urls).toEqual(["?limit=10&offset=0", "?limit=10&offset=0&status=sold"]);
+  });
+
+  it("a 404 for your hold means you hold nothing; other errors still throw", async () => {
+    server.use(
+      http.get("*/api/events/1/hold", () =>
+        HttpResponse.json({ detail: "No hold" }, { status: 404 }),
+      ),
+    );
+    expect(await api.getHold(1, { apiKey: "k" })).toBeNull();
+    server.use(
+      http.get("*/api/events/1/hold", () => HttpResponse.json({ detail: "x" }, { status: 500 })),
+    );
+    await expect(api.getHold(1, { apiKey: "k" })).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("reads a next link with or without quotes around rel", () => {
+    expect(nextMerchCursor('</products?after=7>; rel="next"', 0)).toBe(7);
+    expect(nextMerchCursor("</products?after=7>; rel=next", 0)).toBe(7);
+    expect(nextMerchCursor('</products?after=7>;rel="next"', 0)).toBe(7);
+    expect(nextMerchCursor('</products?after=7>; rel="prev"', 0)).toBeNull();
+    expect(nextMerchCursor('</products>; rel="next"', 0)).toBeNull();
+  });
+});
