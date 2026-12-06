@@ -10,7 +10,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  // In sharded CI each shard writes a blob, merged into one HTML report afterwards.
+  reporter: process.env.PW_BLOB
+    ? [["list"], ["blob"]]
+    : process.env.CI
+      ? [["list"], ["html", { open: "never" }]]
+      : "list",
   use: {
     baseURL: process.env.BASE_URL ?? `http://localhost:${port}`,
     trace: "retain-on-failure",
