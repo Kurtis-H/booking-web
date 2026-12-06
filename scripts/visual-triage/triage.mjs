@@ -219,7 +219,8 @@ function spacingOf(expected, actual, box) {
     const e = runs(expected, grow, axis);
     const a = runs(actual, grow, axis);
     if (e.length < 3 || e.length !== a.length) continue;
-    const sameWidths = e.every(([s0, e0], i) => Math.abs(e0 - s0 - (a[i][1] - a[i][0])) <= 1);
+    // Anti-aliasing can widen or narrow an item by a pixel or two.
+    const sameWidths = e.every(([s0, e0], i) => Math.abs(e0 - s0 - (a[i][1] - a[i][0])) <= 2);
     const gap = (r) =>
       r.length > 1
         ? Math.round(

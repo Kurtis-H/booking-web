@@ -30,6 +30,8 @@ When the visual job fails, its summary gets one row per failed screenshot: its k
 | Heading reworded | 1 | 1 content |
 | **All** | **66** | **66** |
 
+That's on a desktop Linux machine. On GitHub's Ubuntu runner, whose fonts render differently, the first run scored 59 of 66. Its misses were pale text whose anti-aliased edges faded into the background (read as a shape change), and the seat spacing, where items' widths wobbled by a pixel. The spacing check now allows 2 pixels. The workflow fails below 85%, not on any miss, and this table shows the scores per machine as they're measured.
+
 The first version got 24 of 66. Measuring it showed three mistakes, each now fixed:
 
 - **Color on text.** Anti-aliased text has hundreds of blended edge colors, so "a few colors swapped" never matched. It now checks shapes instead: a color swap leaves every changed pixel as ink in both images.
