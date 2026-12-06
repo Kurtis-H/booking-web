@@ -4,9 +4,17 @@
   "mutate": ["src/lib/**/*.ts", "src/api/client.ts", "!src/**/*.test.ts", "!src/lib/plantedBug.ts"],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "progress", "html", "json"],
-  "htmlReporter": { "fileName": "reports/mutation/index.html" },
-  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
-  "thresholds": { "high": 85, "low": 75, "break": 70 },
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 95,
+    "low": 90,
+    "break": 90
+  },
   "concurrency": 4,
   "timeoutMS": 10000
 }
