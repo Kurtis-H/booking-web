@@ -17,3 +17,6 @@ reports/
 
 # Exploration benchmark builds
 benchmark/.builds/
+
+# Visual triage evaluation
+visual-triage-out/

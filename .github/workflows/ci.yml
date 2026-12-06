@@ -265,6 +265,9 @@ jobs:
           echo "----- END VISUAL BASELINES -----"
       - name: Compare every screen with its approved screenshot
         run: npm run visual
+      - name: Say what kind of change each failed screenshot is
+        if: failure()
+        run: node scripts/visual-triage/report.mjs visual-results >> "$GITHUB_STEP_SUMMARY"
       - name: Prove planted styling regressions are caught
         run: node scripts/prove-visual.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

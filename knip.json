@@ -1,5 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["benchmark/samples/*.repro.mjs"],
+  "entry": [
+    "benchmark/samples/*.repro.mjs",
+    "scripts/visual-triage/*.mjs",
+    "scripts/visual-triage/playwright.config.ts"
+  ],
   "ignore": ["demo-public/mockServiceWorker.js"]
 }
