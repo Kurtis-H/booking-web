@@ -17,6 +17,9 @@ export default tseslint.config(
       "demo-results",
       "demo-public",
       "src/api/schema.d.ts",
+      // Stryker's sandbox copies and its report
+      ".stryker-tmp",
+      "reports",
     ],
   },
   js.configs.recommended,
