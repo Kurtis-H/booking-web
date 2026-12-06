@@ -27,10 +27,21 @@ export default defineConfig({
     // chromium, run by .github/workflows/browsers.yml (PW_BROWSERS=all).
     ...(process.env.PW_BROWSERS === "all"
       ? [
-          { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"] },
+            // axe crashes headless Firefox's page on these three scans ("Page
+            // crashed" in frame.evaluate, every run). axe reads the DOM and
+            // computed styles, which don't depend on the engine; chromium and
+            // WebKit run them.
+            extraIgnore: ["accessibility.spec.ts"],
+          },
           { name: "webkit", use: { ...devices["Desktop Safari"] } },
           { name: "iphone", use: { ...devices["iPhone 15"] } },
-        ].map((p) => ({ ...p, testIgnore: ["flags.spec.ts", "checkout.spec.ts"] }))
+        ].map(({ extraIgnore = [], ...p }) => ({
+          ...p,
+          testIgnore: ["flags.spec.ts", "checkout.spec.ts", ...extraIgnore],
+        }))
       : []),
     {
       name: "chromium",
