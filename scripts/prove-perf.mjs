@@ -20,8 +20,8 @@ const plants = [
   {
     name: "a 400 ms task blocks the page as it starts",
     file: "src/main.tsx",
-    from: "const queryClient = new QueryClient({",
-    to: "for (const end = performance.now() + 400; performance.now() < end; );\nconst queryClient = new QueryClient({",
+    from: "const queryClient = newQueryClient(",
+    to: "for (const end = performance.now() + 400; performance.now() < end; );\nconst queryClient = newQueryClient(",
   },
   {
     name: "a banner pushes the events down after they load",

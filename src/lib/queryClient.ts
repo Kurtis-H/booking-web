@@ -10,7 +10,7 @@ import { QueryClient, type DefaultOptions } from "@tanstack/react-query";
  * another page. Found by the network end-to-end tests (Round 3, A4). Now the
  * request fails at once with "check you're online", and the buyer decides.
  */
-export const MUTATION_DEFAULTS: DefaultOptions["mutations"] = { networkMode: "always" };
+const MUTATION_DEFAULTS: DefaultOptions["mutations"] = { networkMode: "always" };
 
 export function newQueryClient(defaults: DefaultOptions = {}): QueryClient {
   return new QueryClient({
