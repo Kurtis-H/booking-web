@@ -40,6 +40,7 @@ export function seedDemo(now = Date.now()): void {
     name,
     venue,
     starts_at: new Date(first + i * 4 * DAY).toISOString(),
+    time_zone: "America/Denver",
   }));
 
   let seatId = 1;

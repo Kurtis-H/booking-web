@@ -6,7 +6,7 @@ import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
 import { hueClass } from "../lib/eventStyle";
-import { formatCents, formatDateTime, pluralize } from "../lib/format";
+import { formatCents, formatDateTime, formatEventTime, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
 
 export function OrdersPage() {
@@ -78,7 +78,7 @@ export function OrderPage() {
   const location = useLocation();
   const state = location.state as {
     justBought?: boolean;
-    event?: { id: number; name: string; venue: string; starts_at: string };
+    event?: { id: number; name: string; venue: string; starts_at: string; time_zone?: string };
   } | null;
   const justBought = Boolean(state?.justBought);
   const event = state?.event;
@@ -106,11 +106,11 @@ export function OrderPage() {
       <article className="ticket">
         {event && (
           <div className={`ticket-band ${hueClass(event.id)}`}>
-            <DateBadge iso={event.starts_at} />
+            <DateBadge iso={event.starts_at} timeZone={event.time_zone} />
             <div>
               <p className="ticket-event">{event.name}</p>
               <p className="ticket-meta">
-                {event.venue} · {formatDateTime(event.starts_at)}
+                {event.venue} · {formatEventTime(event.starts_at, event.time_zone)}
               </p>
             </div>
           </div>

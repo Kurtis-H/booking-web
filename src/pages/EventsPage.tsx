@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { DateBadge } from "../components/DateBadge";
 import { LoadError, Loading } from "../components/Status";
 import { dateParts, hueClass } from "../lib/eventStyle";
-import { formatDateTime, pluralize } from "../lib/format";
+import { formatEventTime, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
 
 export const EVENTS_PER_PAGE = 12;
@@ -41,12 +41,12 @@ export function EventsPage() {
       ) : (
         <ul className="event-grid">
           {items.map((event) => {
-            const when = dateParts(event.starts_at);
+            const when = dateParts(event.starts_at, event.time_zone);
             const soldOut = event.available_seats === 0;
             return (
               <li key={event.id} className="card event-card" data-testid="event-card">
                 <div className={`event-band ${hueClass(event.id)}`}>
-                  <DateBadge iso={event.starts_at} />
+                  <DateBadge iso={event.starts_at} timeZone={event.time_zone} />
                   <span className="event-band-when" aria-hidden="true">
                     {when.weekday}, {when.time}
                   </span>
@@ -58,7 +58,7 @@ export function EventsPage() {
                     </Link>
                   </h2>
                   <p className="muted">{event.venue}</p>
-                  <p className="event-date">{formatDateTime(event.starts_at)}</p>
+                  <p className="event-date">{formatEventTime(event.starts_at, event.time_zone)}</p>
                   <p className={soldOut ? "chip sold-out" : "chip"}>
                     {soldOut ? "Sold out" : `${pluralize(event.available_seats, "seat")} left`}
                   </p>

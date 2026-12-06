@@ -142,6 +142,10 @@ npm run test:contract     # regenerates pacts/; CI fails if the committed file d
 - A connection that drops mid-order (or a browser that's offline) gets its own message, since the order may still have reached the API: check you're online, then try again, safely. Orders used to pause silently while the browser was offline and go through by themselves when it came back; they now fail at once (`src/lib/queryClient.ts`). `e2e/network.spec.ts` cuts, drops and slows the browser's requests against the real API.
 - If the API answers that an earlier try is still being placed, the app waits as it asks and tries again, up to 4 times. Nothing else about an order is retried automatically, and an order without a key never is.
 
+## Time zones
+
+Event times are shown in the venue's time zone, with the zone named: "Thu, Jan 14, 2027, 7:00 PM MST" ([`formatEventTime`](src/lib/format.ts)). They used to be shown in the viewer's own zone with no zone named, so a 7 PM show in Utah read as 9 PM to a buyer in New York. The date badge uses the venue's day too. Tests cover both 2027 daylight saving changes, Arizona's year-round standard time, and a page rendered in a machine zone other than the venue's (`TZ=Asia/Tokyo` passes the same as Denver).
+
 ## Feature flags
 
 The API can switch off the shop or promo codes, or roll them out to a share of buyers ([api-performance-lab](https://github.com/Kurtis-H/api-performance-lab#feature-flags)). The app asks `GET /flags` which are on, with the buyer's key when signed in, since a rollout answers per buyer, and again when they sign in or out ([`src/lib/flags.ts`](src/lib/flags.ts)).
