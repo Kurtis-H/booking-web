@@ -8,6 +8,7 @@ import { LoadError, Loading } from "../components/Status";
 import { hueClass } from "../lib/eventStyle";
 import { formatCents, formatDateTime, formatEventTime, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
+import { parseId } from "../lib/ids";
 
 export function OrdersPage() {
   usePageTitle("My orders");
@@ -72,8 +73,10 @@ export function OrdersPage() {
 }
 
 export function OrderPage() {
-  const orderId = Number(useParams().orderId);
-  usePageTitle(Number.isInteger(orderId) ? `Order #${orderId}` : undefined);
+  const rawId = useParams().orderId;
+  const parsedId = parseId(rawId);
+  const orderId = parsedId ?? 0;
+  usePageTitle(parsedId === null ? undefined : `Order #${orderId}`);
   const { credential } = useAuth();
   const location = useLocation();
   const state = location.state as {
@@ -86,9 +89,10 @@ export function OrderPage() {
   const order = useQuery({
     queryKey: ["orders", credential, orderId],
     queryFn: ({ signal }) => api.getOrder(orderId, required(credential), signal),
-    enabled: Boolean(credential) && Number.isInteger(orderId),
+    enabled: Boolean(credential) && parsedId !== null,
   });
 
+  if (parsedId === null) return <p role="alert">That isn't a valid order.</p>;
   if (!credential) return <Navigate to={`/signin?next=/orders/${orderId}`} replace />;
   if (order.isPending) return <Loading label="Loading order…" />;
   if (order.isError) return <LoadError error={order.error} />;

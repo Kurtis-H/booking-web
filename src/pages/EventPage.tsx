@@ -25,12 +25,15 @@ import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
 import { usePageTitle } from "../lib/page";
 import { useFlags } from "../lib/flags";
 import { useCheckoutKey } from "../lib/checkoutKey";
+import { parseId } from "../lib/ids";
 
 export const SEATS_PER_PAGE = 100;
 const NOTHING: Quantities = new Map();
 
 export function EventPage() {
-  const eventId = Number(useParams().eventId);
+  const parsedId = parseId(useParams().eventId);
+  // Hooks still run for a bad id; 0 is never sent, as every query is off.
+  const eventId = parsedId ?? 0;
   const { credential } = useAuth();
   const flags = useFlags();
   const navigate = useNavigate();
@@ -41,7 +44,7 @@ export function EventPage() {
   const event = useQuery({
     queryKey: ["event", eventId],
     queryFn: ({ signal }) => api.getEvent(eventId, signal),
-    enabled: Number.isInteger(eventId) && eventId > 0,
+    enabled: parsedId !== null,
   });
   usePageTitle(event.data?.name);
 
@@ -204,7 +207,7 @@ export function EventPage() {
     },
   });
 
-  if (!Number.isInteger(eventId) || eventId <= 0) {
+  if (parsedId === null) {
     return <p role="alert">That isn't a valid event.</p>;
   }
   if (event.isPending) return <Loading label="Loading event…" />;
