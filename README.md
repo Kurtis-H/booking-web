@@ -129,6 +129,10 @@ Provider states such as "an event with available seats exists" create their data
 npm run test:contract     # regenerates pacts/; CI fails if the committed file differs
 ```
 
+## Mutation testing
+
+[Stryker](https://stryker-mutator.io) mutates the app's logic (`src/lib`, the API client) and runs the unit tests against each change; a change no test notices is a gap. The first run scored 87.2%: the cancel and chat error messages had no tests at all, and the filter that keeps chat on one line could move any boundary by one unnoticed. New tests took it to 95.1%. A weekly and per-PR workflow fails below 90%. See [docs/mutation-testing.md](docs/mutation-testing.md).
+
 ## Resilience
 
 [resilience-lab](https://github.com/Kurtis-H/resilience-lab) found that a silent API left pages loading forever (RL-04). Every request now has a 10 second limit (`REQUEST_TIMEOUT_MS` in [`src/api/client.ts`](src/api/client.ts)), covering both the response and its body:
