@@ -45,4 +45,9 @@ export default tseslint.config(
     files: ["e2e/**/*.ts"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
+  {
+    // Agents' reports are kept exactly as they filed them, as the record of a run.
+    files: ["benchmark/runs/**/*.mjs"],
+    rules: { "no-empty": "off", "@typescript-eslint/no-unused-vars": "off" },
+  },
 );
