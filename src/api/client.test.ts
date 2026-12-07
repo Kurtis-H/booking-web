@@ -256,6 +256,41 @@ describe("request shapes", () => {
     await expect(api.getHold(1, { apiKey: "k" })).rejects.toMatchObject({ status: 500 });
   });
 
+  it("a 404 for your waitlist place means you never joined; other errors still throw", async () => {
+    const place = { event_id: 1, status: "waiting", position: 2, offer: null };
+    server.use(http.get("*/api/events/1/waitlist", () => HttpResponse.json(place)));
+    expect(await api.getWaitlist(1, { apiKey: "k" })).toEqual(place);
+    server.use(
+      http.get("*/api/events/1/waitlist", () =>
+        HttpResponse.json({ detail: "Not on it" }, { status: 404 }),
+      ),
+    );
+    expect(await api.getWaitlist(1, { apiKey: "k" })).toBeNull();
+    server.use(
+      http.get("*/api/events/1/waitlist", () =>
+        HttpResponse.json({ detail: "x" }, { status: 500 }),
+      ),
+    );
+    await expect(api.getWaitlist(1, { apiKey: "k" })).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("joins with PUT and leaves with DELETE, on the event's waitlist", async () => {
+    const calls: string[] = [];
+    server.use(
+      http.put("*/api/events/3/waitlist", ({ request }) => {
+        calls.push(`PUT ${request.headers.get("X-API-Key")}`);
+        return HttpResponse.json({ event_id: 3, status: "waiting", position: 1, offer: null });
+      }),
+      http.delete("*/api/events/3/waitlist", () => {
+        calls.push("DELETE");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    expect(await api.joinWaitlist(3, { apiKey: "k" })).toMatchObject({ position: 1 });
+    await api.leaveWaitlist(3, { apiKey: "k" });
+    expect(calls).toEqual(["PUT k", "DELETE"]);
+  });
+
   it("reads a next link with or without quotes around rel", () => {
     expect(nextMerchCursor('</products?after=7>; rel="next"', 0)).toBe(7);
     expect(nextMerchCursor("</products?after=7>; rel=next", 0)).toBe(7);
