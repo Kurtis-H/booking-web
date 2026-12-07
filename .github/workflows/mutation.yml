@@ -2,8 +2,9 @@ name: Mutation testing
 
 # Would the unit tests notice a broken line? Stryker changes the app's logic
 # (src/lib and the API client) one small edit at a time and runs the tests
-# against each (docs/mutation-testing.md). About 25 minutes, so weekly, on
-# demand, and on pull requests that touch that code or its tests.
+# against each (docs/mutation-testing.md). In full (about 25 minutes) weekly
+# and on demand. On a pull request, only the files it changed (a few minutes):
+# the rest haven't changed since their last full run.
 on:
   schedule:
     - cron: "23 8 * * 3"
@@ -19,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces this run.
+concurrency:
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   stryker:
     name: Mutation score stays above the break threshold
@@ -26,13 +32,31 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # to see what a pull request changed
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Pick what to mutate
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(node scripts/mutate-changed.mjs "origin/${{ github.base_ref }}")
+            echo "files=$files" >> "$GITHUB_OUTPUT"
+            echo "Mutating only what this pull request changed: ${files:-nothing}"
+          else
+            echo "files=all" >> "$GITHUB_OUTPUT"
+          fi
       - name: Run Stryker (fails below the break threshold in stryker.config.json)
-        run: npm run mutation
+        if: steps.scope.outputs.files != ''
+        run: |
+          if [ "${{ steps.scope.outputs.files }}" = "all" ]; then
+            npm run mutation
+          else
+            npx stryker run --mutate "${{ steps.scope.outputs.files }}"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
