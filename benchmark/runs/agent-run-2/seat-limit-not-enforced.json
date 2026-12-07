@@ -1,0 +1,12 @@
+{
+  "title": "The seat map lets you pick more than the 10 seats allowed, and then buying or holding them fails with a vague \"Something went wrong\"",
+  "severity": "medium",
+  "charter": "R1 seat holds and the countdown",
+  "steps": [
+    "Sign in and open an event (e.g. /events/186); the page says \"Up to 10 seats per order.\"",
+    "Click 11 or 12 free seats",
+    "Look at Your order, then press \"Buy 12 seats\" (or \"Hold for 10 minutes\")"
+  ],
+  "expected": "Seats beyond the 10th can't be selected (or the buyer is told plainly that the limit is 10 seats), and the order never offers \"Buy 11 seats\"",
+  "actual": "All 12 seats are selected and the button reads \"Buy 12 seats\" ($420.00). Pressing it shows \"Something went wrong placing your order. Please try again.\", and Hold shows \"We couldn't hold those seats. Please try again.\": the API rejects more than 10 seats (422), but the buyer isn't told why, and trying again never works"
+}

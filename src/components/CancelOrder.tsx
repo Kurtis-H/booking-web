@@ -96,7 +96,7 @@ export function CancelOrder({ order, credential }: Props) {
         <div className="cancel-row">
           <p className="muted">
             {order.cancel_by
-              ? `Free cancellation until ${formatDateTime(order.cancel_by)}.`
+              ? `Free cancellation until ${formatDateTime(shownDeadline(order.cancel_by))}.`
               : "You can cancel this order for a full refund."}
           </p>
           <button
@@ -152,4 +152,11 @@ export function CancelOrder({ order, credential }: Props) {
       )}
     </div>
   );
+}
+
+/** The deadline as shown; a day late when the round-2 bug is planted (plantedBug.ts). */
+function shownDeadline(iso: string): string {
+  return isPlanted("cancel-deadline")
+    ? new Date(Date.parse(iso) + 24 * 60 * 60 * 1000).toISOString()
+    : iso;
 }

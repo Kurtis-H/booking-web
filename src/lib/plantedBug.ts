@@ -19,8 +19,27 @@
  *                   leaves the confirm step up and the order looking active.
  *   unknown-key   - a key the API doesn't know says "Please refresh", which
  *                   can never fix it.
+ *
+ * Round 2, for the second exploration run (benchmark/rounds.json):
+ *   seat-cap            - an 11th seat can be picked; the API refuses the order.
+ *   venue-time          - event times show in the viewer's time zone, not the venue's.
+ *   cancel-deadline     - the order page's free-cancellation deadline is a day late.
+ *   hold-countdown      - the hold timer drops the seconds' leading zero (4:5, not 4:05).
+ *   orders-oldest-first - My orders lists the oldest first, under "newest first".
  */
-export type PlantedBug = "total" | "promo-paste" | "loose-ids" | "stale-cancel" | "unknown-key";
+export type PlantedBug =
+  | "total"
+  | "promo-paste"
+  | "loose-ids"
+  | "stale-cancel"
+  | "unknown-key"
+  // Round 2 (benchmark/rounds.json): planted fresh, for a run whose charters
+  // were written without them in mind.
+  | "seat-cap"
+  | "venue-time"
+  | "cancel-deadline"
+  | "hold-countdown"
+  | "orders-oldest-first";
 
 function plantedBug(): string | undefined {
   return import.meta.env.VITE_PLANTED_BUG || undefined;

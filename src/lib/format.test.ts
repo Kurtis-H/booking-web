@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatCents, formatDateTime, formatEventTime, pluralize } from "./format";
 
 describe("formatCents", () => {
@@ -49,5 +49,17 @@ describe("pluralize", () => {
     [2, "2 seats"],
   ])("%i -> %s", (n, text) => {
     expect(pluralize(n, "seat")).toBe(text);
+  });
+});
+
+describe("formatEventTime with the venue-time bug planted", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("ignores the venue's time zone, as the bug does", () => {
+    vi.stubEnv("VITE_PLANTED_BUG", "venue-time");
+    const iso = "2027-01-15T02:30:00Z";
+    expect(formatEventTime(iso, "America/Denver")).toBe(formatEventTime(iso, undefined));
+    vi.stubEnv("VITE_PLANTED_BUG", "");
+    expect(formatEventTime(iso, "America/Denver")).toContain("MST");
   });
 });

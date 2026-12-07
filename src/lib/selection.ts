@@ -14,7 +14,8 @@ export function toggleSeat(selected: readonly number[], seatId: number): ToggleR
   if (selected.includes(seatId)) {
     return { selected: selected.filter((id) => id !== seatId) };
   }
-  if (selected.length >= MAX_SEATS_PER_ORDER) {
+  // Planted for the exploration benchmark (round 2); see plantedBug.ts.
+  if (selected.length >= MAX_SEATS_PER_ORDER && !isPlanted("seat-cap")) {
     return {
       selected: [...selected],
       error: `You can buy up to ${MAX_SEATS_PER_ORDER} seats in one order.`,

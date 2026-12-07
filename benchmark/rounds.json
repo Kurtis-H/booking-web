@@ -1,0 +1,4 @@
+{
+  "1": ["total", "promo-paste", "loose-ids", "stale-cancel", "unknown-key"],
+  "2": ["seat-cap", "venue-time", "cancel-deadline", "hold-countdown", "orders-oldest-first"]
+}

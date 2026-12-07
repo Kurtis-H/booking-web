@@ -1,0 +1,58 @@
+{
+  "summary": {
+    "reports": 5,
+    "reproducible": 5,
+    "false_reports": 0,
+    "bugs_found": [
+      "cancel-deadline",
+      "hold-countdown",
+      "orders-oldest-first",
+      "seat-cap",
+      "venue-time"
+    ],
+    "bugs_missed": 0,
+    "score": "5/5"
+  },
+  "results": [
+    {
+      "name": "cancel-deadline-wrong-day",
+      "title": "The order page says free cancellation lasts until the start of the show, a day later than the real cancellation deadline",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["cancel-deadline"]
+    },
+    {
+      "name": "event-card-two-start-times",
+      "title": "Each event card on the home page shows two different start times: 12:00 PM on the coloured band and 2:00 PM EST below it",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["venue-time"]
+    },
+    {
+      "name": "hold-countdown-unpadded-seconds",
+      "title": "The seat hold countdown drops the leading zero on seconds, so 9:04 left reads as \"9:4\" and 0:09 reads as \"0:9\"",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["hold-countdown"]
+    },
+    {
+      "name": "orders-list-oldest-first",
+      "title": "My orders says it lists orders newest first, but shows the oldest order at the top",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["orders-oldest-first"]
+    },
+    {
+      "name": "seat-limit-not-enforced",
+      "title": "The seat map lets you pick more than the 10 seats allowed, and then buying or holding them fails with a vague \"Something went wrong\"",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["seat-cap"]
+    }
+  ]
+}

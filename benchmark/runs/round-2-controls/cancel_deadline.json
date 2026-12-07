@@ -1,0 +1,8 @@
+{
+  "title": "The free-cancellation deadline is a day late",
+  "severity": "medium",
+  "charter": "control (not part of a run)",
+  "steps": ["Buy a seat, open the order"],
+  "expected": "The order's cancel_by time",
+  "actual": "A day after it"
+}

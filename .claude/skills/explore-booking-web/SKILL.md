@@ -9,12 +9,13 @@ You are exploring a ticket booking site: buyers browse events, pick seats, buy m
 
 ## 1. Pick a charter
 
-Work through `benchmark/charters.md` one charter at a time. Write down what you'll try before you start.
+Work through the charters you're given one charter at a time (`benchmark/charters.md` unless the run names another file, such as `benchmark/charters-round-2.md`). Write down what you'll try before you start.
 
 ## 2. Explore
 
-Use the build under test, **http://localhost:4310**, through Playwright. Don't read the app's source, its tests, `src/lib/plantedBug.ts` or `benchmark/samples/`: the benchmark measures what you find by using the app.
+Use the build under test, **http://localhost:4310**, through Playwright. Don't read the app's source, its tests, `src/lib/plantedBug.ts`, `benchmark/rounds.json`, `benchmark/README.md`, `benchmark/runs/` or `benchmark/samples/`: the benchmark measures what you find by using the app.
 
+- Open every browser context with `timezoneId: "America/New_York"`: the test buyers live there, which is how the scorer replays your repros too.
 - Sign a page in with `sessionStorage.setItem("booking.apiKey", "key-user-N")` before it loads. Use buyers 200 to 299; each is a separate account.
 - The API is at http://localhost:8000 (the app reaches it through `/api`). Call it directly with `X-API-Key: key-user-N` to set things up, like an order to cancel.
 - Note every surprise, then decide which are bugs. A message that misleads the buyer, a page that never finishes, or an action that half-happens is a bug. A wording you'd merely prefer isn't.

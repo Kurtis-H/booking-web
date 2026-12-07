@@ -1,0 +1,8 @@
+{
+  "title": "An 11th seat can be picked",
+  "severity": "medium",
+  "charter": "control (not part of a run)",
+  "steps": ["Pick 11 seats on one event"],
+  "expected": "The 11th is refused: up to 10 seats per order",
+  "actual": "The 11th seat is selected; the order fails later"
+}

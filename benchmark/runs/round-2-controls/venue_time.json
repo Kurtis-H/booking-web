@@ -1,0 +1,8 @@
+{
+  "title": "Event times are in the viewer's zone, not the venue's",
+  "severity": "medium",
+  "charter": "control (not part of a run)",
+  "steps": ["Open event 1 from New York"],
+  "expected": "12:00 PM MST, the venue's time",
+  "actual": "2:00 PM EST"
+}

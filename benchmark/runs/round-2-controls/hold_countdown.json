@@ -1,0 +1,8 @@
+{
+  "title": "The hold timer drops the seconds' leading zero",
+  "severity": "medium",
+  "charter": "control (not part of a run)",
+  "steps": ["Hold a seat and watch the timer for a minute"],
+  "expected": "m:ss throughout, such as 9:05",
+  "actual": "9:5"
+}

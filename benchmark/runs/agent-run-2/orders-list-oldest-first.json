@@ -1,0 +1,12 @@
+{
+  "title": "My orders says it lists orders newest first, but shows the oldest order at the top",
+  "severity": "medium",
+  "charter": "R4 my orders and cancelling",
+  "steps": [
+    "Sign in as a buyer with no orders",
+    "Buy one seat (order A), then a second later buy another seat (order B)",
+    "Open /orders"
+  ],
+  "expected": "Under \"Every order you've placed, newest first.\" order B (the newer one) is at the top, then order A; GET /orders also returns B first",
+  "actual": "Order A (the oldest) is at the top and order B below it: the list is in oldest-first order, so a buyer looking for the order they just placed finds it at the bottom"
+}

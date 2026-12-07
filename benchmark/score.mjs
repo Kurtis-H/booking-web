@@ -18,7 +18,8 @@
 // credited with the bugs whose build it fails on. A bug found by two reports
 // counts once.
 //
-//   node benchmark/score.mjs <reports folder> [--json out.json] [--expect expected.json]
+//   node benchmark/score.mjs <reports folder> [--json out.json] [--expect expected.json] [--reveal]
+//   (--reveal names the planted bugs no report found; without it, only their count)
 //
 // Needs benchmark/serve.sh running and the API seeded with at least 400 users.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,13 +29,12 @@ import { chromium } from "@playwright/test";
 
 const RUNS = 3;
 const REQUIRED = ["title", "severity", "charter", "steps", "expected", "actual"];
-export const BUGS = {
-  total: 4301,
-  "promo-paste": 4302,
-  "loose-ids": 4303,
-  "stale-cancel": 4304,
-  "unknown-key": 4305,
-};
+// Which single-bug build serves which bug: serve.sh gives 4301-4305 to the
+// round's bugs in the order benchmark/rounds.json lists them.
+const ROUNDS = JSON.parse(readFileSync(new URL("./rounds.json", import.meta.url), "utf8"));
+export const ROUND = process.env.BENCH_ROUND ?? "1";
+if (!ROUNDS[ROUND]) throw new Error(`No round ${ROUND} in benchmark/rounds.json`);
+export const BUGS = Object.fromEntries(ROUNDS[ROUND].map((bug, i) => [bug, 4301 + i]));
 const FIXED = 4300;
 const ALL = 4310;
 const API = process.env.API_URL ?? "http://localhost:8000";
@@ -76,7 +76,12 @@ function makeKit(context) {
 }
 
 async function runOnce(browser, port, repro) {
-  const context = await browser.newContext({ baseURL: `http://localhost:${port}` });
+  // Buyers browse from New York, away from the venues' Denver time, as the
+  // exploring agent is told to; BENCH_TZ overrides.
+  const context = await browser.newContext({
+    baseURL: `http://localhost:${port}`,
+    timezoneId: process.env.BENCH_TZ ?? "America/New_York",
+  });
   context.setDefaultTimeout(5_000);
   try {
     const page = await context.newPage();
@@ -139,7 +144,12 @@ async function main(argv) {
     reproducible: results.length - falseReports,
     false_reports: falseReports,
     bugs_found: found,
-    bugs_missed: Object.keys(BUGS).filter((b) => !found.includes(b)),
+    // Missed bugs are named only on request: an exploring agent runs this
+    // scorer, and a list of what it hasn't found is a list of what to look for
+    // (agent-run-2 saw a name this way). The count alone says how many remain.
+    bugs_missed: argv.includes("--reveal")
+      ? Object.keys(BUGS).filter((b) => !found.includes(b))
+      : Object.keys(BUGS).length - found.length,
     score: `${found.length}/${Object.keys(BUGS).length}`,
   };
 
