@@ -202,7 +202,7 @@ button.seat:hover { border-color: var(--accent); }
   main { padding: 18px 14px 32px; }
   .event-layout { grid-template-columns: 1fr; }
   .event-hero { padding: 20px; gap: 14px; }
-  .seat-panel { padding: 16px; }
+  .seat-panel, .waitlist { padding: 16px; }
   .summary { position: sticky; bottom: 0; top: auto; z-index: 4; padding: 14px 16px; gap: 8px; border-radius: 16px 16px 0 0;
     margin: 0 -14px; box-shadow: 0 -6px 24px rgba(27, 26, 46, .12); }
   .summary h2, .summary ul { display: none; }
@@ -327,6 +327,9 @@ button.seat:hover { border-color: var(--accent); }
 
 /* Shop: add-ons and merch */
 .add-ons { padding: 22px; display: grid; gap: 10px; }
+.waitlist { padding: 22px; display: grid; gap: 10px; justify-items: start; }
+.waitlist h2 { font-size: 1.15rem; }
+.waitlist p { margin: 0; }
 .add-ons h2 { font-size: 1.15rem; }
 .product-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .product { display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 12px;

@@ -9,6 +9,7 @@ export type EventStats = Schemas["EventStats"];
 export type Order = Schemas["OrderOut"];
 export type OrderPage = Schemas["OrderPage"];
 export type Hold = Schemas["HoldOut"];
+export type WaitlistPlace = Schemas["WaitlistOut"];
 export type Product = Schemas["ProductOut"];
 export type Quote = Schemas["Quote"];
 export type SupportOrder = Schemas["SupportOrderOut"];
@@ -257,6 +258,25 @@ export const api = {
     }),
   releaseHold: (eventId: number, credential: AuthCredential) =>
     request<void>(`/events/${eventId}/hold`, { method: "DELETE", credential }),
+  /** Your place on this event's waitlist, or null if you never joined. */
+  getWaitlist: async (
+    eventId: number,
+    credential: AuthCredential,
+    signal?: AbortSignal,
+  ): Promise<WaitlistPlace | null> => {
+    try {
+      return await request<WaitlistPlace>(`/events/${eventId}/waitlist`, { credential, signal });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+  /** Join the waitlist of a sold-out event. Joining again keeps your place. */
+  joinWaitlist: (eventId: number, credential: AuthCredential) =>
+    request<WaitlistPlace>(`/events/${eventId}/waitlist`, { method: "PUT", credential }),
+  /** Leave the waitlist, or turn down an offer, which goes to the next buyer. */
+  leaveWaitlist: (eventId: number, credential: AuthCredential) =>
+    request<void>(`/events/${eventId}/waitlist`, { method: "DELETE", credential }),
   getStats: (id: number, signal?: AbortSignal) =>
     request<EventStats>(`/events/${id}/stats`, { signal }),
   /**
