@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 
 const VISIBLE = 24; // a channel difference below this is invisible next to its neighbors
+const debug = (line) => process.env.TRIAGE_DEBUG && console.log(`  [triage] ${line}`);
 const CHANGED = 8; // below this a pixel counts as unchanged (encoder noise)
 const CELL = 8; // changed pixels are grouped into regions on this grid
 
@@ -109,6 +110,8 @@ function colorSwap(expected, actual, boxes) {
   let total = 0;
   let inkBoth = 0;
   const solid = new Map();
+  // Pixels that fade into the background in one image: maybe an edge blend.
+  const faded = [];
   for (const box of boxes) {
     const bg = background(expected, box, actual);
     if (!bg) continue;
@@ -120,6 +123,7 @@ function colorSwap(expected, actual, boxes) {
         if (delta(e, a) <= CHANGED) continue;
         total += 1;
         if (delta(e, bgColor) > CHANGED && delta(a, bgColor) > CHANGED) inkBoth += 1;
+        else faded.push({ e, a, bg, bgColor });
         // The ink itself, far from the background: the color that was swapped.
         if (delta(e, bgColor) > 96) {
           const key = `${hex(e)} ${hex(a)} ${bg}`;
@@ -144,7 +148,34 @@ function colorSwap(expected, actual, boxes) {
     }
   }
   const swaps = [...byBackground.values()].sort((p, q) => q.pixels - p.pixels).slice(0, 3);
+  // An anti-aliased edge is a blend of ink and background. When a dark ink
+  // becomes a pale one, an edge that was a light blend of the old ink can be
+  // a blend of the new one so faint it reads as background. Such a pixel is
+  // still the swap if it is the same blend of the new color as it was of the
+  // old. Only swaps to a color that isn't the background count: text that
+  // vanished is a "swap" to the background, and must not explain itself.
+  // And only a swap seen in real solid ink: a stray pixel or two is no evidence.
+  const blends = swaps.filter((s) => s.pixels >= 20 && delta(rgb(s.to), rgb(s.on)) > CHANGED);
+  for (const { e, a, bg, bgColor } of faded) {
+    if (blends.some((s) => s.on === bg && sameBlend(e, a, bgColor, rgb(s.from), rgb(s.to)))) {
+      inkBoth += 1;
+    }
+  }
+  debug(
+    `swap: ${inkBoth}/${total} ink in both (${(inkBoth / Math.max(1, total)).toFixed(3)}); swaps ${JSON.stringify(swaps)}`,
+  );
   return { consistent: total > 0 && inkBoth / total >= 0.85 && swaps.length > 0, swaps };
+}
+
+// Is e the mix t*from + (1-t)*bg, and a the same mix of `to`?
+function sameBlend(e, a, bg, from, to) {
+  const d = from.map((c, i) => c - bg[i]);
+  const len = d.reduce((n, c) => n + c * c, 0);
+  if (!len) return false;
+  const t = d.reduce((n, c, i) => n + c * (e[i] - bg[i]), 0) / len;
+  if (t < 0 || t > 1.05) return false;
+  const mix = (ink) => ink.map((c, i) => bg[i] + t * (c - bg[i]));
+  return delta(e, mix(from)) <= 12 && delta(a, mix(to)) <= 12;
 }
 
 // The color most of a box's unchanged pixels have: what the change sits on.
@@ -218,6 +249,9 @@ function spacingOf(expected, actual, box) {
         : { ...box, y1: Math.min(expected.height - 1, box.y1 + 64) };
     const e = runs(expected, grow, axis);
     const a = runs(actual, grow, axis);
+    debug(
+      `spacing ${axis} box ${box.x0},${box.y0}-${box.x1},${box.y1}: e ${JSON.stringify(e)} a ${JSON.stringify(a)}`,
+    );
     if (e.length < 3 || e.length !== a.length) continue;
     // Anti-aliasing can widen or narrow an item by a pixel or two.
     const sameWidths = e.every(([s0, e0], i) => Math.abs(e0 - s0 - (a[i][1] - a[i][0])) <= 2);
@@ -300,8 +334,15 @@ export function triage(expected, actual) {
       summary: `Content moved${dx ? ` ${dx}px across` : ""}${dx && dy ? " and" : ""}${dy ? ` ${dy}px down` : ""} in ${agree} of ${big.length} changed regions: the same content, placed differently. Regions: ${where}.`,
     };
   }
-  const spaced = big.map((b) => spacingOf(expected, actual, b)).filter(Boolean);
-  if (spaced.length && spaced.length >= big.length * 0.6) {
+  debug(`boxes ${boxes.length}, big ${big.length}, vectors ${JSON.stringify([...counts])}`);
+  // By area, not count: a grid's row labels are separate small regions that
+  // can't show spacing, and how finely they split varies with the renderer.
+  const area = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
+  const spacedBoxes = big.map((b) => ({ b, s: spacingOf(expected, actual, b) })).filter((x) => x.s);
+  const spaced = spacedBoxes.map((x) => x.s);
+  const spacedArea = spacedBoxes.reduce((n, x) => n + area(x.b), 0);
+  const bigArea = big.reduce((n, b) => n + area(b), 0);
+  if (spaced.length && spacedArea >= bigArea * 0.6) {
     const s = spaced[0];
     return {
       kind: "shift",

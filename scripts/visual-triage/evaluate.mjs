@@ -60,8 +60,9 @@ const scenarios = [
   {
     name: "heading reworded",
     file: "src/pages/EventsPage.tsx",
-    from: "<h1>Upcoming events</h1>",
-    to: "<h1>Coming up</h1>",
+    // The list's heading: the "no such page" message has one too, first.
+    from: '<section className="intro">\n        <h1>Upcoming events</h1>',
+    to: '<section className="intro">\n        <h1>Coming up</h1>',
     kinds: ["content", "shift"],
   },
 ];
@@ -105,7 +106,10 @@ if (!suite()) {
 let right = 0;
 let total = 0;
 const rows = [];
-for (const s of scenarios) {
+// EVAL_ONLY=<part of a name> runs just the matching changes (to debug one);
+// the triage's numbers print with TRIAGE_DEBUG=1.
+const only = process.env.EVAL_ONLY;
+for (const s of scenarios.filter((x) => !only || x.name.includes(only))) {
   const original = readFileSync(s.file, "utf8");
   if (!original.includes(s.from)) {
     console.error(`${s.name}: ${s.file} no longer contains the line to change`);
@@ -120,7 +124,12 @@ for (const s of scenarios) {
     writeFileSync(s.file, original);
   }
   const failed = failures();
-  if (!failed.length) rows.push(`?  ${s.name}: no screenshot changed`);
+  if (!failed.length) {
+    // A planted change no screenshot shows tests nothing: the line it changes
+    // has probably moved. Fail, rather than score fewer screenshots quietly.
+    rows.push(`✗  ${s.name}: no screenshot changed (is "from" still the shown line?)`);
+    process.exitCode = 1;
+  }
   for (const f of failed) {
     const v = triage(load(f.expected), load(f.actual));
     const wanted = s.noRegressionOn?.includes(f.screen) ? undefined : s.regression;
