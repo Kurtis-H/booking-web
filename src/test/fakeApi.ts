@@ -20,6 +20,14 @@ const BUYER_NAMES: Record<string, string> = { "key-user-1": "User 1", "key-user-
 export const referenceFor = (id: number): string =>
   `BK-7Q4M-${[...String(id).padStart(4, "0")].map((d) => "23456789AB"[Number(d)]).join("")}`;
 
+type WaitlistEntry = {
+  id: number;
+  eventId: number;
+  owner: string;
+  status: "waiting" | "offered" | "bought" | "expired" | "left";
+  seatId?: number;
+};
+
 type State = {
   events: Omit<EventSummary, "available_seats">[];
   seats: Map<number, (Seat & { eventId: number })[]>;
@@ -28,6 +36,8 @@ type State = {
   orderKeys: Map<string, { signature: string; orderId: number }>;
   /** Seat id -> who holds it and until when (ms since the epoch). */
   holds: Map<number, { owner: string; eventId: number; until: number }>;
+  /** Places in sold-out events' lines, oldest first (app/waitlist.py in the API). */
+  waitlist: WaitlistEntry[];
   products: Product[];
   promos: Map<string, Promo>;
   flags: Record<FlagName, FakeFlag>;
@@ -93,6 +103,7 @@ export const db: State = {
   orders: [],
   orderKeys: new Map(),
   holds: new Map(),
+  waitlist: [],
   products: [],
   promos: new Map(),
   flags: DEFAULT_FLAGS(),
@@ -153,6 +164,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
   db.orders = [];
   db.orderKeys = new Map();
   db.holds = new Map();
+  db.waitlist = [];
   db.accounts = new Map(
     Object.entries(DEMO_ACCOUNTS).map(([email, owner]) => [
       email,
@@ -388,6 +400,52 @@ function price(owner: string, body: Body) {
 
 const available = (eventId: number) =>
   (db.seats.get(eventId) ?? []).filter((s) => s.status === "available" && !heldBy(s.id));
+
+/**
+ * Settle an event's waitlist as the API does: offers that ended become bought
+ * or expired, then each free seat is held for the next buyer in line.
+ */
+function settleWaitlist(eventId: number): void {
+  for (const entry of db.waitlist) {
+    if (entry.eventId !== eventId || entry.status !== "offered") continue;
+    const bought = db.orders.some(
+      (o) =>
+        o.owner === entry.owner &&
+        o.status !== "cancelled" &&
+        o.items.some((i) => i.seat_id === entry.seatId),
+    );
+    if (bought) entry.status = "bought";
+    else if (heldBy(entry.seatId!) !== entry.owner) entry.status = "expired";
+  }
+  const line = db.waitlist.filter((e) => e.eventId === eventId && e.status === "waiting");
+  for (const [seat, entry] of available(eventId).map((s, i) => [s, line[i]] as const)) {
+    if (!entry) break;
+    db.holds.set(seat.id, { owner: entry.owner, eventId, until: Date.now() + HOLD_MS });
+    entry.status = "offered";
+    entry.seatId = seat.id;
+  }
+}
+
+function waitlistOut(entry: WaitlistEntry) {
+  const seat = (db.seats.get(entry.eventId) ?? []).find((s) => s.id === entry.seatId);
+  const waiting = db.waitlist.filter((e) => e.eventId === entry.eventId && e.status === "waiting");
+  return {
+    event_id: entry.eventId,
+    status: entry.status,
+    position: entry.status === "waiting" ? waiting.indexOf(entry) + 1 : null,
+    offer:
+      entry.status === "offered" && seat
+        ? {
+            seat_id: seat.id,
+            seat_label: seat.label,
+            expires_at: new Date(db.holds.get(seat.id)!.until).toISOString(),
+          }
+        : null,
+  };
+}
+
+const latestPlace = (eventId: number, owner: string) =>
+  db.waitlist.filter((e) => e.eventId === eventId && e.owner === owner).at(-1);
 
 const notFound = (what: string) =>
   HttpResponse.json({ detail: `${what} not found` }, { status: 404 });
@@ -857,10 +915,14 @@ function cancelOrder(order: Order & { owner: string }, enforceDeadline: boolean)
     return conflict("Cancellations close 24 hours before the event. Contact support for help.");
   }
   const all = [...db.seats.values()].flat();
+  const events = new Set<number>();
   for (const item of order.items) {
     const seat = all.find((s) => s.id === item.seat_id);
     if (seat) seat.status = "available";
+    if (seat) events.add(seat.eventId);
   }
+  // Seats back on sale go to the waitlist first.
+  for (const eventId of events) settleWaitlist(eventId);
   for (const line of order.products ?? []) {
     const product = db.products.find((p) => p.id === line.product_id);
     if (product && product.stock_left !== null) product.stock_left += line.quantity;
@@ -874,6 +936,49 @@ function cancelOrder(order: Order & { owner: string }, enforceDeadline: boolean)
 }
 
 handlers.push(
+  http.get("*/api/events/:id/waitlist", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const eventId = Number(params.id);
+    settleWaitlist(eventId);
+    const place = latestPlace(eventId, owner);
+    return place
+      ? HttpResponse.json(waitlistOut(place))
+      : HttpResponse.json(
+          { detail: "You haven't joined the waitlist for this event" },
+          { status: 404 },
+        );
+  }),
+  http.put("*/api/events/:id/waitlist", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const eventId = Number(params.id);
+    settleWaitlist(eventId);
+    const place = latestPlace(eventId, owner);
+    if (place && (place.status === "waiting" || place.status === "offered")) {
+      return HttpResponse.json(waitlistOut(place));
+    }
+    if (available(eventId).length > 0) {
+      return conflict(
+        "Seats are still on sale for this event: pick one instead of joining the waitlist.",
+      );
+    }
+    const entry: WaitlistEntry = { id: db.waitlist.length + 1, eventId, owner, status: "waiting" };
+    db.waitlist.push(entry);
+    return HttpResponse.json(waitlistOut(entry));
+  }),
+  http.delete("*/api/events/:id/waitlist", ({ params, request }) => {
+    const owner = caller(request);
+    if (!owner) return unauthorized();
+    const eventId = Number(params.id);
+    const place = latestPlace(eventId, owner);
+    if (place && (place.status === "waiting" || place.status === "offered")) {
+      if (place.status === "offered" && place.seatId !== undefined) db.holds.delete(place.seatId);
+      place.status = "left";
+      settleWaitlist(eventId);
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.post("*/api/orders/:id/cancel", ({ params, request }) => {
     const owner = caller(request);
     if (!owner) return unauthorized();

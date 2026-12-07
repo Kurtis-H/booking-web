@@ -30,12 +30,13 @@ export default defineConfig({
           {
             name: "firefox",
             use: { ...devices["Desktop Firefox"] },
-            // axe crashes headless Firefox's page on three of its scans ("Page
-            // crashed" in frame.evaluate, on every try). axe reads the DOM and
+            // axe crashes headless Firefox's page on some of its scans ("Page
+            // crashed" in frame.evaluate): three every time, and since Dec 6
+            // two more now and then (a rerun passed). axe reads the DOM and
             // computed styles, which don't depend on the engine; chromium and
-            // WebKit run those three, and Firefox runs the other scans.
+            // WebKit run all five, and Firefox runs the other scans.
             grepInvert:
-              /event page with a hold, and a seat someone else holds|shop, with something added and a promo code applied|every event color passes contrast/,
+              /event page with a hold, and a seat someone else holds|shop, with something added and a promo code applied|every event color passes contrast|event page with add-ons|support console: an order, the cancel form, and a buyer/,
           },
           { name: "webkit", use: { ...devices["Desktop Safari"] } },
           { name: "iphone", use: { ...devices["iPhone 15"] } },
