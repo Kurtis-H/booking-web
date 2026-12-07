@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces this run; runs on main finish.
+concurrency:
+  group: browsers-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   browsers:
     name: End-to-end in ${{ matrix.browser }}

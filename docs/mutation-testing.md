@@ -15,8 +15,11 @@ about 20 minutes with 4 workers.
 
     npm run mutation          # report in reports/mutation/index.html
 
-`.github/workflows/mutation.yml` runs it weekly, on demand, and on pull
-requests that touch that code, and fails below **90%**.
+`.github/workflows/mutation.yml` runs it in full weekly and on demand, and
+fails below **90%**. On a pull request it mutates only the files the PR
+changed, plus the file each changed test covers (`scripts/mutate-changed.mjs`),
+so it takes a few minutes instead of 20. The other files haven't changed since
+their last full run, and the weekly run still covers everything.
 
 ## What it found
 
