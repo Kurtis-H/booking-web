@@ -1,0 +1,14 @@
+{
+  "title": "A valid promo code pasted with an invisible character or a space inside it is refused with 'Something went wrong placing your order'",
+  "severity": "medium",
+  "charter": "C2 shop and promo codes",
+  "steps": [
+    "Sign in as a buyer and open /shop",
+    "Add one Tour T-shirt ($25.00)",
+    "Click 'Add a promo code'",
+    "Paste WELCOME10 with a zero-width space in front of it (as happens when copying from an email or chat), or type 'WELCOME 10' / 'WELCOME<nbsp>10'",
+    "Click Apply"
+  ],
+  "expected": "The invisible/space characters are ignored and WELCOME10 is applied: Discount -$2.50, Total $22.50",
+  "actual": "The raw text is sent to /api/quote, which answers 422; the page shows 'Something went wrong placing your order. Please try again.' (no order was being placed) and the total stays $25.00. Only leading/trailing ordinary whitespace is stripped; zero-width spaces/joiners and spaces inside the code are not. Codes with characters that can never be valid (e.g. '<b>SALE</b>' or a 40-character code) also get 'Something went wrong placing your order' instead of a message about the code's format; likely the same missing clean-up/validation step, so not filed separately."
+}

@@ -47,5 +47,11 @@ The agent works from the charters (`benchmark/charters.md`) and the running app 
 | Run | Agent | Bugs found | False reports | Time | Notes |
 |---|---|---|---|---|---|
 | By hand, Dec 6 | A person-led session | 4 of 4 (`total` was already known) | 0 | about 2 hours | The baseline these bugs came from |
+| [agent-run-1](runs/agent-run-1/RUN.md), Dec 6 | Claude Opus 5.5, a fresh agent with only the charters and the skill | **5 of 5** | **0** (5 reports, all reproducible) | about 23 minutes, 77 tool calls, about 166k tokens | See below |
 
-Agent runs are added here as they're scored.
+### Reading agent-run-1 fairly
+
+- **It found every planted bug, with no false reports**, and each repro passed on the clean build and failed on the buggy one. It also checked its own repros against the clean build and dropped 8 candidates before filing.
+- **The charters were written after the bugs were found.** Some point at the right area ("codes copied from somewhere else", "cancelling in two tabs"), so this is a best case. A fair next run would use charters written without knowing the bugs, or a new set of planted bugs.
+- **The agent was told not to read the source, the tests or this README**, and its notes say it didn't. It did look at the clean build's alert text and network calls for two candidate repros, to word the expectation, which goes slightly beyond running its repros there.
+- **It also found real problems that aren't planted.** They behave the same on both builds, so it rightly didn't count them: My orders can't reach orders past the first 50; a 101-character name at sign-up gets "Check the email address"; a help chat message of only zero-width spaces can be sent; a double click on "Yes, cancel and refund" sends two requests (the page still ends up right); and `?page=99` shows "Page 99 of 3".

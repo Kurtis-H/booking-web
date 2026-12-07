@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       "dist",
       "benchmark/.builds",
+      "benchmark/runs/*/scratch",
       "coverage",
       "playwright-report",
       "test-results",
@@ -43,5 +44,10 @@ export default tseslint.config(
     // Playwright fixtures call use(), which isn't React's use() hook.
     files: ["e2e/**/*.ts"],
     rules: { "react-hooks/rules-of-hooks": "off" },
+  },
+  {
+    // Agents' reports are kept exactly as they filed them, as the record of a run.
+    files: ["benchmark/runs/**/*.mjs"],
+    rules: { "no-empty": "off", "@typescript-eslint/no-unused-vars": "off" },
   },
 );

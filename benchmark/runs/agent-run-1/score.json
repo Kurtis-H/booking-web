@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "reports": 5,
+    "reproducible": 5,
+    "false_reports": 0,
+    "bugs_found": ["loose-ids", "promo-paste", "stale-cancel", "total", "unknown-key"],
+    "bugs_missed": [],
+    "score": "5/5"
+  },
+  "results": [
+    {
+      "name": "cancel-in-second-tab-keeps-offering-cancel",
+      "title": "After an order is cancelled in another tab, cancelling it again shows 'already cancelled' but the page still offers 'Yes, cancel and refund' and never shows the order as cancelled",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["stale-cancel"]
+    },
+    {
+      "name": "dead-key-order-page-says-refresh",
+      "title": "When the buyer's key or session stops working, My orders and order pages say 'We couldn't load this right now. Please refresh' instead of asking them to sign in again",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["unknown-key"]
+    },
+    {
+      "name": "invalid-id-in-address-says-refresh",
+      "title": "Opening an event or order address with id 0, a negative id or a huge id tells the buyer 'We couldn't load this right now. Please refresh' instead of saying the address isn't valid",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["loose-ids"]
+    },
+    {
+      "name": "promo-code-pasted-invisible-char-rejected",
+      "title": "A valid promo code pasted with an invisible character or a space inside it is refused with 'Something went wrong placing your order'",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["promo-paste"]
+    },
+    {
+      "name": "seat-total-counts-only-first-seat",
+      "title": "On an event page the order total only counts the first seat picked, so three $25 seats show a total of $25.00",
+      "verdict": "reproducible",
+      "clean": ["pass", "pass", "pass"],
+      "buggy": ["fail", "fail", "fail"],
+      "bugs": ["total"]
+    }
+  ]
+}

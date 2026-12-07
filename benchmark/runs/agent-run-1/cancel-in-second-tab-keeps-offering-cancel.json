@@ -1,0 +1,13 @@
+{
+  "title": "After an order is cancelled in another tab, cancelling it again shows 'already cancelled' but the page still offers 'Yes, cancel and refund' and never shows the order as cancelled",
+  "severity": "medium",
+  "charter": "C4 orders and cancelling",
+  "steps": [
+    "Sign in as a buyer and buy a Tote bag (or any order)",
+    "Open the order page /orders/<id> in two tabs",
+    "In tab A click 'Cancel order', then 'Yes, cancel and refund'",
+    "In tab B (not reloaded) click 'Cancel order', then 'Yes, cancel and refund'"
+  ],
+  "expected": "Tab B says the order is already cancelled and refreshes to the cancelled state: 'Cancelled on ... refunded', with no cancel buttons left",
+  "actual": "Tab B shows 'This order is already cancelled' but keeps the confirmation open with 'Yes, cancel and refund' and 'Keep my order', and the page still looks like a paid order until it is reloaded"
+}
