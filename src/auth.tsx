@@ -78,6 +78,9 @@ function storedCredential(): AuthCredential | null {
   return key ? { apiKey: key } : null;
 }
 
+/** Longest name the API takes at sign-up (RegisterIn.name). */
+const MAX_NAME = 100;
+
 /** The message to show when signing in or up fails. */
 function authErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -91,7 +94,7 @@ function authErrorMessage(error: unknown): string {
     // password is incorrect", a sign-up link that's no good, "That email has
     // an account now".
     if ([400, 401, 409].includes(error.status)) return error.message;
-    if (error.status === 422) return "Check the email address and try again.";
+    if (error.status === 422) return "Check your name and email address and try again.";
   }
   return "We couldn't reach the booking service. Please try again.";
 }
@@ -123,6 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!name.trim() || !email.trim() || !password) {
       throw new Error("Enter your name, email and a password.");
     }
+    // The API's limit. Said here, so a long name isn't reported as a bad email.
+    if (name.trim().length > MAX_NAME)
+      throw new Error(`Your name can be up to ${MAX_NAME} characters.`);
     try {
       return (await api.signUp(name.trim(), email, password)).detail;
     } catch (error) {

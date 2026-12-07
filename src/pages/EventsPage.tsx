@@ -28,6 +28,20 @@ export function EventsPage() {
   const pages = Math.max(1, Math.ceil(total / EVENTS_PER_PAGE));
   const goTo = (next: number) => setParams(next === 1 ? {} : { page: String(next) });
 
+  // An address past the last page (an old link, a typo) says so, rather than
+  // "Page 99 of 3" over an empty list.
+  if (page > pages) {
+    return (
+      <section className="intro page-missing">
+        <h1>Upcoming events</h1>
+        <p role="status">
+          There's no page {page}: there {pages === 1 ? "is 1 page" : `are ${pages} pages`} of
+          events. <Link to={pages === 1 ? "/" : `/?page=${pages}`}>Go to page {pages}</Link>
+        </p>
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="intro">

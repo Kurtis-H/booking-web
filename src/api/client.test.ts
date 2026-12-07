@@ -291,6 +291,19 @@ describe("request shapes", () => {
     expect(calls).toEqual(["PUT k", "DELETE"]);
   });
 
+  it("asks for a buyer's orders a page at a time", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/orders", ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json({ items: [], limit: 50, offset: 0 });
+      }),
+    );
+    await api.listOrders({ apiKey: "k" });
+    await api.listOrders({ apiKey: "k" }, undefined, 50);
+    expect(asked).toEqual(["?limit=50&offset=0", "?limit=50&offset=50"]);
+  });
+
   it("reads a next link with or without quotes around rel", () => {
     expect(nextMerchCursor('</products?after=7>; rel="next"', 0)).toBe(7);
     expect(nextMerchCursor("</products?after=7>; rel=next", 0)).toBe(7);

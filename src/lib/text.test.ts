@@ -24,6 +24,17 @@ describe("isLineBreakOrControl", () => {
 });
 
 describe("oneLine", () => {
+  it("is empty when nothing in it is visible", () => {
+    expect(oneLine("\u200b\u200c\u200d\u2060\ufeff")).toBe("");
+    expect(oneLine(" \u200b \n ")).toBe("");
+    // Spaces between invisible characters are still nothing to send.
+    expect(oneLine("\u200b \u200b")).toBe("");
+  });
+
+  it("keeps a message that has invisible characters among visible ones", () => {
+    expect(oneLine("hold\u200b times")).toBe("hold\u200b times");
+  });
+
   it("turns breaks and controls into spaces and trims", () => {
     expect(oneLine("  where\nis my\u0085ticket\u007f ")).toBe("where is my ticket");
   });
