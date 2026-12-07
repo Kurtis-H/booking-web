@@ -13,3 +13,4 @@ package-lock.json
 *.md
 # Hand-formatted: one rule per line, grouped by component
 src/styles.css
+contracts/pricing-cases.json

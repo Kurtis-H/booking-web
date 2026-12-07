@@ -234,6 +234,7 @@ export function resetDb({ events = 30, seatsPerEvent = 24 } = {}): void {
         uses: 0,
       },
     ],
+    ["SEATS20", { percent_off: 20, applies_to: "seats", max_uses: 500, uses: 0 }],
     ["EXPIRED", { percent_off: 50, applies_to: "all", uses: 0, expired: true }],
   ]);
 }
@@ -355,45 +356,16 @@ function price(owner: string, body: Body) {
   }
   const seatsCents = seats.reduce((sum, s) => sum + s!.price_cents, 0);
   const productsCents = lines.reduce((sum, l) => sum + l.product!.price_cents * l.quantity, 0);
-  let discount = 0;
-  const code = body.promo_code?.toUpperCase();
-  const promo = code ? db.promos.get(code) : undefined;
-  if (code) {
-    if (!promo) return { error: conflict("That promo code isn't valid") };
-    if (promo.expired) return { error: conflict("That promo code has expired") };
-    if (promo.max_uses !== undefined && promo.uses >= promo.max_uses) {
-      return { error: conflict("That promo code has been used up") };
-    }
-    const eligible = {
-      all: seatsCents + productsCents,
-      seats: seatsCents,
-      products: productsCents,
-    }[promo.applies_to];
-    if (eligible === 0) {
-      return {
-        error: conflict(
-          `That promo code only applies to ${promo.applies_to === "seats" ? "seats" : "add-ons and merch"}`,
-        ),
-      };
-    }
-    if (seatsCents + productsCents < (promo.min_total_cents ?? 0)) {
-      return {
-        error: conflict(
-          `That promo code needs an order of at least $${((promo.min_total_cents ?? 0) / 100).toFixed(2)}`,
-        ),
-      };
-    }
-    discount = promo.percent_off
-      ? Math.floor((eligible * promo.percent_off) / 100)
-      : Math.min(promo.amount_off_cents!, eligible);
-  }
+  const priced = promoDiscount(body.promo_code, seatsCents, productsCents);
+  if ("error" in priced) return { error: conflict(priced.error) };
+  const { discount, code, promo } = priced;
   return {
     seats,
     lines,
     seatsCents,
     productsCents,
     discount,
-    code: promo ? code! : null,
+    code,
     promo,
   };
 }
@@ -1083,4 +1055,42 @@ export function holdBehindTheScenes(seatId: number, owner = "key-user-2"): void 
 /** End every hold now, as if the clock had run out. */
 export function expireHolds(): void {
   for (const hold of db.holds.values()) hold.until = Date.now() - 1;
+}
+
+/**
+ * A promo code's discount, by the API's rules (app/shop.py): codes are
+ * case-insensitive, a percentage rounds down to the cent, a fixed amount is
+ * never more than what it applies to, and the minimum counts the whole order.
+ * pricingCases.test.ts checks this against the API's own pricing cases.
+ */
+export function promoDiscount(
+  rawCode: string | null | undefined,
+  seatsCents: number,
+  productsCents: number,
+): { discount: number; code: string | null; promo: Promo | undefined } | { error: string } {
+  if (!rawCode) return { discount: 0, code: null, promo: undefined };
+  const code = rawCode.toUpperCase();
+  const promo = db.promos.get(code);
+  if (!promo) return { error: "That promo code isn't valid" };
+  if (promo.expired) return { error: "That promo code has expired" };
+  if (promo.max_uses !== undefined && promo.uses >= promo.max_uses) {
+    return { error: "That promo code has been used up" };
+  }
+  const eligible = { all: seatsCents + productsCents, seats: seatsCents, products: productsCents }[
+    promo.applies_to
+  ];
+  if (eligible === 0) {
+    return {
+      error: `That promo code only applies to ${promo.applies_to === "seats" ? "seats" : "add-ons and merch"}`,
+    };
+  }
+  if (seatsCents + productsCents < (promo.min_total_cents ?? 0)) {
+    return {
+      error: `That promo code needs an order of at least $${((promo.min_total_cents ?? 0) / 100).toFixed(2)}`,
+    };
+  }
+  const discount = promo.percent_off
+    ? Math.floor((eligible * promo.percent_off) / 100)
+    : Math.min(promo.amount_off_cents!, eligible);
+  return { discount, code, promo };
 }

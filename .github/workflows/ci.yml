@@ -38,6 +38,14 @@ jobs:
         run: npm run knip
       - name: Unit and component tests (80% coverage required)
         run: npm run test:coverage
+      - name: The pricing cases are the API's own
+        # The fake's pricing test runs contracts/pricing-cases.json, a copy of
+        # api-performance-lab's. If the API's cases change, this fails until the
+        # copy (and the fake) catch up.
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Kurtis-H/api-performance-lab/main/contracts/pricing-cases.json \
+            | diff -u - contracts/pricing-cases.json
       - name: Consumer contract (Pact) against a mock of the booking API
         run: npm run test:contract
       - name: The committed contract is up to date
