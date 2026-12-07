@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api, type AuthCredential, type WaitlistPlace } from "../api/client";
 import { loadErrorMessage } from "../lib/errors";
-import { formatDateTime } from "../lib/format";
+import { formatEventTime } from "../lib/format";
 
 type Props = {
   eventId: number;
@@ -73,8 +73,8 @@ export function Waitlist({ eventId, soldOut, credential, timeZone, signInNext }:
         <>
           <p role="status">
             A seat came back for you: <strong>Seat {place.data.offer.seat_label}</strong>, held
-            until {formatDateTime(place.data.offer.expires_at, timeZone ?? undefined)}. It's
-            selected below: buy it before then, or it goes to the next person in line.
+            until {formatEventTime(place.data.offer.expires_at, timeZone)}. It's selected below: buy
+            it before then, or it goes to the next person in line.
           </p>
           <button type="button" onClick={() => leave.mutate()} disabled={leave.isPending}>
             Turn it down

@@ -29,7 +29,11 @@ describe("the waitlist", () => {
     await api.cancelOrder(order.id, OWNER);
     await queryClient.invalidateQueries({ queryKey: ["waitlist"] });
 
-    expect(await screen.findByText(/A seat came back for you/)).toHaveTextContent("Seat R1-1");
+    const offer = await screen.findByText(/A seat came back for you/);
+    expect(offer).toHaveTextContent("Seat R1-1");
+    // In the venue's time, so it says which zone: found by exploring
+    // (agent-run-2), where "held until 8:29 PM" read as New York time.
+    expect(offer).toHaveTextContent(/held until .+ (MST|MDT)\./);
     // The offer is a hold: the seat is selected, ready to buy.
     await waitFor(async () =>
       expect(await screen.findByRole("button", { name: /^Seat R1-1,/ })).toHaveAttribute(
