@@ -598,7 +598,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: "/orders",
-        query: { limit: "50" },
+        query: { limit: "50", offset: "0" },
         headers: { "X-API-Key": BUYER_KEY, Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: { items: eachLike(order) } });
@@ -614,7 +614,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: "/orders",
-        query: { limit: "50" },
+        query: { limit: "50", offset: "0" },
         headers: { "X-API-Key": "key-does-not-exist", Accept: "application/json" },
       })
       .willRespondWith({ status: 401, body: errorBody });
@@ -1002,7 +1002,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: "/orders",
-        query: { limit: "50" },
+        query: { limit: "50", offset: "0" },
         headers: { Authorization: bearer("a-session-token"), Accept: "application/json" },
       })
       .willRespondWith({ status: 200, body: { items: [] } });
@@ -1034,7 +1034,7 @@ describe("booking-web needs from the booking API", () => {
       .withRequest({
         method: "GET",
         path: "/orders",
-        query: { limit: "50" },
+        query: { limit: "50", offset: "0" },
         headers: { Authorization: bearer("an-ended-token"), Accept: "application/json" },
       })
       .willRespondWith({ status: 401, body: errorBody });

@@ -79,7 +79,7 @@ function storedCredential(): AuthCredential | null {
 }
 
 /** Longest name the API takes at sign-up (RegisterIn.name). */
-export const MAX_NAME = 100;
+const MAX_NAME = 100;
 
 /** The message to show when signing in or up fails. */
 function authErrorMessage(error: unknown): string {
