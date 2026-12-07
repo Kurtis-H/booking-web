@@ -30,7 +30,13 @@ When the visual job fails, its summary gets one row per failed screenshot: its k
 | Heading reworded | 1 | 1 content |
 | **All** | **66** | **66** |
 
-That's on a desktop Linux machine. On GitHub's Ubuntu runner, whose fonts render differently, the first run scored 59 of 66. Its misses were pale text whose anti-aliased edges faded into the background (read as a shape change), and the seat spacing, where items' widths wobbled by a pixel. The spacing check now allows 2 pixels. The workflow fails below 85%, not on any miss, and this table shows the scores per machine as they're measured.
+That's on a desktop Linux machine. On GitHub's Ubuntu runner, whose fonts render differently, the first run scored 59 of 66, and after the fixes below it scores 66 of 66 too. The workflow fails below 85%, and fails outright if a planted change stops changing any screenshot.
+
+The runner's misses, found by tracing the triage's numbers there (`TRIAGE_DEBUG=1`, and `EVAL_ONLY=<scenario>` to run one):
+
+- **Pale text read as a shape change (4 screens).** 0.825 to 0.847 of the changed pixels had ink in both images, just under the 0.85 bar. The rest were anti-aliased edges: a light blend of the old dark accent became a blend of the new pale one so faint it read as background. Such a pixel now counts as the swap when it is the same blend of the new color as it was of the old. Only swaps seen in 20 or more solid pixels, to a color that isn't the background, can explain blends: a first version let a one-pixel "swap" explain a corner change, and text that vanished would otherwise explain itself.
+- **Seat spacing read as a content change (3 screens).** The seat rows were judged "same items, new gaps", but their small row labels are separate regions that can't be, and the runner split them finely enough to outvote the rows. Spacing is now judged by area. Item widths may also differ by 2 pixels.
+- **A planted change had gone dead.** "Heading reworded" changed the first `<h1>` on the events page, which became the "no such page" message's heading when that was added, so no screenshot changed and the run scored 65 without saying why. It now targets the list's heading.
 
 The first version got 24 of 66. Measuring it showed three mistakes, each now fixed:
 

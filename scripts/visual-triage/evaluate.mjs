@@ -60,8 +60,9 @@ const scenarios = [
   {
     name: "heading reworded",
     file: "src/pages/EventsPage.tsx",
-    from: "<h1>Upcoming events</h1>",
-    to: "<h1>Coming up</h1>",
+    // The list's heading: the "no such page" message has one too, first.
+    from: '<section className="intro">\n        <h1>Upcoming events</h1>',
+    to: '<section className="intro">\n        <h1>Coming up</h1>',
     kinds: ["content", "shift"],
   },
 ];
@@ -123,7 +124,12 @@ for (const s of scenarios.filter((x) => !only || x.name.includes(only))) {
     writeFileSync(s.file, original);
   }
   const failed = failures();
-  if (!failed.length) rows.push(`?  ${s.name}: no screenshot changed`);
+  if (!failed.length) {
+    // A planted change no screenshot shows tests nothing: the line it changes
+    // has probably moved. Fail, rather than score fewer screenshots quietly.
+    rows.push(`✗  ${s.name}: no screenshot changed (is "from" still the shown line?)`);
+    process.exitCode = 1;
+  }
   for (const f of failed) {
     const v = triage(load(f.expected), load(f.actual));
     const wanted = s.noRegressionOn?.includes(f.screen) ? undefined : s.regression;
