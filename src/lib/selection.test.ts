@@ -120,3 +120,13 @@ describe("sectionPrice", () => {
     expect(sectionPrice([seat(1, "A-1", 9000), seat(2, "B-1", 7500)], format)).toBe("From $75");
   });
 });
+
+describe("toggleSeat with the seat-cap bug planted", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("lets an 11th seat through, as the bug does", () => {
+    vi.stubEnv("VITE_PLANTED_BUG", "seat-cap");
+    const ten = Array.from({ length: 10 }, (_, i) => i + 1);
+    expect(toggleSeat(ten, 11)).toEqual({ selected: [...ten, 11] });
+  });
+});

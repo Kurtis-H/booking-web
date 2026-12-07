@@ -9,6 +9,7 @@ import { hueClass } from "../lib/eventStyle";
 import { formatCents, formatDateTime, formatEventTime, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
 import { parseId } from "../lib/ids";
+import { isPlanted } from "../lib/plantedBug";
 
 export function OrdersPage() {
   usePageTitle("My orders");
@@ -27,7 +28,9 @@ export function OrdersPage() {
   if (!credential) return <Navigate to="/signin?next=/orders" replace />;
   if (orders.isPending) return <Loading label="Loading your orders…" />;
   if (orders.isError) return <LoadError error={orders.error} />;
-  const items = orders.data.pages.flatMap((page) => page.items);
+  const newestFirst = orders.data.pages.flatMap((page) => page.items);
+  // Planted for the exploration benchmark (round 2); see plantedBug.ts.
+  const items = isPlanted("orders-oldest-first") ? [...newestFirst].reverse() : newestFirst;
 
   return (
     <>

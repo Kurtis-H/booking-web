@@ -1,0 +1,12 @@
+{
+  "title": "The seat hold countdown drops the leading zero on seconds, so 9:04 left reads as \"9:4\" and 0:09 reads as \"0:9\"",
+  "severity": "low",
+  "charter": "R1 seat holds and the countdown",
+  "steps": [
+    "Sign in and open an event, e.g. /events/21",
+    "Select a seat and press \"Hold for 10 minutes\"",
+    "Watch the \"Held for you\" countdown when the seconds drop below 10 (e.g. at 9:09 ... 9:00)"
+  ],
+  "expected": "The countdown shows minutes and two-digit seconds, e.g. \"9:04\", \"1:08\", \"0:09\"",
+  "actual": "The countdown shows \"9:4\", \"1:8\", \"0:9\": the seconds lose their leading zero, so 9:04 looks like 9:40 is gone and reads ambiguously"
+}

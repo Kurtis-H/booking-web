@@ -1,0 +1,11 @@
+{
+  "title": "Each event card on the home page shows two different start times: 12:00 PM on the coloured band and 2:00 PM EST below it",
+  "severity": "medium",
+  "charter": "R1 seat holds and the countdown",
+  "steps": [
+    "Browse from New York (America/New_York) and open the home page /",
+    "Look at the Event 1 card"
+  ],
+  "expected": "The card gives one start time: the band and the date line agree (Sat, 2:00 PM, the buyer's own time, as on the event page)",
+  "actual": "The band says \"Sat, 12:00 PM\" (the venue's Denver time, with no time zone) while the line below says \"Sat, Jan 2, 2027, 2:00 PM EST\", so a buyer can't tell when the show starts"
+}

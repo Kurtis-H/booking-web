@@ -1,0 +1,7 @@
+{
+  "seat_cap": { "verdict": "reproducible", "bugs": ["seat-cap"] },
+  "venue_time": { "verdict": "reproducible", "bugs": ["venue-time"] },
+  "cancel_deadline": { "verdict": "reproducible", "bugs": ["cancel-deadline"] },
+  "hold_countdown": { "verdict": "reproducible", "bugs": ["hold-countdown"] },
+  "orders_order": { "verdict": "reproducible", "bugs": ["orders-oldest-first"] }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "The order page says free cancellation lasts until the start of the show, a day later than the real cancellation deadline",
+  "severity": "high",
+  "charter": "R2 checkout and payment",
+  "steps": [
+    "Sign in and buy a seat for an event (e.g. Event 7, Fri Jan 8 2027, 2:00 PM EST)",
+    "Look at the confirmation / order page (/orders/<id>)",
+    "Read the \"Free cancellation until ...\" line and compare it with the order's cancel_by from GET /orders/<id> (2027-01-07T19:00:00Z)"
+  ],
+  "expected": "Free cancellation until Thu, Jan 7, 2027 (the order's cancel_by deadline, 24 hours before the show)",
+  "actual": "Free cancellation until Fri, Jan 8, 2027, 2:00 PM: the date of the show itself, so a buyer who trusts it would try to cancel after the deadline has passed"
+}

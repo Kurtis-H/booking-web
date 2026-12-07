@@ -1,9 +1,14 @@
+import { isPlanted } from "../lib/plantedBug";
 import { useEffect, useRef, useState } from "react";
 
 /** "9:41" for 581 seconds. */
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  // Planted for the exploration benchmark (round 2); see plantedBug.ts.
+  const seconds = isPlanted("hold-countdown")
+    ? String(total % 60)
+    : String(total % 60).padStart(2, "0");
+  return `${Math.floor(total / 60)}:${seconds}`;
 }
 
 type Props = {

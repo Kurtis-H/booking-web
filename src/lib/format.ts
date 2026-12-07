@@ -1,3 +1,5 @@
+import { isPlanted } from "./plantedBug";
+
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 /** 2500 -> "$25.00". Prices are kept in whole cents everywhere. */
@@ -32,7 +34,8 @@ export function formatEventTime(iso: string, timeZone?: string | null): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZone: timeZone ?? undefined,
+    // Planted for the exploration benchmark (round 2); see plantedBug.ts.
+    timeZone: isPlanted("venue-time") ? undefined : (timeZone ?? undefined),
     timeZoneName: "short",
   }).format(new Date(iso));
 }
