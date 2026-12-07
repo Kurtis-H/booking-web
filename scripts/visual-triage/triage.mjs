@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 
 const VISIBLE = 24; // a channel difference below this is invisible next to its neighbors
+const debug = (line) => process.env.TRIAGE_DEBUG && console.log(`  [triage] ${line}`);
 const CHANGED = 8; // below this a pixel counts as unchanged (encoder noise)
 const CELL = 8; // changed pixels are grouped into regions on this grid
 
@@ -144,6 +145,9 @@ function colorSwap(expected, actual, boxes) {
     }
   }
   const swaps = [...byBackground.values()].sort((p, q) => q.pixels - p.pixels).slice(0, 3);
+  debug(
+    `swap: ${inkBoth}/${total} ink in both (${(inkBoth / Math.max(1, total)).toFixed(3)}); swaps ${JSON.stringify(swaps)}`,
+  );
   return { consistent: total > 0 && inkBoth / total >= 0.85 && swaps.length > 0, swaps };
 }
 
@@ -218,6 +222,9 @@ function spacingOf(expected, actual, box) {
         : { ...box, y1: Math.min(expected.height - 1, box.y1 + 64) };
     const e = runs(expected, grow, axis);
     const a = runs(actual, grow, axis);
+    debug(
+      `spacing ${axis} box ${box.x0},${box.y0}-${box.x1},${box.y1}: e ${JSON.stringify(e)} a ${JSON.stringify(a)}`,
+    );
     if (e.length < 3 || e.length !== a.length) continue;
     // Anti-aliasing can widen or narrow an item by a pixel or two.
     const sameWidths = e.every(([s0, e0], i) => Math.abs(e0 - s0 - (a[i][1] - a[i][0])) <= 2);
@@ -300,6 +307,7 @@ export function triage(expected, actual) {
       summary: `Content moved${dx ? ` ${dx}px across` : ""}${dx && dy ? " and" : ""}${dy ? ` ${dy}px down` : ""} in ${agree} of ${big.length} changed regions: the same content, placed differently. Regions: ${where}.`,
     };
   }
+  debug(`boxes ${boxes.length}, big ${big.length}, vectors ${JSON.stringify([...counts])}`);
   const spaced = big.map((b) => spacingOf(expected, actual, b)).filter(Boolean);
   if (spaced.length && spaced.length >= big.length * 0.6) {
     const s = spaced[0];
