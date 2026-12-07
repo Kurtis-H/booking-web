@@ -26,6 +26,9 @@ export type ChatReply = Schemas["ChatOut"];
  * Who is calling: a session from signing in with an email and password, or an
  * API key. Keys are for test tools and scripts; people sign in.
  */
+/** Orders per page in My orders: the API's maximum page is larger. */
+export const ORDERS_PER_PAGE = 50;
+
 export type AuthCredential = { token: string } | { apiKey: string };
 
 /** Signed-in sessions whose token the API refused (it ended or expired). */
@@ -344,8 +347,9 @@ export const api = {
   /** Which features are on: for this buyer with a key, for any visitor without. */
   flags: (credential: AuthCredential | null, signal?: AbortSignal) =>
     request<Flags>("/flags", { credential, signal }),
-  listOrders: (credential: AuthCredential, signal?: AbortSignal) =>
-    request<OrderPage>("/orders?limit=50", { credential, signal }),
+  /** Your orders, newest first, ORDERS_PER_PAGE at a time from offset. */
+  listOrders: (credential: AuthCredential, signal?: AbortSignal, offset = 0) =>
+    request<OrderPage>(`/orders?limit=${ORDERS_PER_PAGE}&offset=${offset}`, { credential, signal }),
   getOrder: (id: number, credential: AuthCredential, signal?: AbortSignal) =>
     request<Order>(`/orders/${id}`, { credential, signal }),
   /** Cancel your order for a full refund (until 24 hours before its first event). */

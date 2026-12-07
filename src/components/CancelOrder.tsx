@@ -28,6 +28,7 @@ export function CancelOrder({ order, credential }: Props) {
     if (confirming) confirmButton.current?.focus();
     else if (backedOut.current) openButton.current?.focus();
   }, [confirming]);
+  const sending = useRef(false);
   const cancel = useMutation({
     mutationFn: () => api.cancelOrder(order.id, credential),
     onSuccess: (cancelled) => {
@@ -119,7 +120,13 @@ export function CancelOrder({ order, credential }: Props) {
               className="danger"
               ref={confirmButton}
               disabled={cancel.isPending}
-              onClick={() => cancel.mutate()}
+              onClick={() => {
+                // A double click lands both clicks before the button can
+                // re-render as disabled: the ref stops the second.
+                if (sending.current) return;
+                sending.current = true;
+                cancel.mutate(undefined, { onSettled: () => (sending.current = false) });
+              }}
             >
               {cancel.isPending ? "Cancelling…" : "Yes, cancel and refund"}
             </button>

@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import { api, type Order } from "../api/client";
+import { api, ORDERS_PER_PAGE, type Order } from "../api/client";
 import { required, useAuth } from "../auth";
 import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
@@ -13,15 +13,21 @@ import { parseId } from "../lib/ids";
 export function OrdersPage() {
   usePageTitle("My orders");
   const { credential } = useAuth();
-  const orders = useQuery({
+  // A page at a time: a buyer with more than one page reaches the older ones
+  // with "Show older orders" (it used to stop at the first 50).
+  const orders = useInfiniteQuery({
     queryKey: ["orders", credential],
-    queryFn: ({ signal }) => api.listOrders(required(credential), signal),
+    queryFn: ({ pageParam, signal }) => api.listOrders(required(credential), signal, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) =>
+      last.items.length === ORDERS_PER_PAGE ? all.length * ORDERS_PER_PAGE : undefined,
     enabled: Boolean(credential),
   });
 
   if (!credential) return <Navigate to="/signin?next=/orders" replace />;
   if (orders.isPending) return <Loading label="Loading your orders…" />;
   if (orders.isError) return <LoadError error={orders.error} />;
+  const items = orders.data.pages.flatMap((page) => page.items);
 
   return (
     <>
@@ -29,13 +35,13 @@ export function OrdersPage() {
         <h1>My orders</h1>
         <p className="muted">Every order you've placed, newest first.</p>
       </section>
-      {orders.data.items.length === 0 ? (
+      {items.length === 0 ? (
         <p>
           You haven't bought anything yet. <Link to="/">Browse events</Link>.
         </p>
       ) : (
         <ul className="order-list">
-          {orders.data.items.map((order) => (
+          {items.map((order) => (
             <li key={order.id} className="card order-card" data-testid="order-row">
               <div>
                 <Link to={`/orders/${order.id}`} className="stretched order-link">
@@ -67,6 +73,17 @@ export function OrdersPage() {
             </li>
           ))}
         </ul>
+      )}
+      {orders.hasNextPage && (
+        <p>
+          <button
+            type="button"
+            onClick={() => void orders.fetchNextPage()}
+            disabled={orders.isFetchingNextPage}
+          >
+            {orders.isFetchingNextPage ? "Loading…" : "Show older orders"}
+          </button>
+        </p>
       )}
     </>
   );
