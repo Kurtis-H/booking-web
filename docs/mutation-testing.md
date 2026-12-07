@@ -16,10 +16,12 @@ about 20 minutes with 4 workers.
     npm run mutation          # report in reports/mutation/index.html
 
 `.github/workflows/mutation.yml` runs it in full weekly and on demand, and
-fails below **90%**. On a pull request it mutates only the files the PR
-changed, plus the file each changed test covers (`scripts/mutate-changed.mjs`),
-so it takes a few minutes instead of 20. The other files haven't changed since
-their last full run, and the weekly run still covers everything.
+fails below **90%**. On a pull request it mutates only the lines the PR
+changed in those files (`scripts/mutate-changed.mjs`, as Stryker line ranges),
+so it takes a few minutes instead of 20, and the PR is judged on the code it
+wrote: mutating whole files counted every older survivor in them against it.
+A PR that only changes tests mutates nothing, since it can't lower the score.
+The weekly run still covers everything.
 
 ## What it found
 
