@@ -29,5 +29,3 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/visual-triage/evaluate.mjs
-        env:
-          TRIAGE_DEBUG: "1" # temporary: runner numbers for the pale-text cases

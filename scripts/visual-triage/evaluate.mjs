@@ -105,7 +105,10 @@ if (!suite()) {
 let right = 0;
 let total = 0;
 const rows = [];
-for (const s of scenarios) {
+// EVAL_ONLY=<part of a name> runs just the matching changes (to debug one);
+// the triage's numbers print with TRIAGE_DEBUG=1.
+const only = process.env.EVAL_ONLY;
+for (const s of scenarios.filter((x) => !only || x.name.includes(only))) {
   const original = readFileSync(s.file, "utf8");
   if (!original.includes(s.from)) {
     console.error(`${s.name}: ${s.file} no longer contains the line to change`);
