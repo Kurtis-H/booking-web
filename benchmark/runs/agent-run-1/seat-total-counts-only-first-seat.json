@@ -1,0 +1,13 @@
+{
+  "title": "On an event page the order total only counts the first seat picked, so three $25 seats show a total of $25.00",
+  "severity": "high",
+  "charter": "C2 shop and promo codes",
+  "steps": [
+    "Sign in as a buyer",
+    "Open /events/23",
+    "Click three available seats, e.g. R1-1, R1-8, R1-15 ($25.00 each)",
+    "Look at 'Your order' > Total"
+  ],
+  "expected": "Total is the sum of the selected seats: $75.00 (the summary lists all three seats and the button says 'Buy 3 seats')",
+  "actual": "Total stays at $25.00, the price of the first seat only, however many seats are added (10 seats still show $25.00; adding Parking shows $40.00)"
+}

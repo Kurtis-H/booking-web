@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       "dist",
       "benchmark/.builds",
+      "benchmark/runs/*/scratch",
       "coverage",
       "playwright-report",
       "test-results",

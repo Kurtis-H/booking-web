@@ -20,3 +20,6 @@ benchmark/.builds/
 
 # Visual triage evaluation
 visual-triage-out/
+
+# Exploring agents' scratch scripts
+benchmark/runs/*/scratch/

@@ -1,0 +1,12 @@
+{
+  "title": "Opening an event or order address with id 0, a negative id or a huge id tells the buyer 'We couldn't load this right now. Please refresh' instead of saying the address isn't valid",
+  "severity": "low",
+  "charter": "C1 addresses",
+  "steps": [
+    "Sign in as a buyer",
+    "Open /events/0 (also /events/-1, /events/99999999999999999999)",
+    "Open /orders/0 (also /orders/-5, /orders/99999999999999999999)"
+  ],
+  "expected": "The same message as for other malformed ids such as /events/abc: 'That isn't a valid event.' / 'That isn't a valid order.' No API call is needed",
+  "actual": "The app sends the id to the API (GET /api/events/0 -> 422, twice) and shows 'We couldn't load this right now. Please refresh to try again.', which misleads the buyer into retrying a request that can never work. Huge ids are also rounded (99999999999999999999 is requested as 100000000000000000000). The id check looks loose in general on this build: /events/0x1 opens Event 1 and /orders/2.0 opens Order #2 (noted, not part of the repro)."
+}

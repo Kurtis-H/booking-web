@@ -1,0 +1,11 @@
+{
+  "title": "When the buyer's key or session stops working, My orders and order pages say 'We couldn't load this right now. Please refresh' instead of asking them to sign in again",
+  "severity": "medium",
+  "charter": "C3 signing in and sessions",
+  "steps": [
+    "Be signed in with a key that no longer works (e.g. sessionStorage booking.apiKey = 'key-user-99999', or a session ended elsewhere)",
+    "Open /orders (or /orders/<id>)"
+  ],
+  "expected": "The page says 'Your session has ended. Please sign in again.', as the shop's Buy button and the help assistant already do for the same 401",
+  "actual": "GET /api/orders returns 401 (twice) and the page shows 'We couldn't load this right now. Please refresh to try again.' Refreshing never helps, and the header still shows 'Sign out' as though the buyer were signed in"
+}
