@@ -22,8 +22,13 @@ export function dateParts(iso: string, timeZone?: string): DateParts {
   };
 }
 
-/** The share of seats still for sale, 0 to 100, for the availability meter. */
+/**
+ * The share of seats still for sale, 0 to 100, for the availability meter. 0 only when
+ * none are left and 100 only when none are sold: 1 seat of 201 is 1%, not an empty meter
+ * beside an event that can still be booked.
+ */
 export function percentLeft(available: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.round((100 * available) / total);
+  if (total <= 0 || available <= 0) return 0;
+  if (available >= total) return 100;
+  return Math.min(99, Math.max(1, Math.round((100 * available) / total)));
 }
