@@ -102,9 +102,9 @@ describe("basket", () => {
 describe("ids from the address bar", () => {
   it("every id the API could give out reads back as itself", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 2_147_483_647 }), (id) =>
-        expect(parseId(String(id))).toBe(id),
-      ),
+      fc.property(fc.integer({ min: 1, max: 2_147_483_647 }), (id) => {
+        expect(parseId(String(id))).toBe(id);
+      }),
     );
   });
 
