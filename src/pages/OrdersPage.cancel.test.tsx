@@ -81,4 +81,19 @@ describe("cancelling an order", () => {
     expect(oldest).toHaveTextContent(`Order #${kept.id}`);
     expect(oldest).not.toHaveTextContent("Cancelled");
   });
+
+  // Found exploring the demo: right after buying, cancelling left "Thanks! Your
+  // order is confirmed." at the top of the page, over "Cancelled on ...".
+  it("stops saying the order is confirmed once it's cancelled", async () => {
+    const { user } = renderApp("/events/2", { apiKey: BUYER });
+    await user.click(await screen.findByRole("button", { name: /^Seat R1-3,/ }));
+    await user.click(screen.getByRole("button", { name: "Buy 1 seat" }));
+    expect(await screen.findByTestId("order-confirmation")).toHaveTextContent("confirmed");
+
+    await user.click(screen.getByRole("button", { name: "Cancel order" }));
+    await user.click(screen.getByRole("button", { name: "Yes, cancel and refund" }));
+    await screen.findByTestId("order-cancelled");
+    expect(screen.queryByTestId("order-confirmation")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Your order is confirmed/)).not.toBeInTheDocument();
+  });
 });
