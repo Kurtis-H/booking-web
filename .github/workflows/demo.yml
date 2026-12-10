@@ -7,7 +7,8 @@ name: Publish the clickable demo
 #
 # Every open pull request from this repository also gets a live preview at
 # https://kurtis-h.github.io/booking-web/pr/<number>/, rebuilt when its CI
-# finishes, and dropped from the site when it closes. A comment on the pull
+# finishes, and dropped from the site at the next publish after it closes (any
+# push to main or any pull request's CI). A comment on the pull
 # request links it. Previews are built from the pull request's own code, so
 # only pull requests from branches of this repository are built: never forks.
 
@@ -23,10 +24,6 @@ on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
-  # A pull request closed: publish again without its preview. Nothing from the
-  # pull request is checked out for this event.
-  pull_request_target: # zizmor: ignore[dangerous-triggers] -- checks out main only
-    types: [closed]
 
 permissions:
   contents: read
