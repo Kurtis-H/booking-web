@@ -69,7 +69,8 @@ const spaFallback = (): Plugin => {
 
 export default defineConfig(({ mode }) => ({
   // The demo is served from a sub-path and brings its own service worker.
-  base: mode === "demo" ? "/booking-web/" : "/",
+  // A pull request's preview is built under /booking-web/pr/<number>/ (DEMO_BASE).
+  base: mode === "demo" ? (process.env.DEMO_BASE ?? "/booking-web/") : "/",
   publicDir: mode === "demo" ? "demo-public" : "public",
   plugins: [react(), cspMeta(), ...(mode === "demo" ? [spaFallback()] : [])],
   server: { proxy },
