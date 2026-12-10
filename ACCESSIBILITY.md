@@ -24,13 +24,16 @@ This is a test of the WCAG criteria listed below, not a full audit. [What wasn't
 | A11Y-03 | Pressing "Cancel order" replaced the button with the confirm step, and focus fell back to the top of the page | 2.4.3 Focus Order (A) | `keyboard.spec.ts` | Focus moves to "Yes, cancel and refund"; "Keep my order" returns it to "Cancel order"; once cancelled, the outcome takes focus |
 | A11Y-04 | Support's "Cancel for buyer" opened a form without focusing it | 2.4.3 Focus Order (A) | `keyboard.spec.ts` | Focus moves to the reason field |
 | A11Y-05 | At 320 px wide, the sign-in page scrolled sideways by 12 px: the text field's default width set the card's minimum | 1.4.10 Reflow (AA) | `accessibility.spec.ts` | The field and the card's column may shrink (`min-width: 0`, `minmax(0, 420px)`) |
+| A11Y-06 | Signed in at 320 px wide, the header's four links didn't fit: "Sign out" was cut off and every page scrolled sideways by 16 px. The reflow check only covered signed-out pages, which have two links | 1.4.10 Reflow (AA) | Exploring the demo by hand ([#75](https://github.com/Kurtis-H/booking-web/pull/75)) | At 400 px and narrower the header shows the logo mark without the word "Booking", which stays the link's name; the links don't wrap |
+| A11Y-07 | Signed in at 320 px wide, the help page scrolled sideways by 47 to 73 px: the chat panel's grid column grew to fit its input and suggestions | 1.4.10 Reflow (AA) | The new signed-in reflow test, in every browser ([#75](https://github.com/Kurtis-H/booking-web/pull/75)) | The column may shrink (`minmax(0, 1fr)`), and a long suggestion wraps |
+| A11Y-08 | Card fields said nothing about a mistake: Buy just stayed grey | 3.3.1 Error Identification (A) | A friend trying the demo ([#74](https://github.com/Kurtis-H/booking-web/pull/74)) | Leaving a field with a mistake names it beside the field, linked with `aria-describedby` and marked `aria-invalid` |
 
 ## How it was tested
 
 | Check | What it covers | WCAG |
 |---|---|---|
 | axe-core, WCAG 2.2 A/AA rules, on 14 screens and states plus all six event colors, desktop and phone | Events, an event with seats selected, holds (yours and someone else's), add-ons, every event color, the shop with a promo code, sign-in with an error, an order, cancelling and a cancelled order, My orders, the support console (an order, the cancel form, a buyer), not found, and a failed lookup | Names, roles, labels, contrast (1.4.3), target size (2.5.8), and the rest of axe's WCAG rules |
-| Reflow at 320 px | No sideways scrolling on the main pages. The seat map scrolls inside itself, as WCAG allows for content that needs two dimensions | 1.4.10 |
+| Reflow at 320 px | No sideways scrolling on the main pages, signed out and signed in (events, an event, the shop, My orders, help). The seat map scrolls inside itself, as WCAG allows for content that needs two dimensions | 1.4.10 |
 | Focus visible | Tabs through an event page and requires every focused control to draw a visible outline | 2.4.7 |
 | Page titles | Six pages, six different titles | 2.4.2 |
 | Focus after actions | Navigation, the cancel confirm step and its outcome, the support cancel form, the promo field | 2.4.3 |

@@ -59,7 +59,7 @@ These are the visual regression baselines (desktop), so they always match the cu
 | Unit | Vitest | Seat selection rules (10-seat limit, totals, rows), money and date formatting, error messages, the API client and its 10 second time limit |
 | Component | Vitest + Testing Library + MSW | Every page through the whole app, including the help chat, against an in-memory fake of the API that follows the real API's rules (401, 404, 409). A test replays the Pact contract against the fake, so the fake can't drift from the API |
 | End to end | Playwright, desktop and mobile | The built app against the **real** API and Postgres: buy seats, lose a seat to another buyer, can't read someone else's order. Sign-in: sign up and confirm from the email (a real inbox, Mailpit), a taken email gets the same page, create an account and buy with it, a wrong password and an unknown email look the same, Enter submits, signing out ends the session on the server, a session ended elsewhere sends you to sign in. Help chat: answers from the help center, and nothing about another buyer's order |
-| Accessibility | axe-core in Playwright, plus keyboard and focus checks | No WCAG 2.2 A/AA violations on any screen or state, in every event color; reflow at 320 px; a visible focus outline everywhere; a title per page; focus that follows each action; keyboard-only journeys. `prove-a11y.mjs` plants six accessibility bugs and requires each to be caught. See [ACCESSIBILITY.md](ACCESSIBILITY.md) |
+| Accessibility | axe-core in Playwright, plus keyboard and focus checks | No WCAG 2.2 A/AA violations on any screen or state, in every event color; reflow at 320 px, signed in and out; a visible focus outline everywhere; a title per page; focus that follows each action; keyboard-only journeys. `prove-a11y.mjs` plants six accessibility bugs and requires each to be caught. See [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Visual regression | Playwright screenshots, desktop and mobile | 18 key screens, including the shop, add-ons with a promo code, a seat hold and the error and empty states, match their approved screenshots. A fixed fake API keeps every pixel the same between runs |
 | Visual triage | Image analysis, no model | A failed screenshot is named as a color change (with a WCAG contrast check), a shift, a size change or a content change, with the evidence. Measured on 66 screenshots from six planted changes: 66 right. See [docs/visual-triage.md](docs/visual-triage.md) |
 | Security headers | Playwright | CSP and framing protection are sent, and a whole purchase causes no policy violation |
@@ -166,6 +166,18 @@ The published demo is this app built with `npm run build:demo`. In that build, a
 * **Tested as published.** `npm run demo:test` builds the demo, serves it from the same `/booking-web/` sub-path as GitHub Pages, and clicks through buying with an add-on and a promo code, following a deep link, and a support lookup, on desktop and a phone (CI job "Clickable demo works").
 * **Kept out of the real build.** The demo code is only imported when `VITE_DEMO` is set, and CI fails if the normal build contains any of it.
 * **Published** by `.github/workflows/demo.yml` on every push to `main`, once GitHub Pages is set to deploy from GitHub Actions. GitHub Pages can't send response headers, so the demo has the Content-Security-Policy from its `<meta>` tag but not `frame-ancestors`; that only matters for the real deployment, which sends the headers listed below.
+
+### Found by trying the demo
+
+Clicking through the published demo by hand, the way a buyer would, found five bugs the automated suites had missed. Each fix went in test first: the test was pushed on its own and failed in CI, then the fix.
+
+| Bug | How it was found | Fix |
+|---|---|---|
+| The card fields had no padding, and said nothing about a mistyped number, a bad or past expiry, or a short code: Buy just stayed grey | A friend trying the demo ([#74](https://github.com/Kurtis-H/booking-web/pull/74)) | The fields tidy what's typed (groups of four, the expiry's slash) and name each mistake when you leave the field, Luhn check included |
+| Cancelling straight after buying left "Thanks! Your order is confirmed." above "Cancelled on ..." | Exploratory testing ([#75](https://github.com/Kurtis-H/booking-web/pull/75)) | The thanks goes once the order is cancelled |
+| Signed in at 320 px, "Sign out" was cut off and every page scrolled sideways | Exploratory testing | A narrower header; the reflow test now checks signed-in pages too |
+| Signed in at 320 px, the help page scrolled sideways by up to 73 px | The new signed-in reflow test | The chat panel's column may shrink |
+| `/events/abc` or `/orders/999` showed one line of red text and no way on | Exploratory testing | A heading, the reason and a link back |
 
 ## Performance budgets
 
