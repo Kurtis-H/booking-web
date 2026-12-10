@@ -62,3 +62,9 @@ jobs:
         with:
           name: mutation-report
           path: reports/mutation/
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@6a1ab0046ad94806e493b26bade083f79aee2797 # main
+        with:
+          results: |
+            stryker Mutation score (StrykerJS): reports/mutation/mutation.json
