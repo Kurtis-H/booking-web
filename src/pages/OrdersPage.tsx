@@ -4,7 +4,8 @@ import { api, ORDERS_PER_PAGE, type Order } from "../api/client";
 import { required, useAuth } from "../auth";
 import { CancelOrder } from "../components/CancelOrder";
 import { DateBadge } from "../components/DateBadge";
-import { LoadError, Loading } from "../components/Status";
+import { isNotFound, LoadError, Loading, NotThere } from "../components/Status";
+import { loadErrorMessage } from "../lib/errors";
 import { hueClass } from "../lib/eventStyle";
 import { formatCents, formatDateTime, formatEventTime, pluralize } from "../lib/format";
 import { usePageTitle } from "../lib/page";
@@ -112,14 +113,29 @@ export function OrderPage() {
     enabled: Boolean(credential) && parsedId !== null,
   });
 
-  if (parsedId === null) return <p role="alert">That isn't a valid order.</p>;
+  const allOrders = { to: "/orders", label: "See all your orders" };
+  if (parsedId === null) {
+    return (
+      <NotThere title="Order not found" back={allOrders}>
+        That isn't a valid order.
+      </NotThere>
+    );
+  }
   if (!credential) return <Navigate to={`/signin?next=/orders/${orderId}`} replace />;
   if (order.isPending) return <Loading label="Loading order…" />;
+  if (order.isError && isNotFound(order.error)) {
+    return (
+      <NotThere title="Order not found" back={allOrders}>
+        {loadErrorMessage(order.error)}
+      </NotThere>
+    );
+  }
   if (order.isError) return <LoadError error={order.error} />;
 
   return (
     <>
-      {justBought && (
+      {/* Cancelled since: the thanks would contradict "Cancelled on ..." below. */}
+      {justBought && order.data.status !== "cancelled" && (
         <p role="status" className="success" data-testid="order-confirmation">
           <svg className="success-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path d="M3.5 8.5l3 3 6-7" />
