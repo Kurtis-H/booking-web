@@ -19,6 +19,7 @@ describe("previewStep", () => {
 
   it("does nothing for the main demo's own pages, or a preview's own pages", () => {
     expect(previewStep(MAIN, "/booking-web/shop", "", "")).toBeNull();
+    expect(previewStep(MAIN, "/elsewhere/booking-web/pr/84/shop", "", "")).toBeNull();
     expect(previewStep(PR, "/booking-web/pr/84/shop", "", "")).toBeNull();
   });
 
@@ -27,5 +28,24 @@ describe("previewStep", () => {
       previewStep(PR, PR, `?path=${encodeURIComponent("https://evil.example/x")}`, ""),
     ).toBeNull();
     expect(previewStep(PR, PR, `?path=${encodeURIComponent("//evil.example/x")}`, "")).toBeNull();
+  });
+
+  it("only acts on ?path= at a preview's front door, and only when it's there", () => {
+    expect(previewStep(PR, PR, "", "")).toBeNull();
+    expect(previewStep(PR, "/booking-web/pr/84/shop", "?path=events%2F2", "")).toBeNull();
+  });
+
+  it("drops a leading slash, and lets a colon or two slashes later in the path through", () => {
+    expect(previewStep(PR, PR, `?path=${encodeURIComponent("/shop")}`, "")).toEqual({
+      replace: "/booking-web/pr/84/shop",
+    });
+    expect(
+      previewStep(PR, PR, `?path=${encodeURIComponent("help?topic=refund:policy")}`, ""),
+    ).toEqual({
+      replace: "/booking-web/pr/84/help?topic=refund:policy",
+    });
+    expect(previewStep(PR, PR, `?path=${encodeURIComponent("help?see=//x")}`, "")).toEqual({
+      replace: "/booking-web/pr/84/help?see=//x",
+    });
   });
 });

@@ -4,7 +4,7 @@
 // get it to the right app: the main demo sends it to the preview's front door with the
 // path in ?path=, and the preview puts the path back before the router starts.
 
-const PREVIEW = /^(\/booking-web\/pr\/\d+\/)(.*)$/;
+const PREVIEW = /^(\/booking-web\/pr\/\d+\/)(.*)/;
 
 export type PreviewStep = { redirect: string } | { replace: string } | null;
 
@@ -21,7 +21,7 @@ export function previewStep(
   const path = new URLSearchParams(search).get("path");
   if (path !== null && pathname === base) {
     // Only a path inside this app: never a full URL or another site.
-    const clean = path.replace(/^\/+/, "");
+    const clean = path.replace(/^\//, "");
     if (/^[a-z]+:|^\/\//i.test(path)) return null;
     return { replace: base + clean };
   }
