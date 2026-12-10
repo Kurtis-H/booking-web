@@ -433,6 +433,10 @@ button.seat:hover { border-color: var(--accent); }
 
 /* Card checkout */
 .payment { display: grid; gap: 12px; margin: 4px 0 8px; }
+.payment-section { padding: 22px; }
+@media (max-width: 560px) { .payment-section { padding: 16px; } }
+.payment-fields input[aria-invalid="true"], .payment-fields input[aria-invalid="true"]:focus-visible { border-color: var(--bad); }
+.field-error { margin: 0; font-size: .85rem; color: var(--bad); }
 .payment-fields { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .payment-fields legend { font-weight: 700; padding: 0; margin-bottom: 2px; }
 .payment-fields label { font-weight: 600; font-size: .875rem; color: var(--muted); }

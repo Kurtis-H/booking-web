@@ -30,20 +30,95 @@ const US_STATES = [
   "VT", "VA", "WA", "WV", "WI", "WY", "PR", "GU", "VI", "AS", "MP",
 ]; // prettier-ignore
 
+// ---- tidying what's typed ----
+
+const onlyDigits = (s: string) => s.replace(/\D/g, "");
+
+/** Digits only, at most 19, in groups of four: "4242 4242 4242 4242". */
+function formatCardNumber(typed: string): string {
+  return onlyDigits(typed)
+    .slice(0, 19)
+    .replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
 /**
- * The card to send, or null while it isn't filled in. Only the shape is
- * checked here; the API checks the rest (the checksum, that it's a test
- * card, the expiry) and says what's wrong.
+ * MM/YY or MM/YYYY. The slash goes in after two digits; a one-digit month
+ * followed by a slash ("1/") becomes "01/".
+ */
+function formatExpiry(typed: string): string {
+  let s = typed.replace(/[^\d/]/g, "");
+  if (/^\d\//.test(s)) s = "0" + s;
+  const digits = onlyDigits(s).slice(0, 6);
+  if (digits.length > 2) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return digits.length === 2 && s.endsWith("/") ? `${digits}/` : digits;
+}
+
+const formatCvc = (typed: string) => onlyDigits(typed).slice(0, 4);
+const formatZip = (typed: string) => typed.replace(/[^\d-]/g, "").slice(0, 10);
+
+// ---- what's wrong, in words; null when it's fine ----
+
+/** The Luhn checksum: catches most single-digit typos and swapped digits. */
+function luhnOk(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+function cardNumberProblem(typed: string): string | null {
+  const digits = onlyDigits(typed);
+  if (!digits) return "Enter your card number.";
+  if (digits.length < 12) return "Enter the full card number.";
+  if (!luhnOk(digits)) return "That card number isn't valid. Check the digits.";
+  return null;
+}
+
+function parseExpiry(typed: string): { month: number; year: number } | null {
+  const m = /^\s*(\d{1,2})\s*\/\s*(\d{2}|\d{4})\s*$/.exec(typed);
+  if (!m) return null;
+  const year = m[2]!.length === 2 ? 2000 + Number(m[2]) : Number(m[2]);
+  return { month: Number(m[1]), year };
+}
+
+function expiryProblem(typed: string, now = new Date()): string | null {
+  const e = parseExpiry(typed);
+  if (!e) return "Enter the expiry as MM/YY.";
+  if (e.month < 1 || e.month > 12) return "Enter a month from 01 to 12.";
+  // A card is good through the end of its expiry month.
+  if (e.year * 12 + e.month < now.getFullYear() * 12 + now.getMonth() + 1)
+    return "This card has expired.";
+  return null;
+}
+
+function cvcProblem(typed: string): string | null {
+  return /^\d{3,4}$/.test(typed.trim()) ? null : "Enter the 3 or 4 digit security code.";
+}
+
+const zipProblem = (typed: string) =>
+  /^\d{5}(-\d{4})?$/.test(typed.trim()) ? null : "Enter a 5-digit ZIP code.";
+const required = (message: string) => (typed: string) => (typed.trim() ? null : message);
+
+/**
+ * The card to send, or null while anything about it is wrong. The API checks
+ * it all again (and that it's a test card) and says what's wrong.
  */
 function cardFromForm(form: CardForm): Card | null {
-  const digits = form.number.replace(/[\s-]/g, "");
-  const expiry = /^\s*(\d{1,2})\s*\/\s*(\d{2}|\d{4})\s*$/.exec(form.expiry);
-  const cvc = form.cvc.trim();
-  if (!/^\d{12,19}$/.test(digits) || !expiry || !/^\d{3,4}$/.test(cvc)) return null;
-  const month = Number(expiry[1]);
-  const year = expiry[2]!.length === 2 ? 2000 + Number(expiry[2]) : Number(expiry[2]);
-  if (month < 1 || month > 12) return null;
-  return { number: digits, exp_month: month, exp_year: year, cvc };
+  if (cardNumberProblem(form.number) || expiryProblem(form.expiry) || cvcProblem(form.cvc))
+    return null;
+  const expiry = parseExpiry(form.expiry)!;
+  return {
+    number: onlyDigits(form.number),
+    exp_month: expiry.month,
+    exp_year: expiry.year,
+    cvc: form.cvc.trim(),
+  };
 }
 
 /** The address to send, or null while a required part is missing. */
@@ -80,6 +155,33 @@ type Props = {
 function PaymentFields({ card, onCard, address, onAddress }: Props) {
   const id = useId();
   const field = (name: string) => `${id}-${name}`;
+  // A field says what's wrong only once you've left it, not while you type.
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const leave = (name: string) => () =>
+    setLeft((was) => (was.has(name) ? was : new Set(was).add(name)));
+  /** Props that mark a field wrong and point to its message; the message itself. */
+  const check = (name: string, problem: string | null, describedBy?: string) => {
+    const shown = left.has(name) ? problem : null;
+    return {
+      props: {
+        onBlur: leave(name),
+        "aria-invalid": shown ? (true as const) : undefined,
+        "aria-describedby": shown ? field(`${name}-error`) : describedBy,
+      },
+      message: shown ? (
+        <p className="field-error" id={field(`${name}-error`)}>
+          {shown}
+        </p>
+      ) : null,
+    };
+  };
+  const number = check("number", cardNumberProblem(card.number), field("test-cards"));
+  const expiry = check("expiry", expiryProblem(card.expiry));
+  const cvc = check("cvc", cvcProblem(card.cvc));
+  const name = check("name", required("Enter the name to ship to.")(address?.name ?? ""));
+  const line1 = check("line1", required("Enter the street address.")(address?.line1 ?? ""));
+  const city = check("city", required("Enter the city.")(address?.city ?? ""));
+  const zip = check("zip", zipProblem(address?.postalCode ?? ""));
   return (
     <div className="payment">
       <fieldset className="payment-fields">
@@ -97,10 +199,11 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
           spellCheck={false}
           maxLength={23}
           placeholder="4242 4242 4242 4242"
-          aria-describedby={field("test-cards")}
+          {...number.props}
           value={card.number}
-          onChange={(e) => onCard({ ...card, number: e.target.value })}
+          onChange={(e) => onCard({ ...card, number: formatCardNumber(e.target.value) })}
         />
+        {number.message}
         <div className="payment-row">
           <div>
             <label htmlFor={field("expiry")}>Expiry (MM/YY)</label>
@@ -111,9 +214,11 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
               inputMode="numeric"
               maxLength={7}
               placeholder="12/30"
+              {...expiry.props}
               value={card.expiry}
-              onChange={(e) => onCard({ ...card, expiry: e.target.value })}
+              onChange={(e) => onCard({ ...card, expiry: formatExpiry(e.target.value) })}
             />
+            {expiry.message}
           </div>
           <div>
             <label htmlFor={field("cvc")}>Security code</label>
@@ -124,9 +229,11 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
               inputMode="numeric"
               maxLength={4}
               placeholder="123"
+              {...cvc.props}
               value={card.cvc}
-              onChange={(e) => onCard({ ...card, cvc: e.target.value })}
+              onChange={(e) => onCard({ ...card, cvc: formatCvc(e.target.value) })}
             />
+            {cvc.message}
           </div>
         </div>
       </fieldset>
@@ -138,17 +245,21 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
             id={field("name")}
             autoComplete="shipping name"
             maxLength={100}
+            {...name.props}
             value={address.name}
             onChange={(e) => onAddress({ ...address, name: e.target.value })}
           />
+          {name.message}
           <label htmlFor={field("line1")}>Street address</label>
           <input
             id={field("line1")}
             autoComplete="shipping address-line1"
             maxLength={100}
+            {...line1.props}
             value={address.line1}
             onChange={(e) => onAddress({ ...address, line1: e.target.value })}
           />
+          {line1.message}
           <label htmlFor={field("line2")}>Apartment, suite (optional)</label>
           <input
             id={field("line2")}
@@ -162,9 +273,11 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
             id={field("city")}
             autoComplete="shipping address-level2"
             maxLength={60}
+            {...city.props}
             value={address.city}
             onChange={(e) => onAddress({ ...address, city: e.target.value })}
           />
+          {city.message}
           <div className="payment-row">
             <div>
               <label htmlFor={field("state")}>State</label>
@@ -189,9 +302,11 @@ function PaymentFields({ card, onCard, address, onAddress }: Props) {
                 autoComplete="shipping postal-code"
                 inputMode="numeric"
                 maxLength={10}
+                {...zip.props}
                 value={address.postalCode}
-                onChange={(e) => onAddress({ ...address, postalCode: e.target.value })}
+                onChange={(e) => onAddress({ ...address, postalCode: formatZip(e.target.value) })}
               />
+              {zip.message}
             </div>
           </div>
         </fieldset>

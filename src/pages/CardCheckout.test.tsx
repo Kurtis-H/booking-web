@@ -85,7 +85,6 @@ describe("card checkout on", () => {
     ["4000 0000 0000 9995", "Your card has insufficient funds. Try another card."],
     ["4000 0000 0000 0119", "The payment service had a problem and you were not charged."],
     ["4111 1111 1111 1111", "This demo only takes test cards"],
-    ["4242 4242 4242 4241", "That card number isn't valid."],
   ])("says why %s can't be used, and keeps the seat chosen", async (number, says) => {
     const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
     await pickSeat(user);
@@ -184,5 +183,82 @@ describe("card checkout on", () => {
       "autocomplete",
       "shipping postal-code",
     );
+  });
+
+  describe("the fields tidy what's typed and say what's wrong", () => {
+    async function openCard(user: User) {
+      await pickSeat(user);
+      return {
+        number: screen.getByLabelText("Card number"),
+        expiry: screen.getByLabelText("Expiry (MM/YY)"),
+        cvc: screen.getByLabelText("Security code"),
+      };
+    }
+
+    it("groups the card number in fours and drops anything but digits", async () => {
+      const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
+      const { number } = await openCard(user);
+      await user.type(number, "4242abcd4242-4242 4242");
+      expect(number).toHaveValue("4242 4242 4242 4242");
+    });
+
+    it("adds the slash to the expiry and keeps only digits", async () => {
+      const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
+      const { expiry, cvc } = await openCard(user);
+      await user.type(expiry, "12x30");
+      expect(expiry).toHaveValue("12/30");
+      await user.clear(expiry);
+      await user.type(expiry, "1/2031");
+      expect(expiry).toHaveValue("01/2031");
+      await user.type(cvc, "1a2b3");
+      expect(cvc).toHaveValue("123");
+    });
+
+    it("says nothing while you type, then names the problem when you leave a field", async () => {
+      const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
+      const { number } = await openCard(user);
+      await user.type(number, "4242");
+      expect(number).not.toHaveAttribute("aria-invalid", "true");
+      expect(screen.queryByText("Enter the full card number.")).not.toBeInTheDocument();
+      await user.tab();
+      expect(number).toHaveAttribute("aria-invalid", "true");
+      expect(number).toHaveAccessibleDescription(/Enter the full card number\./);
+      // Fixing it clears the message.
+      await user.click(number);
+      await user.type(number, " 4242 4242 4242");
+      await user.tab();
+      expect(number).not.toHaveAttribute("aria-invalid", "true");
+      expect(screen.queryByText("Enter the full card number.")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["Card number", "4242 4242 4242 4241", "That card number isn't valid. Check the digits."],
+      ["Expiry (MM/YY)", "13/30", "Enter a month from 01 to 12."],
+      ["Expiry (MM/YY)", "01/20", "This card has expired."],
+      ["Expiry (MM/YY)", "1", "Enter the expiry as MM/YY."],
+      ["Security code", "12", "Enter the 3 or 4 digit security code."],
+    ])("%s %s: says %s, and won't buy", async (label, typed, says) => {
+      const { user } = renderApp("/events/1", { apiKey: "key-user-1" });
+      await pickSeat(user);
+      await fillCard(user);
+      const field = screen.getByLabelText(label);
+      await user.clear(field);
+      await user.type(field, typed);
+      await user.tab();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(says);
+      expect(screen.getByRole("button", { name: "Buy 1 seat" })).toBeDisabled();
+      expect(db.orders).toHaveLength(0);
+    });
+
+    it("says what's wrong with the ZIP code", async () => {
+      const { user } = renderApp("/shop", { apiKey: "key-user-1" });
+      await user.click(await screen.findByRole("button", { name: "One more Tour T-shirt" }));
+      const zip = screen.getByLabelText("ZIP code");
+      await user.type(zip, "8400");
+      await user.tab();
+      expect(zip).toHaveAttribute("aria-invalid", "true");
+      expect(zip).toHaveAccessibleDescription("Enter a 5-digit ZIP code.");
+    });
   });
 });

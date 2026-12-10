@@ -77,3 +77,22 @@ test("a visitor can create an account, and sign out and back in", async ({ page 
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("link", { name: "My orders" })).toBeVisible();
 });
+
+test("the card form sits inside its panel, not against the edge", async ({ page }) => {
+  await signInAsBuyer(page);
+  await page.getByRole("link", { name: "Spring Symphony" }).click();
+  await page
+    .getByRole("button", { name: /^Seat [A-Z]-\d+, \$/ })
+    .first()
+    .click();
+  const panel = page.getByRole("region", { name: "Payment" });
+  const field = page.getByLabel("Card number");
+  const outer = await panel.boundingBox();
+  const inner = await field.boundingBox();
+  expect(outer && inner).toBeTruthy();
+  // At least 14 px of the panel shows around the fields on every side that matters.
+  expect(inner!.x - outer!.x).toBeGreaterThanOrEqual(14);
+  expect(outer!.x + outer!.width - (inner!.x + inner!.width)).toBeGreaterThanOrEqual(14);
+  const legend = page.getByText("Pay by card", { exact: true });
+  expect((await legend.boundingBox())!.y - outer!.y).toBeGreaterThanOrEqual(14);
+});
