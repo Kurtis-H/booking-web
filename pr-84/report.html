@@ -1,0 +1,174 @@
+<!doctype html><meta charset=utf-8><title>QA report: Practice PR for the QA skill: seat picking and holds</title><style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:24px;color:#18202e;background:#f6f7fb}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:28px 0 10px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.sum span{padding:6px 12px;border-radius:8px;font-weight:600;background:#fff;border:1px solid #dfe3ec}
+.case{background:#fff;border:1px solid #dfe3ec;border-left:6px solid #9aa3b5;border-radius:10px;padding:14px 18px;margin:12px 0}
+.case.failed{border-left-color:#c0362c}.case.passed{border-left-color:#1d7a46}.case.blocked{border-left-color:#a86b00}
+.case.manual{border-left-color:#3858c7}.case.flaky{border-left-color:#a86b00}
+.case h3{margin:0 0 4px;font-size:17px}.meta{color:#5b6478;font-size:14px}
+.runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.run a img{width:48%;margin-right:2%}
+.run{border:1px solid #e6e9f0;border-radius:8px;padding:8px}.run b{font-size:14px}
+video,img{width:100%;border-radius:6px;border:1px solid #e6e9f0;margin-top:6px}
+.err{font:13px/1.4 ui-monospace,monospace;background:#fbeeed;color:#8a2219;padding:6px 8px;border-radius:6px;white-space:pre-wrap}
+</style>
+<h1>QA report: Practice PR for the QA skill: seat picking and holds</h1>
+<p class=meta>Kurtis-H/booking-web #84 at d7d6100</p>
+<div class=sum><span>2 failed</span><span>1 needs a manual check</span><span>5 passed</span>
+</div>
+<h2>Failed (2)</h2>
+<section class='case failed' id='TC-02'><h3>TC-02 An 11th seat can&#x27;t be picked, and the page says why</h3>
+<p class=meta>Why: Boundary: the first value past the 10-seat limit</p>
+<p>Bug: <a href='https://github.com/Kurtis-H/booking-web/issues/85'>https://github.com/Kurtis-H/booking-web/issues/85</a></p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick 10 seats</li><li>Try to pick an 11th</li></ol>
+<p><b>Expected:</b> The 11th isn&#x27;t selected, the order stays at 10 seats, and the page says the limit is 10</p>
+<p><b>Actual:</b> The 11th seat is selected and the button reads &quot;Buy 11 seats&quot;</p>
+<div class=runs>
+<div class=run><b>chromium: failed</b>
+<div class=err>Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed</div>
+<video controls preload=metadata src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/video.mp4'></video>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/10-seats-571af716962d19919ac341d0e9784818e1e6b19c.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/10-seats-571af716962d19919ac341d0e9784818e1e6b19c.png' alt='Screenshot of TC-02'></a>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/after-trying-an-11th-a193b80c6566d8ea02a5e94f6fe2225e81d62b38.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/after-trying-an-11th-a193b80c6566d8ea02a5e94f6fe2225e81d62b38.png' alt='Screenshot of TC-02'></a>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/test-failed-1.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/test-failed-1.png' alt='Screenshot of TC-02'></a>
+<p class=meta><a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/trace.zip'>Trace</a> (open with npx playwright show-trace)</p>
+</div>
+<div class=run><b>mobile-chrome: failed</b>
+<div class=err>Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed</div>
+<video controls preload=metadata src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/10-seats-ecc4e26aa21def99031ace7da8b26e9b7f822c95.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/10-seats-ecc4e26aa21def99031ace7da8b26e9b7f822c95.png' alt='Screenshot of TC-02'></a>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/after-trying-an-11th-00f977b434f3921c93ea942262aa9e24d4bd5eef.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/after-trying-an-11th-00f977b434f3921c93ea942262aa9e24d4bd5eef.png' alt='Screenshot of TC-02'></a>
+<a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/test-failed-1.png'><img loading=lazy src='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/test-failed-1.png' alt='Screenshot of TC-02'></a>
+<p class=meta><a href='results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/trace.zip'>Trace</a> (open with npx playwright show-trace)</p>
+</div>
+</div>
+</section>
+<section class='case failed' id='TC-04'><h3>TC-04 The countdown keeps two-digit seconds</h3>
+<p class=meta>Why: Boundary of the time format: seconds below 10</p>
+<p>Bug: <a href='https://github.com/Kurtis-H/booking-web/issues/86'>https://github.com/Kurtis-H/booking-web/issues/86</a></p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick a seat and hold it</li><li>Let the clock run to 5 seconds past a minute</li></ol>
+<p><b>Expected:</b> Reads like 9:05, not 9:5</p>
+<p><b>Actual:</b> The countdown reads &quot;9:5&quot; (and starts at &quot;10:0&quot;)</p>
+<div class=runs>
+<div class=run><b>chromium: failed</b>
+<div class=err>Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed</div>
+<video controls preload=metadata src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/video.mp4'></video>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/held-63f0e8edb9bb877794865748f8a19613ccfa4e29.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/held-63f0e8edb9bb877794865748f8a19613ccfa4e29.png' alt='Screenshot of TC-04'></a>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/55-seconds-in-b4fc4fb25b07e4d1605a697f6d3d27b007d003fa.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/55-seconds-in-b4fc4fb25b07e4d1605a697f6d3d27b007d003fa.png' alt='Screenshot of TC-04'></a>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/test-failed-1.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/test-failed-1.png' alt='Screenshot of TC-04'></a>
+<p class=meta><a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/trace.zip'>Trace</a> (open with npx playwright show-trace)</p>
+</div>
+<div class=run><b>mobile-chrome: failed</b>
+<div class=err>Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed</div>
+<video controls preload=metadata src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/held-15e33cba18104ebbfe95b3f7c31f6c9903a015f7.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/held-15e33cba18104ebbfe95b3f7c31f6c9903a015f7.png' alt='Screenshot of TC-04'></a>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/55-seconds-in-9b10dc2c4068d37182d281750fbb5a005a9fee02.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/55-seconds-in-9b10dc2c4068d37182d281750fbb5a005a9fee02.png' alt='Screenshot of TC-04'></a>
+<a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/test-failed-1.png'><img loading=lazy src='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/test-failed-1.png' alt='Screenshot of TC-04'></a>
+<p class=meta><a href='results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/trace.zip'>Trace</a> (open with npx playwright show-trace)</p>
+</div>
+</div>
+</section>
+<h2>Needs a manual check (1)</h2>
+<section class='case manual' id='TC-08'><h3>TC-08 A screen reader user hears the hold time without being flooded</h3>
+<p class=meta>Why: The countdown changes every second; a live region that announces each tick would drown out everything else</p>
+<p><b>Check by hand:</b> With NVDA or TalkBack on, hold a seat and wait a minute: the time left should be easy to find (it&#x27;s in a timer element), and shouldn&#x27;t be read out every second</p>
+<ol><li>Turn on NVDA or TalkBack</li><li>Hold a seat and wait a minute</li></ol>
+<p><b>Expected:</b> The time left is easy to find, and isn&#x27;t read out every second</p>
+</section>
+<h2>Passed (5)</h2>
+<section class='case passed' id='TC-01'><h3>TC-01 An order can hold 10 seats</h3>
+<p class=meta>Why: Boundary: the event page says &#x27;Up to 10 seats per order&#x27;</p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Sign in with the demo account</li><li>Open Jazz at the Grand</li><li>Pick 10 available seats</li></ol>
+<p><b>Expected:</b> All 10 are selected and the button reads &#x27;Buy 10 seats&#x27;</p>
+<div class=runs>
+<div class=run><b>chromium: passed</b>
+<video controls preload=metadata src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/video.mp4'></video>
+<a href='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/attachments/10-seats-b5f4cee3c0df91d7813f8ad5b8e7b53ec7f7bc2f.png'><img loading=lazy src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/attachments/10-seats-b5f4cee3c0df91d7813f8ad5b8e7b53ec7f7bc2f.png' alt='Screenshot of TC-01'></a>
+<a href='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/test-finished-1.png'><img loading=lazy src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/test-finished-1.png' alt='Screenshot of TC-01'></a>
+</div>
+<div class=run><b>mobile-chrome: passed</b>
+<video controls preload=metadata src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/attachments/10-seats-16d7a4394ab65fb8027cd293b60a87c298c9c71c.png'><img loading=lazy src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/attachments/10-seats-16d7a4394ab65fb8027cd293b60a87c298c9c71c.png' alt='Screenshot of TC-01'></a>
+<a href='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/test-finished-1.png'><img loading=lazy src='results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/test-finished-1.png' alt='Screenshot of TC-01'></a>
+</div>
+</div>
+</section>
+<section class='case passed' id='TC-03'><h3>TC-03 Holding seats starts a 10-minute countdown</h3>
+<p class=meta>Why: README: hold seats for 10 minutes, with a countdown</p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick a seat</li><li>Hold for 10 minutes</li></ol>
+<p><b>Expected:</b> A countdown near 10:00, in minutes and two-digit seconds</p>
+<div class=runs>
+<div class=run><b>chromium: passed</b>
+<video controls preload=metadata src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/video.mp4'></video>
+<a href='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/attachments/held-a4464e3e6206a54bc8d59865f1c0bceccfb243a0.png'><img loading=lazy src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/attachments/held-a4464e3e6206a54bc8d59865f1c0bceccfb243a0.png' alt='Screenshot of TC-03'></a>
+<a href='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/test-finished-1.png'><img loading=lazy src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/test-finished-1.png' alt='Screenshot of TC-03'></a>
+</div>
+<div class=run><b>mobile-chrome: passed</b>
+<video controls preload=metadata src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/attachments/held-fbb13ef09dc46362fb92bcc83ba067f2298508de.png'><img loading=lazy src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/attachments/held-fbb13ef09dc46362fb92bcc83ba067f2298508de.png' alt='Screenshot of TC-03'></a>
+<a href='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/test-finished-1.png'><img loading=lazy src='results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/test-finished-1.png' alt='Screenshot of TC-03'></a>
+</div>
+</div>
+</section>
+<section class='case passed' id='TC-05'><h3>TC-05 Releasing a hold puts the seats back on sale</h3>
+<p class=meta>Why: README: you can release a hold at any time</p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick a seat and hold it</li><li>Release the hold</li></ol>
+<p><b>Expected:</b> The countdown goes and the seat is available again</p>
+<div class=runs>
+<div class=run><b>chromium: passed</b>
+<video controls preload=metadata src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/video.mp4'></video>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/held-8446fdf0a7d21f51f8341f03123dc1b78f9b0942.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/held-8446fdf0a7d21f51f8341f03123dc1b78f9b0942.png' alt='Screenshot of TC-05'></a>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/released-c5967d91251b196b32c9ba04ad055192a4bd369b.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/released-c5967d91251b196b32c9ba04ad055192a4bd369b.png' alt='Screenshot of TC-05'></a>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/test-finished-1.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/test-finished-1.png' alt='Screenshot of TC-05'></a>
+</div>
+<div class=run><b>mobile-chrome: passed</b>
+<video controls preload=metadata src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/held-016025f4c64101461c680f06b7ecaec286db8dcd.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/held-016025f4c64101461c680f06b7ecaec286db8dcd.png' alt='Screenshot of TC-05'></a>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/released-58a0afe578955c5204c85076907253fd1bc76539.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/released-58a0afe578955c5204c85076907253fd1bc76539.png' alt='Screenshot of TC-05'></a>
+<a href='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/test-finished-1.png'><img loading=lazy src='results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/test-finished-1.png' alt='Screenshot of TC-05'></a>
+</div>
+</div>
+</section>
+<section class='case passed' id='TC-06'><h3>TC-06 Held seats can still be bought</h3>
+<p class=meta>Why: Regression: the hold flow ends in a purchase</p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick a seat and hold it</li><li>Fill the test card</li><li>Buy</li></ol>
+<p><b>Expected:</b> The order is confirmed</p>
+<div class=runs>
+<div class=run><b>chromium: passed</b>
+<video controls preload=metadata src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/video.mp4'></video>
+<a href='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/attachments/held-and-card-filled-41670c9a5a859fe10ce044dff9cffa8f0bed3d69.png'><img loading=lazy src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/attachments/held-and-card-filled-41670c9a5a859fe10ce044dff9cffa8f0bed3d69.png' alt='Screenshot of TC-06'></a>
+<a href='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/test-finished-1.png'><img loading=lazy src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/test-finished-1.png' alt='Screenshot of TC-06'></a>
+</div>
+<div class=run><b>mobile-chrome: passed</b>
+<video controls preload=metadata src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/attachments/held-and-card-filled-ba23c2bf84b7c7be79ff380ddccc76b1e25d00e4.png'><img loading=lazy src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/attachments/held-and-card-filled-ba23c2bf84b7c7be79ff380ddccc76b1e25d00e4.png' alt='Screenshot of TC-06'></a>
+<a href='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/test-finished-1.png'><img loading=lazy src='results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/test-finished-1.png' alt='Screenshot of TC-06'></a>
+</div>
+</div>
+</section>
+<section class='case passed' id='TC-07'><h3>TC-07 When a hold runs out, the page says so and the seats go back on sale</h3>
+<p class=meta>Why: README: when a hold runs out the page says so</p>
+<p><b>Not run on:</b> firefox: Firefox isn&#x27;t installed on the machine this run used (Chromium only)</p>
+<ol><li>Pick a seat and hold it</li><li>Let 10 minutes pass</li></ol>
+<p><b>Expected:</b> A message that the hold ended, and the seat is available again</p>
+<div class=runs>
+<div class=run><b>chromium: passed</b>
+<video controls preload=metadata src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/video.mp4'></video>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/held-fcf5f633263a537ef11b70bc6f74529ec9ada9ae.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/held-fcf5f633263a537ef11b70bc6f74529ec9ada9ae.png' alt='Screenshot of TC-07'></a>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/hold-ran-out-236261c4ec381e83db5b3b1880164f305297dcfb.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/hold-ran-out-236261c4ec381e83db5b3b1880164f305297dcfb.png' alt='Screenshot of TC-07'></a>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/test-finished-1.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/test-finished-1.png' alt='Screenshot of TC-07'></a>
+</div>
+<div class=run><b>mobile-chrome: passed</b>
+<video controls preload=metadata src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/video.mp4'></video>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/held-dbfca35853f229528f43e6c0167ca5c2b0b136bc.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/held-dbfca35853f229528f43e6c0167ca5c2b0b136bc.png' alt='Screenshot of TC-07'></a>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/hold-ran-out-eed063610ba8de7a30e9cd1f4cfd7275a797de74.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/hold-ran-out-eed063610ba8de7a30e9cd1f4cfd7275a797de74.png' alt='Screenshot of TC-07'></a>
+<a href='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/test-finished-1.png'><img loading=lazy src='results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/test-finished-1.png' alt='Screenshot of TC-07'></a>
+</div>
+</div>
+</section>
+<h2>Not tested</h2><ul><li>The waitlist offer, which also uses a hold: it needs a sold-out event and a second buyer</li><li>Safari and iOS: no WebKit browser on this machine</li></ul>

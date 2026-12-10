@@ -1,0 +1,1008 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/claude/qa-runs/pr-84/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "playwright.config.ts"
+    ],
+    "configFile": "/home/claude/qa-runs/pr-84/playwright.config.ts",
+    "rootDir": "/home/claude/qa-runs/pr-84/cases",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/claude/qa-runs/pr-84/results/evidence",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/claude/qa-runs/pr-84/cases",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/claude/qa-runs/pr-84/results/evidence",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "mobile-chrome",
+        "name": "mobile-chrome",
+        "testDir": "/home/claude/qa-runs/pr-84/cases",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/claude/qa-runs/pr-84/results/evidence",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "chromium",
+        "testDir": "/home/claude/qa-runs/pr-84/cases",
+        "snapshotDir": "/home/claude/qa-runs/pr-84/cases",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://localhost:4177/booking-web/",
+          "video": "on",
+          "screenshot": "on",
+          "trace": "on",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/claude/qa-runs/pr-84/results/evidence",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "mobile-chrome",
+        "testDir": "/home/claude/qa-runs/pr-84/cases",
+        "snapshotDir": "/home/claude/qa-runs/pr-84/cases",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://localhost:4177/booking-web/",
+          "video": "on",
+          "screenshot": "on",
+          "trace": "on",
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile-chrome"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json",
+        {
+          "outputFile": "results/playwright.json"
+        }
+      ],
+      [
+        "list",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "TC-01.spec.ts",
+      "file": "TC-01.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-01 an order can hold 10 seats",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2732,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:29.133Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "10 seats",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/attachments/10-seats-b5f4cee3c0df91d7813f8ad5b8e7b53ec7f7bc2f.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3028,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:41.717Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "10 seats",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/attachments/10-seats-16d7a4394ab65fb8027cd293b60a87c298c9c71c.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-01-TC-01-an-order-can-hold-10-seats-mobile-chrome/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "48cb88aba9ae37e490de-7c9f57f4a4b884f0161a",
+          "file": "TC-01.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-02.spec.ts",
+      "file": "TC-02.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-02 an 11th seat can't be picked, and the page says why",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 7661,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n\n    at /home/claude/qa-runs/pr-84/cases/TC-02.spec.ts:12:68",
+                    "location": {
+                      "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                      "column": 68,
+                      "line": 12
+                    },
+                    "snippet": " \u001b[90m 10 |\u001b[39m   \u001b[36mif\u001b[39m (\u001b[36mawait\u001b[39m eleventh\u001b[33m.\u001b[39misEnabled()) \u001b[36mawait\u001b[39m eleventh\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m checkpoint(page\u001b[33m,\u001b[39m \u001b[32m\"after trying an 11th\"\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 12 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByRole(\u001b[32m\"button\"\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m\"Buy 10 seats\"\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 13 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[35m/up to 10 seats/i\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 14 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 15 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                        "column": 68,
+                        "line": 12
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n\n\n  10 |   if (await eleventh.isEnabled()) await eleventh.click();\n  11 |   await checkpoint(page, \"after trying an 11th\");\n> 12 |   await expect(page.getByRole(\"button\", { name: \"Buy 10 seats\" })).toBeVisible();\n     |                                                                    ^\n  13 |   await expect(page.getByText(/up to 10 seats/i).first()).toBeVisible();\n  14 | });\n  15 |\n    at /home/claude/qa-runs/pr-84/cases/TC-02.spec.ts:12:68"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:29.126Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "10 seats",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/10-seats-571af716962d19919ac341d0e9784818e1e6b19c.png"
+                    },
+                    {
+                      "name": "after trying an 11th",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/attachments/after-trying-an-11th-a193b80c6566d8ea02a5e94f6fe2225e81d62b38.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                    "column": 68,
+                    "line": 12
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 7912,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n\n    at /home/claude/qa-runs/pr-84/cases/TC-02.spec.ts:12:68",
+                    "location": {
+                      "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                      "column": 68,
+                      "line": 12
+                    },
+                    "snippet": " \u001b[90m 10 |\u001b[39m   \u001b[36mif\u001b[39m (\u001b[36mawait\u001b[39m eleventh\u001b[33m.\u001b[39misEnabled()) \u001b[36mawait\u001b[39m eleventh\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m checkpoint(page\u001b[33m,\u001b[39m \u001b[32m\"after trying an 11th\"\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 12 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByRole(\u001b[32m\"button\"\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m\"Buy 10 seats\"\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 13 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[35m/up to 10 seats/i\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 14 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 15 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                        "column": 68,
+                        "line": 12
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Buy 10 seats' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: 'Buy 10 seats' }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Buy 10 seats' })\u001b[22m\n\n\n  10 |   if (await eleventh.isEnabled()) await eleventh.click();\n  11 |   await checkpoint(page, \"after trying an 11th\");\n> 12 |   await expect(page.getByRole(\"button\", { name: \"Buy 10 seats\" })).toBeVisible();\n     |                                                                    ^\n  13 |   await expect(page.getByText(/up to 10 seats/i).first()).toBeVisible();\n  14 | });\n  15 |\n    at /home/claude/qa-runs/pr-84/cases/TC-02.spec.ts:12:68"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:44.690Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "10 seats",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/10-seats-ecc4e26aa21def99031ace7da8b26e9b7f822c95.png"
+                    },
+                    {
+                      "name": "after trying an 11th",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/attachments/after-trying-an-11th-00f977b434f3921c93ea942262aa9e24d4bd5eef.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-02-TC-02-an-11th-seat-c-63170-icked-and-the-page-says-why-mobile-chrome/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/claude/qa-runs/pr-84/cases/TC-02.spec.ts",
+                    "column": 68,
+                    "line": 12
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "cfbddcfd09583bd17e80-cddcec168d2f3b20abce",
+          "file": "TC-02.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-03.spec.ts",
+      "file": "TC-03.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-03 holding seats starts a 10-minute countdown",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2482,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:32.163Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/attachments/held-a4464e3e6206a54bc8d59865f1c0bceccfb243a0.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3230,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:45.242Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/attachments/held-fbb13ef09dc46362fb92bcc83ba067f2298508de.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-03-TC-03-holding-seats-starts-a-10-minute-countdown-mobile-chrome/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbdee7d6d4c4fb5f356a-66ea47daed96944ee132",
+          "file": "TC-03.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-04.spec.ts",
+      "file": "TC-04.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-04 the countdown keeps two-digit seconds",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 6219,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n\n    at /home/claude/qa-runs/pr-84/cases/TC-04.spec.ts:15:52",
+                    "location": {
+                      "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                      "column": 52,
+                      "line": 15
+                    },
+                    "snippet": " \u001b[90m 13 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclock\u001b[33m.\u001b[39mrunFor(\u001b[35m55_000\u001b[39m)\u001b[33m;\u001b[39m \u001b[90m// 9:05 left\u001b[39m\n \u001b[90m 14 |\u001b[39m   \u001b[36mawait\u001b[39m checkpoint(page\u001b[33m,\u001b[39m \u001b[32m\"55 seconds in\"\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 15 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[35m/\\b9:05\\b/\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 16 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 17 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                        "column": 52,
+                        "line": 15
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n\n\n  13 |   await page.clock.runFor(55_000); // 9:05 left\n  14 |   await checkpoint(page, \"55 seconds in\");\n> 15 |   await expect(page.getByText(/\\b9:05\\b/).first()).toBeVisible();\n     |                                                    ^\n  16 | });\n  17 |\n    at /home/claude/qa-runs/pr-84/cases/TC-04.spec.ts:15:52"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:34.751Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/held-63f0e8edb9bb877794865748f8a19613ccfa4e29.png"
+                    },
+                    {
+                      "name": "55 seconds in",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/attachments/55-seconds-in-b4fc4fb25b07e4d1605a697f6d3d27b007d003fa.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                    "column": 52,
+                    "line": 15
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 6504,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n\n    at /home/claude/qa-runs/pr-84/cases/TC-04.spec.ts:15:52",
+                    "location": {
+                      "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                      "column": 52,
+                      "line": 15
+                    },
+                    "snippet": " \u001b[90m 13 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclock\u001b[33m.\u001b[39mrunFor(\u001b[35m55_000\u001b[39m)\u001b[33m;\u001b[39m \u001b[90m// 9:05 left\u001b[39m\n \u001b[90m 14 |\u001b[39m   \u001b[36mawait\u001b[39m checkpoint(page\u001b[33m,\u001b[39m \u001b[32m\"55 seconds in\"\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 15 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(\u001b[35m/\\b9:05\\b/\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 16 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 17 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                        "column": 52,
+                        "line": 15
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/\\b9:05\\b/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText(/\\b9:05\\b/).first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/\\b9:05\\b/).first()\u001b[22m\n\n\n  13 |   await page.clock.runFor(55_000); // 9:05 left\n  14 |   await checkpoint(page, \"55 seconds in\");\n> 15 |   await expect(page.getByText(/\\b9:05\\b/).first()).toBeVisible();\n     |                                                    ^\n  16 | });\n  17 |\n    at /home/claude/qa-runs/pr-84/cases/TC-04.spec.ts:15:52"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:48.609Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/held-15e33cba18104ebbfe95b3f7c31f6c9903a015f7.png"
+                    },
+                    {
+                      "name": "55 seconds in",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/attachments/55-seconds-in-9b10dc2c4068d37182d281750fbb5a005a9fee02.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-04-TC-04-the-countdown-keeps-two-digit-seconds-mobile-chrome/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/claude/qa-runs/pr-84/cases/TC-04.spec.ts",
+                    "column": 52,
+                    "line": 15
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "569e0933a29db96c6902-16c2ab4985e304db55fd",
+          "file": "TC-04.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-05.spec.ts",
+      "file": "TC-05.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-05 releasing a hold puts the seats back on sale",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1440,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:37.550Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/held-8446fdf0a7d21f51f8341f03123dc1b78f9b0942.png"
+                    },
+                    {
+                      "name": "released",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/attachments/released-c5967d91251b196b32c9ba04ad055192a4bd369b.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1868,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:53.282Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/held-016025f4c64101461c680f06b7ecaec286db8dcd.png"
+                    },
+                    {
+                      "name": "released",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/attachments/released-58a0afe578955c5204c85076907253fd1bc76539.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-05-TC-05-releasing-a-hold-puts-the-seats-back-on-sale-mobile-chrome/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a2516e0c60971f2afada-e77b3a7b04a129209fce",
+          "file": "TC-05.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-06.spec.ts",
+      "file": "TC-06.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-06 held seats can still be bought",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1705,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:39.220Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held and card filled",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/attachments/held-and-card-filled-41670c9a5a859fe10ce044dff9cffa8f0bed3d69.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3115,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:55.973Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held and card filled",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/attachments/held-and-card-filled-ba23c2bf84b7c7be79ff380ddccc76b1e25d00e4.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-06-TC-06-held-seats-can-still-be-bought-mobile-chrome/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "956d0a48fd2b45160d32-145b73edff984360728e",
+          "file": "TC-06.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "TC-07.spec.ts",
+      "file": "TC-07.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-07 when a hold runs out, the page says so and the seats go back on sale",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2883,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:41.126Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/held-fcf5f633263a537ef11b70bc6f74529ec9ada9ae.png"
+                    },
+                    {
+                      "name": "hold ran out",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/attachments/hold-ran-out-236261c4ec381e83db5b3b1880164f305297dcfb.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile-chrome",
+              "projectName": "mobile-chrome",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2961,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T18:22:55.485Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "held",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/held-dbfca35853f229528f43e6c0167ca5c2b0b136bc.png"
+                    },
+                    {
+                      "name": "hold ran out",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/attachments/hold-ran-out-eed063610ba8de7a30e9cd1f4cfd7275a797de74.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/test-finished-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/qa-runs/pr-84/results/evidence/TC-07-TC-07-when-a-hold-ru-a421a-d-the-seats-go-back-on-sale-mobile-chrome/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "32bf55bfaed06f41a3c5-2b3cf5fab050dff19811",
+          "file": "TC-07.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-10T18:22:28.617Z",
+    "duration": 30887.131,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 4,
+    "flaky": 0
+  }
+}
