@@ -4,11 +4,29 @@ name: Publish the clickable demo
 # works, and publishes it to GitHub Pages at https://kurtis-h.github.io/booking-web/.
 # Publishing needs Pages turned on with "GitHub Actions" as the source; until
 # then the demo is still built and tested, and the publish step is skipped.
+#
+# Every open pull request from this repository also gets a live preview at
+# https://kurtis-h.github.io/booking-web/pr/<number>/, rebuilt when its CI
+# finishes, and dropped from the site when it closes. A comment on the pull
+# request links it. Previews are built from the pull request's own code, so
+# only pull requests from branches of this repository are built: never forks.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  # A pull request's CI finished: (re)build its preview. Runs on main's copy of
+  # this workflow, which is what lets it publish to Pages.
+  # zizmor: ignore[dangerous-triggers] -- only branches of this repository are built (anyone
+  # who can push one can already change this workflow), and the build runs with a read-only
+  # token that the pull request's code never sees.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+  # A pull request closed: publish again without its preview. Nothing from the
+  # pull request is checked out for this event.
+  pull_request_target: # zizmor: ignore[dangerous-triggers] -- checks out main only
+    types: [closed]
 
 permissions:
   contents: read
@@ -19,15 +37,20 @@ concurrency:
 
 jobs:
   build:
-    name: Build and check the demo
+    name: Build and check the demo and the previews
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
+      pull-requests: read
     outputs:
       pages_on: ${{ steps.pages.outputs.on }}
+      previews: ${{ steps.previews.outputs.built }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
@@ -58,10 +81,43 @@ jobs:
             echo "on=false" >> "$GITHUB_OUTPUT"
             echo "::notice::GitHub Pages isn't set to deploy from GitHub Actions, so the demo isn't published. Settings > Pages > Source: GitHub Actions."
           fi
+      - name: List the open pull requests from this repository's branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # A fork's code is never built.
+        run: |
+          gh api "repos/$REPO/pulls?state=open&per_page=50" \
+            --jq ".[] | select(.head.repo.full_name == \"$REPO\") | \"\(.number) \(.head.sha)\"" > prs.txt
+          cat prs.txt
+      - name: Build a preview of each
+        id: previews
+        # No token here: this step runs the pull requests' own code (npm ci, the build).
+        run: |
+          set -euo pipefail
+          cp -r dist site
+          built=""
+          while read -r number sha; do
+            [ -n "$number" ] || continue
+            dir="/tmp/pr-$number"
+            git fetch -q --depth=1 origin "$sha"
+            git worktree add -q "$dir" "$sha"
+            if (cd "$dir" && npm ci --no-audit --no-fund >/dev/null \
+                && DEMO_BASE="/booking-web/pr/$number/" VITE_PREVIEW_PR="$number" npm run build:demo >/dev/null) \
+               && grep -q "/booking-web/pr/$number/" "$dir/dist/index.html"; then
+              mkdir -p site/pr && cp -r "$dir/dist" "site/pr/$number"
+              built="$built $number"
+              echo "Built the preview of #$number at $sha"
+            else
+              # A branch from before previews existed builds without the sub-path; skip it.
+              echo "::notice::No preview for #$number: its build failed or doesn't support DEMO_BASE yet."
+            fi
+          done < prs.txt
+          echo "built=${built# }" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: steps.pages.outputs.on == 'true'
         with:
-          path: dist
+          path: site
 
   deploy:
     name: Publish to GitHub Pages
@@ -77,3 +133,32 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  comment:
+    name: Link each preview from its pull request
+    needs: [build, deploy]
+    if: needs.build.outputs.previews != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PREVIEWS: ${{ needs.build.outputs.previews }}
+        run: |
+          set -euo pipefail
+          marker="<!-- pr-preview -->"
+          for n in $PREVIEWS; do
+            url="https://kurtis-h.github.io/booking-web/pr/$n/"
+            sha=$(gh api "repos/$REPO/pulls/$n" --jq .head.sha | cut -c1-7)
+            body="$marker
+          **Preview:** $url (built from \`$sha\`; it updates when this pull request's CI finishes).
+          The whole app runs in the browser with sample data, like the main demo. Run the QA skill against it with \`APP_URL=$url\`."
+            id=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
+            else
+              gh api "repos/$REPO/issues/$n/comments" -f body="$body" >/dev/null
+            fi
+          done

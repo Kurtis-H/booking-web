@@ -26,8 +26,13 @@ export function Layout() {
       </a>
       {import.meta.env.VITE_DEMO === "1" && (
         <p className="demo-banner">
-          <strong>Demo.</strong> Everything runs in your browser with sample data, and reloading
-          starts over. Sign in as a buyer, or as support staff to try the support console.
+          {import.meta.env.VITE_PREVIEW_PR ? (
+            <strong>Preview of pull request #{import.meta.env.VITE_PREVIEW_PR}. </strong>
+          ) : (
+            <strong>Demo. </strong>
+          )}
+          Everything runs in your browser with sample data, and reloading starts over. Sign in as a
+          buyer, or as support staff to try the support console.
         </p>
       )}
       <header className="site-header">
