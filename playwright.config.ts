@@ -7,6 +7,8 @@ const port = 4173;
 
 export default defineConfig({
   testDir: "e2e",
+  // e2e/*.test.ts are Vitest unit tests of the e2e helpers, not Playwright tests.
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

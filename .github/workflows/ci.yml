@@ -134,10 +134,16 @@ jobs:
       mailpit:
         image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports: ["1025:1025", "8025:8025"]
+      # The API's traces go here. Each test sends its own traceparent, and a
+      # failing test attaches its trace: what the API did, what was slow, what failed.
+      jaeger:
+        image: jaegertracing/jaeger:2.23.0
+        ports: ["4318:4318", "16686:16686"]
     env:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/booking
       API_URL: http://localhost:8000
       MAILPIT_URL: http://localhost:8025
+      JAEGER_URL: http://localhost:16686
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -154,6 +160,8 @@ jobs:
           # Sign-up emails go to Mailpit, quickly, linking to the built app.
           export SMTP_HOST=localhost SMTP_PORT=1025 MAIL_INTERVAL_SECONDS=0.2
           export SIGNUP_CONFIRM_URL='http://localhost:4173/confirm-email#token={token}'
+          # Traces to Jaeger, exported within a fifth of a second so a failing test can fetch its own.
+          export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 OTEL_BSP_SCHEDULE_DELAY=200
           RATE_LIMIT_PER_MINUTE=600 SIGNUPS_PER_HOUR=0 nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8000/health && exit 0; sleep 1; done
           cat api.log; exit 1
@@ -181,6 +189,9 @@ jobs:
       - name: Prove planted accessibility bugs are caught
         if: matrix.shard == 1
         run: node scripts/prove-a11y.mjs
+      - name: Prove a failing test arrives with the API's trace
+        if: matrix.shard == 2
+        run: node scripts/prove-trace.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
