@@ -36,7 +36,8 @@ export function Layout() {
             <path d="M4 7a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z" />
             <path d="M14 5v14" strokeDasharray="2 2" />
           </svg>
-          Booking
+          {/* Hidden on the narrowest phones so the signed-in links fit; still the link's name. */}
+          <span className="brand-name">Booking</span>
         </Link>
         <nav aria-label="Main">
           <NavLink to="/" end>

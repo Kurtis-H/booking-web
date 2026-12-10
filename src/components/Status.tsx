@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../api/client";
 import { loadErrorMessage } from "../lib/errors";
@@ -10,6 +11,35 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
     </p>
   );
 }
+
+/**
+ * An address that names no event or order: say so in a heading, and give a
+ * way on from the page, not just one line of red text.
+ */
+export function NotThere({
+  title,
+  children,
+  back,
+}: {
+  title: string;
+  children: ReactNode;
+  back: { to: string; label: string };
+}) {
+  return (
+    <div className="not-there">
+      <h1>{title}</h1>
+      <p role="alert" className="error">
+        {children}
+      </p>
+      <p>
+        <Link to={back.to}>{back.label}</Link>
+      </p>
+    </div>
+  );
+}
+
+/** True when the API said the thing asked for doesn't exist. */
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 export function LoadError({ error }: { error: unknown }) {
   const location = useLocation();

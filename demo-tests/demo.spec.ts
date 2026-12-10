@@ -96,3 +96,29 @@ test("the card form sits inside its panel, not against the edge", async ({ page 
   const legend = page.getByText("Pay by card", { exact: true });
   expect((await legend.boundingBox())!.y - outer!.y).toBeGreaterThanOrEqual(14);
 });
+
+// Found exploring the demo: signed in, the header's links (Events, Shop, My
+// orders, Sign out) didn't fit a 320 px screen, so "Sign out" was cut off and
+// every page scrolled sideways. WCAG 1.4.10 asks for no sideways scrolling at
+// 320 px; the seat map scrolls inside itself, which is allowed.
+test("signed in, pages fit a 320 px screen without scrolling sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signInAsBuyer(page);
+  const check = async (where: string) => {
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${where} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeInViewport({ ratio: 1 });
+  };
+  await check("events");
+  await page.getByRole("link", { name: "Spring Symphony" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Spring Symphony" })).toBeVisible();
+  await check("an event");
+  await page.getByRole("link", { name: "Shop" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Shop" })).toBeVisible();
+  await check("the shop");
+  await page.getByRole("link", { name: "My orders" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "My orders" })).toBeVisible();
+  await check("my orders");
+});

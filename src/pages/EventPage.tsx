@@ -17,9 +17,14 @@ import {
   type Quantities,
 } from "../lib/basket";
 import { SeatMap } from "../components/SeatMap";
-import { LoadError, Loading } from "../components/Status";
+import { isNotFound, LoadError, Loading, NotThere } from "../components/Status";
 import { Waitlist } from "../components/Waitlist";
-import { holdErrorMessage, isCheckoutKeyConflict, orderErrorMessage } from "../lib/errors";
+import {
+  holdErrorMessage,
+  isCheckoutKeyConflict,
+  loadErrorMessage,
+  orderErrorMessage,
+} from "../lib/errors";
 import { hueClass, percentLeft } from "../lib/eventStyle";
 import { formatCents, formatEventTime, pluralize } from "../lib/format";
 import { MAX_SEATS_PER_ORDER, toggleSeat, totalCents } from "../lib/selection";
@@ -208,10 +213,22 @@ export function EventPage() {
     },
   });
 
+  const allEvents = { to: "/", label: "See all events" };
   if (parsedId === null) {
-    return <p role="alert">That isn't a valid event.</p>;
+    return (
+      <NotThere title="Event not found" back={allEvents}>
+        That isn't a valid event.
+      </NotThere>
+    );
   }
   if (event.isPending) return <Loading label="Loading event…" />;
+  if (event.isError && isNotFound(event.error)) {
+    return (
+      <NotThere title="Event not found" back={allEvents}>
+        {loadErrorMessage(event.error)}
+      </NotThere>
+    );
+  }
   if (event.isError) return <LoadError error={event.error} />;
 
   // Seats you hold come back as "held"; to you they're seats you can buy.

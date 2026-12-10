@@ -198,7 +198,7 @@ button.seat:hover { border-color: var(--accent); }
   .brand { font-size: 1.05rem; gap: 6px; }
   .brand-mark { width: 24px; height: 24px; }
   .site-header nav { gap: 2px; }
-  .site-header nav a, .site-header nav .link-button { padding: 6px 7px; font-size: .9rem; }
+  .site-header nav a, .site-header nav .link-button { padding: 6px 7px; font-size: .9rem; white-space: nowrap; }
   main { padding: 18px 14px 32px; }
   .event-layout { grid-template-columns: 1fr; }
   .event-hero { padding: 20px; gap: 14px; }
@@ -454,9 +454,12 @@ button.seat:hover { border-color: var(--accent); }
 
 /* Help chat */
 .help { max-width: 720px; display: grid; gap: 14px; }
-.chat { padding: 18px; display: grid; gap: 14px; }
+.chat { padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .chat-empty { display: grid; gap: 8px; }
 .chat-suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+/* A suggestion longer than a narrow screen wraps onto two lines instead of pushing the page sideways. */
+.chat, .chat-empty, .chat-suggestions li { min-width: 0; }
+.chat-suggestions button { white-space: normal; text-align: left; max-width: 100%; }
 .chat-log { max-height: 60vh; overflow-y: auto; }
 .chat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .chat-turn { max-width: 85%; padding: 10px 14px; border-radius: 14px; }
@@ -468,3 +471,13 @@ button.seat:hover { border-color: var(--accent); }
 .chat-error { margin: 0; }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+
+/* The narrowest phones (320 px, or a wide window zoomed to 400%): signed in,
+   the four header links only fit without the word "Booking" beside the mark. */
+@media (max-width: 400px) {
+  .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* An address that names no event or order. */
+.not-there { display: grid; gap: 12px; justify-items: start; }
+.not-there p { margin: 0; }

@@ -217,6 +217,20 @@ test("pages reflow at 320 px without sideways scrolling", async ({ page, newEven
   }
 });
 
+// Signed in, the header carries four links, not two: check those pages too.
+test("signed-in pages reflow at 320 px too", async ({ signedInPage: page, newEvent }) => {
+  const event = await newEvent(24);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", `/events/${event.id}`, "/shop", "/orders", "/help"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
+  }
+});
+
 // 2.4.7 Focus visible: tab through a page and require every focused control to
 // draw an outline (or a box shadow) that isn't there without focus.
 test("every control shows where keyboard focus is", async ({ signedInPage: page, newEvent }) => {
