@@ -43,6 +43,16 @@ describe("summarize", () => {
     expect(text).not.toContain("Failed in the API");
   });
 
+  it("counts a query that starts with WITH as SQL, not as a request", () => {
+    // Found in CI's first real trace: "WITH order_items" was listed among the requests.
+    const text = summarize({
+      traceID: "t",
+      spans: [span("GET /orders", 0, 5), span("WITH order_items", 1, 2)],
+    });
+    expect(text).toContain("1 API requests, 1 SQL queries");
+    expect(text).toContain("Requests: GET /orders\n");
+  });
+
   it("says so when the trace is empty", () => {
     expect(summarize({ traceID: "t", spans: [] })).toMatch(/no spans/);
   });

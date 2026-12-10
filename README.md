@@ -98,7 +98,7 @@ Every push and pull request runs:
 
 * **Lint, types and unit tests:** ESLint, Prettier, `tsc`, Vitest with coverage, the Pact consumer contract (and a check that the committed contract is current), build, `npm audit`
 * **Contract holds against the current API:** this branch's Pact contract, verified by api-performance-lab's provider test
-* **End-to-end against the real API:** installs api-performance-lab, starts Postgres and the API, runs Playwright on desktop and mobile
+* **End-to-end against the real API:** installs api-performance-lab, starts Postgres, the API and Jaeger, and runs Playwright on desktop and mobile. Each test is one OpenTelemetry trace (below).
 * **Visual regression:** compares every screen with its approved screenshot, then plants four small styling changes one at a time and requires the suite to catch each
 * **Types match the API's OpenAPI spec:** regenerates the types from the running API and fails on any difference
 * **CodeQL** for the TypeScript and the workflows; Dependabot for npm and Actions
@@ -165,6 +165,7 @@ The published demo is this app built with `npm run build:demo`. In that build, a
 
 * **Tested as published.** `npm run demo:test` builds the demo, serves it from the same `/booking-web/` sub-path as GitHub Pages, and clicks through buying with an add-on and a promo code, following a deep link, and a support lookup, on desktop and a phone (CI job "Clickable demo works").
 * **Kept out of the real build.** The demo code is only imported when `VITE_DEMO` is set, and CI fails if the normal build contains any of it.
+* **A live preview of every pull request** at `https://kurtis-h.github.io/booking-web/pr/<number>/`. It is rebuilt when the pull request's CI finishes, dropped at the next publish after it closes, and linked by a comment on the pull request. The banner names the pull request. A preview is the QA skill's test target: `APP_URL=<preview>` ([test-and-report-on-pr](https://github.com/Kurtis-H/qa-agent-skills/tree/main/skills/test-and-report-on-pr)). Only branches of this repository get one, never forks. Pages has one 404 page for the whole site, so a link deep into a preview first loads the main demo, which hands it on (`src/lib/previewPath.ts`).
 * **Published** by `.github/workflows/demo.yml` on every push to `main`, once GitHub Pages is set to deploy from GitHub Actions. GitHub Pages can't send response headers, so the demo has the Content-Security-Policy from its `<meta>` tag but not `frame-ancestors`; that only matters for the real deployment, which sends the headers listed below.
 
 ### Found by trying the demo
@@ -178,6 +179,27 @@ Clicking through the published demo by hand, the way a buyer would, found five b
 | Signed in at 320 px, "Sign out" was cut off and every page scrolled sideways | Exploratory testing | A narrower header; the reflow test now checks signed-in pages too |
 | Signed in at 320 px, the help page scrolled sideways by up to 73 px | The new signed-in reflow test | The chat panel's column may shrink |
 | `/events/abc` or `/orders/999` showed one line of red text and no way on | Exploratory testing | A heading, the reason and a link back |
+
+## Every test is a trace
+
+A failing end-to-end test used to mean reading `api.log`. Now each test sends a W3C `traceparent` with all its API calls, from the page (through `/api`) and from its setup. The API continues the trace (api-performance-lab's OpenTelemetry), and Jaeger collects it in CI.
+
+- The trace id is in the report as the test's `trace` annotation.
+- A failing test fetches its trace and attaches `api-trace.json`, plus `api-trace.txt`: the requests in order, what failed in the API, and the slowest spans. This is from a real run:
+
+```
+Trace e4776e1d...: 11 API requests, 25 SQL queries
+Requests: POST /admin/events, GET /events/{event_id}/seats, GET /flags, GET /events/{event_id}, ...
+Slowest:
+    33.8 ms  GET /events/{event_id}/seats
+    25.7 ms  GET /events/{event_id}/hold
+```
+
+Two checks keep it honest:
+- `e2e/tracing.spec.ts`: a test's page and setup calls land in one trace in Jaeger.
+- `scripts/prove-trace.mjs` (CI): a test that fails on purpose arrives with its summary.
+
+That first real summary also found a bug in the summary itself: a SQL query starting with `WITH` was listed as a request.
 
 ## Performance budgets
 
