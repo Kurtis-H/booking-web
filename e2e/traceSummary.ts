@@ -36,7 +36,7 @@ export function summarize(trace: JaegerTrace, slowest = 5): string {
   if (!spans.length)
     return `Trace ${trace.traceID}: no spans. Did the API get the traceparent header?`;
   const requests = spans.filter(
-    (s) => !/^(SELECT|INSERT|UPDATE|DELETE|BEGIN|COMMIT|ROLLBACK)\b/i.test(s.operationName),
+    (s) => !/^(SELECT|INSERT|UPDATE|DELETE|WITH|BEGIN|COMMIT|ROLLBACK)\b/i.test(s.operationName),
   );
   const queries = spans.length - requests.length;
   const lines = [`Trace ${trace.traceID}: ${requests.length} API requests, ${queries} SQL queries`];
