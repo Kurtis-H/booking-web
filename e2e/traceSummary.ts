@@ -40,6 +40,8 @@ export function summarize(trace: JaegerTrace, slowest = 5): string {
   );
   const queries = spans.length - requests.length;
   const lines = [`Trace ${trace.traceID}: ${requests.length} API requests, ${queries} SQL queries`];
+  const names = [...new Set(requests.map((s) => s.operationName))];
+  lines.push(`Requests: ${names.slice(0, 12).join(", ")}${names.length > 12 ? ", ..." : ""}`);
   const errors = spans.filter(failed);
   if (errors.length) {
     lines.push("Failed in the API:");

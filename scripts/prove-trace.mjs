@@ -37,7 +37,7 @@ const text = attachment.body
   ? Buffer.from(attachment.body, "base64").toString()
   : readFileSync(attachment.path, "utf8");
 console.log(text);
-const needed = [/\d+ API requests, \d+ SQL queries/, /POST \/admin\/events/, /Slowest:/];
+const needed = [/\d+ API requests, \d+ SQL queries/, /Requests: .*POST \/admin\/events/, /Slowest:/];
 const missing = needed.filter((re) => !re.test(text));
 if (missing.length) {
   console.error(`The trace summary is missing: ${missing.join(", ")}`);

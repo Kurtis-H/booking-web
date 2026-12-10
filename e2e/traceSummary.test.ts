@@ -28,6 +28,7 @@ describe("summarize", () => {
       ],
     });
     expect(text).toContain("Trace abc: 2 API requests, 2 SQL queries");
+    expect(text).toContain("Requests: GET /events/{event_id}, POST /orders");
     expect(text).toContain(
       "Failed in the API:\n  POST /orders -> 500 (340.0 ms)\n  INSERT orders (2.0 ms)",
     );
