@@ -23,3 +23,7 @@ visual-triage-out/
 
 # Exploring agents' scratch scripts
 benchmark/runs/*/scratch/
+
+# QA on previews: run folders
+qa/results/
+qa-runs/

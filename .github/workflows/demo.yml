@@ -103,6 +103,8 @@ jobs:
                 && DEMO_BASE="/booking-web/pr/$number/" VITE_PREVIEW_PR="$number" npm run build:demo >/dev/null) \
                && grep -q "/booking-web/pr/$number/" "$dir/dist/index.html"; then
               mkdir -p site/pr && cp -r "$dir/dist" "site/pr/$number"
+              # QA on previews waits for this to match the pull request's head before testing.
+              echo "$sha" > "site/pr/$number/version.txt"
               built="$built $number"
               echo "Built the preview of #$number at $sha"
             else
