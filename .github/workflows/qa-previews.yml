@@ -77,24 +77,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         # Pages can take a minute to serve a new deploy: wait for each preview's
-        # version.txt to name its pull request's head commit, then test it.
+        # version.txt to name its pull request's head commit, then test it. All the
+        # previews share one 5-minute wait: a branch from before previews has none, and
+        # waiting for each in turn would run past the job's timeout.
         run: |
           set -euo pipefail
           gh api "repos/$REPO/pulls?state=open&per_page=50" \
-            --jq ".[] | select(.head.repo.full_name == \"$REPO\") | [.number, .head.sha, .title] | @tsv" > prs.tsv
+            --jq ".[] | select(.head.repo.full_name == \"$REPO\") | [.number, .head.sha, .title] | @tsv" > waiting.tsv
           : > live.tsv
-          while IFS=$'\t' read -r number sha title; do
-            [ -n "$number" ] || continue
-            for _ in $(seq 1 30); do
+          for _ in $(seq 1 30); do
+            [ -s waiting.tsv ] || break
+            : > still.tsv
+            while IFS=$'\t' read -r number sha title; do
               if [ "$(curl -fsS "$SITE/pr/$number/version.txt?t=$(date +%s)" 2>/dev/null)" = "$sha" ]; then
                 printf '%s\t%s\t%s\n' "$number" "$sha" "$title" >> live.tsv
                 echo "#$number: preview is live at $sha"
-                continue 2
+              else
+                printf '%s\t%s\t%s\n' "$number" "$sha" "$title" >> still.tsv
               fi
-              sleep 10
-            done
-            echo "::notice::#$number: no preview of $sha after 5 minutes, so it isn't tested this time."
-          done < prs.tsv
+            done < waiting.tsv
+            mv still.tsv waiting.tsv
+            if [ -s waiting.tsv ]; then sleep 10; fi
+          done
+          while IFS=$'\t' read -r number sha _; do
+            echo "::notice::#$number: no preview of $sha after 5 minutes (its branch may predate previews), so it isn't tested this time."
+          done < waiting.tsv
 
       - name: Run the cases and build each report
         env:
