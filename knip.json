@@ -4,7 +4,9 @@
     "benchmark/runs/*/*.repro.mjs",
     "benchmark/samples/*.repro.mjs",
     "scripts/visual-triage/*.mjs",
-    "scripts/visual-triage/playwright.config.ts"
+    "scripts/visual-triage/playwright.config.ts",
+    "qa/playwright.config.ts",
+    "qa/cases/*.spec.ts"
   ],
   "ignore": ["demo-public/mockServiceWorker.js"]
 }
