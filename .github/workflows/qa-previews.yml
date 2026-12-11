@@ -26,9 +26,12 @@ on:
 permissions:
   contents: read
 
+# A run in progress always finishes: every pull request's CI triggers a publish, and
+# cancelling on each one meant a busy day (Dependabot) never got a report out. GitHub
+# keeps only the newest waiting run, so they don't pile up.
 concurrency:
   group: qa-previews
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   # Kurtis-H/qa-agent-skills: the test-and-report-on-pr kit's report.py.
